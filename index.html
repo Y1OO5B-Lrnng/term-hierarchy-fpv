@@ -61,7 +61,8 @@
   /* 무중력: 카드가 제자리에서 천천히 떠다님 (움직임 줄이기 설정이면 멈춤) */
   .card > .float { animation: bob var(--bob, 7s) ease-in-out var(--delay, 0s) infinite alternate; }
   @keyframes bob { from { transform: translate3d(0, -6px, 0); } to { transform: translate3d(0, 6px, 0); } }
-  .card button { display: block; width: 100%; padding: 8px 12px; text-align: left; font: inherit; color: var(--text); background: var(--card);
+  /* 카드 글자는 가운데 정렬 (2026-12-11 사용자 요청). 아래 설명, 목록 보기, 검색 후보처럼 줄글로 읽는 곳은 왼쪽 정렬 */
+  .card button { display: block; width: 100%; padding: 8px 12px; text-align: center; font: inherit; color: var(--text); background: var(--card);
                  border: 1px solid var(--card-edge); border-radius: 10px; cursor: pointer;
                  box-shadow: 0 0 18px var(--card-glow), 0 6px 18px rgba(0, 0, 0, .5); }
   .card button:hover, .card button:focus-visible { border-color: rgba(200, 220, 255, .8); box-shadow: 0 0 26px rgba(140, 180, 255, .55); outline: none; }
