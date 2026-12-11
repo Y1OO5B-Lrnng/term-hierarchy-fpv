@@ -2,7 +2,7 @@
 
 [term-hierarchy](https://github.com/Y1OO5B-Lrnng/term-hierarchy)의 용어 계층도를 1인칭 시점 FPV(First-Person View)로 걸어 다니며 보는 실험 저장소.
 
-- 상태: 설계 단계 (2026-12-11). 코드는 아직 없음
+- 상태: M0 데이터까지 완료 (2026-12-11). 1인칭 화면(M1)부터는 아직 없음
 - 지금 계층도는 모든 용어를 한 장에 펼친 조감도(exocentric view)임. 이 저장소는 용어 하나에 서서 이웃 용어만 보는 자기 중심 시점(egocentric view)을 만들고, 그 방식이 정말 더 잘 기억되는지 잰 뒤 term-hierarchy에 넣을지 정함
 
 ## 따로 저장소를 두는 이유
@@ -14,8 +14,40 @@
 
 - 새로 입력하지 않음. term-hierarchy HTML(HyperText Markup Language) 안의 `SECTIONS`, `T`, `INC`, `COMP`, `REL`을 그대로 읽음
 - 배열의 순서: `INC`는 `[상위, 하위]`, `COMP`는 `[구성 요소, 전체]`, `REL`은 `[용어, 용어, 이름표, 주의]`
-- `tools/extract.mjs`(예정)가 옆 폴더에 clone해 둔 term-hierarchy에서 계층도마다 JSON(JavaScript Object Notation) 파일을 만들고, 원본 commit hash를 함께 적음
-- 대상 계층도와 용어 수: `oop.html` 80, `network.html` 83, `web-api-backend.html` 156, `llm-app.html` 140
+- `tools/extract.mjs`가 옆 폴더에 clone해 둔 term-hierarchy에서 계층도마다 JSON(JavaScript Object Notation) 파일을 만들고, 원본 commit hash를 함께 적음
+- 계층도마다 자동 밑줄 규칙이 다름. `oop.html`, `network.html`은 한국 대응어에만 밑줄을 치고, `web-api-backend.html`, `llm-app.html`은 원어와 별칭에도 침. 그래서 `extract.mjs`는 규칙을 새로 짜지 않음. 페이지 script에서 「선 범례」 주석 앞까지를 잘라 Node `vm`에서 실행하고, 페이지 자신의 `defHTML()`, `notesHTML()`, `nameHTML()`로 결과를 얻음
+- 대상 계층도와 용어 수: `oop.html` 80, `network.html` 83, `web-api-backend.html` 156, `llm-app.html` 140. `language-family.html`은 계층도와 형식이 달라 건너뜀
+
+`data/<계층도>.json`에 든 것
+
+| 항목 | 내용 |
+|---|---|
+| `source` | 원본 파일 이름, term-hierarchy commit hash, commit하지 않은 변경이 있었는지, 파일 hash. hash는 줄바꿈을 LF(Line Feed)로 맞춘 뒤 계산해서 Windows와 Mac에서 같게 나옴 |
+| `title`, `sections`, `layout` | 페이지 제목, 구획, 2D 배치 (minimap에 씀) |
+| `counts`, `cycles` | 용어와 관계의 개수, 서로의 # 정의에 나오는 짝 |
+| `terms[].links.def` | # 정의의 밑줄이 가리키는 용어 id. 나온 순서대로이고, 「뒤」 방향의 재료 |
+| `terms[].links.notes` | ※ 문장에만 나온 밑줄의 용어 id |
+| `terms[].html` | 페이지 함수가 그린 이름, # 정의, ※ 문장의 HTML. term-hierarchy의 CSS(Cascading Style Sheets) class를 그대로 씀 |
+| `terms[].term` | 원본 용어 객체 그대로 |
+| `inc`, `comp`, `rel` | 원본 관계 배열 그대로 |
+
+`data/index.json`에는 계층도 목록과 개수가 있음.
+
+## 실행 방법 (M0)
+
+Node 18 이상만 있으면 됨. 외부 package는 쓰지 않음.
+
+```sh
+git clone https://github.com/Y1OO5B-Lrnng/term-hierarchy
+git clone https://github.com/Y1OO5B-Lrnng/term-hierarchy-fpv
+cd term-hierarchy-fpv
+node tools/extract.mjs                  # 옆 폴더 ../term-hierarchy를 읽음
+node tools/extract.mjs ../다른/경로      # term-hierarchy가 다른 곳에 있을 때
+```
+
+- 계층도마다 「통과」나 「실패」와 개수를 출력하고, `data/`의 JSON을 새로 씀
+- 검사 네 가지: 용어 수가 원문과 같음, id가 겹치지 않음, 관계 배열의 id가 모두 있음, 밑줄의 id가 모두 있음. 하나라도 걸리면 종료 코드 1
+- term-hierarchy를 고친 뒤에는 다시 돌리고, `data/`의 변경을 함께 commit함
 
 ## 방향 문법
 
@@ -51,11 +83,12 @@
 | 뒤 | 없음 (정의에 나오는 vector가 이미 위에 있음) |
 | 앞 | Chroma, `similarity_search()`, vectorstore, collection, `embedding_function` |
 
-같은 계산으로 본 140개 전체의 특징
+M0의 밑줄 데이터로 계산한 140개 전체의 특징
 - 모든 용어가 이웃을 하나 이상 가짐. 막다른 용어는 없음
 - 7개 용어는 한 방향에 6개 이상이 몰림. 가장 많은 LLM(Large Language Model)은 한 방향에 17개라, 배치 규칙의 5개 제한이 필요함
-- 순환 정의 짝 7개: LLM과 token, message와 role, `Runnable`과 `stream()`, `Runnable`과 `invoke()`, `Runnable`과 `batch()`, node와 state, `Element`와 unstructured
-- 이 계산은 이름이 정의에 그대로 나오는지만 본 근사치임. `tools/extract.mjs`는 계층도 페이지의 자동 밑줄 규칙(자기 자신, 「」 인용, 코드 용어 제외)을 그대로 따라야 함
+- 순환 정의 짝 9개: LLM과 token, message와 role, `Runnable`과 `stream()`, `Runnable`과 `invoke()`, `Runnable`과 `batch()`, LangGraph와 state, LangGraph와 node, node와 state, `Element`와 unstructured
+- 설계 때는 이름이 정의에 그대로 나오는지만 보고 근사 계산해서 순환 정의 짝을 7개로 적었음. LangGraph의 두 짝이 빠져 있었음
+- 다른 계층도의 순환 정의 짝: `oop.html` 12개, `network.html` 2개, `web-api-backend.html` 15개
 
 ## 화면과 조작
 
@@ -70,7 +103,7 @@
 ## 기술
 
 - term-hierarchy와 같은 규칙: HTML 파일 하나, 외부 library 없음
-- CSS(Cascading Style Sheets) 3D transform(`perspective`, `transform-style: preserve-3d`, `rotateY`, `translateZ`)과 JavaScript drag로 만듦. 용어가 80~156개라 WebGL은 쓰지 않음
+- CSS 3D transform(`perspective`, `transform-style: preserve-3d`, `rotateY`, `translateZ`)과 JavaScript drag로 만듦. 용어가 80~156개라 WebGL은 쓰지 않음
 - 글자가 HTML로 남으므로 term-hierarchy의 색, 설명 상자, 밑줄 표시를 다시 씀
 - GitHub Pages판은 `data/`의 JSON을 읽음. claude.ai 아티팩트판은 JSON을 HTML 안에 넣은 파일 하나로 따로 만듦
 
@@ -93,7 +126,7 @@
 
 | 단계 | 할 일 | 끝났다고 볼 기준 |
 |---|---|---|
-| M0 데이터 | `tools/extract.mjs`로 계층도 4개를 JSON으로 뽑음 | 용어 수가 원본과 같고, `INC`, `COMP`, `REL`이 가리키는 id가 모두 있음 |
+| M0 데이터 (완료) | `tools/extract.mjs`로 계층도 4개를 JSON으로 뽑음 | 용어 수가 원본과 같고, `INC`, `COMP`, `REL`이 가리키는 id가 모두 있음 |
 | M1 정지 화면 | 한 용어에 서서 여섯 방향의 이웃을 보여 주고, 누르면 그 용어로 바뀜 | `llm-app.html`의 140개 용어 모두에서 오류 없이 열림 |
 | M2 이동 | 걸어가는 animation, 지나온 길, 검색 순간 이동 | 움직임 줄이기 설정에서 animation이 꺼짐 |
 | M3 minimap | 2D 계층도를 작게 두고 현재 위치를 표시 | minimap을 눌러도 그 용어로 이동함 |
@@ -101,24 +134,28 @@
 | M5 효과 측정 | 위 실험 | 결과 카드 |
 | M6 옮기기 (조건부) | 효과가 있으면 term-hierarchy에 보기 전환으로 넣고, writing-rules.md에 1인칭 절(방향 문법, 보이는 범위, 이동)을 새로 씀 | term-hierarchy 계층도에서 2D와 1인칭을 오갈 수 있음 |
 
-## 폴더 구조 (예정)
+M0 결과 (2026-12-11, term-hierarchy commit `922fcd4` 기준)
+- 4개 계층도 모두 검사 네 가지를 통과함
+- 페이지 전체를 headless Edge로 실행해 얻은 밑줄과도 대조함: 밑줄 1,556개 중 불일치 0개, 페이지 JavaScript 오류 0개. 이 대조는 Windows에서 한 번 한 것이고, 대조 script는 저장소에 넣지 않음
+
+## 폴더 구조
 
 ```
 term-hierarchy-fpv/
-├── README.md        # 이 설계
+├── README.md        # 이 설계와 진행 상황
 ├── tools/
-│   └── extract.mjs  # term-hierarchy HTML에서 데이터를 뽑는 script
-├── data/            # 계층도별 JSON (원본 commit hash 포함)
-├── index.html       # 1인칭 보기 (GitHub Pages판)
-├── dist/            # claude.ai 아티팩트판 HTML
-└── results/         # 효과 측정 결과 카드
+│   └── extract.mjs  # term-hierarchy HTML에서 데이터를 뽑는 script (M0)
+├── data/            # 계층도별 JSON과 index.json (M0)
+├── index.html       # 1인칭 보기, GitHub Pages판 (M1부터, 예정)
+├── dist/            # claude.ai 아티팩트판 HTML (M4, 예정)
+└── results/         # 효과 측정 결과 카드 (M5, 예정)
 ```
 
 ## 알려진 위험
 
 - 위치에 뜻이 없는 3D는 장식일 뿐이고 평면보다 읽기 나쁨. 방향 문법이 이 위험을 막는 장치임
 - 이웃이 많은 용어는 한 방향에 몰림. 5개 제한과 「더 보기」로 막음
-- 자동 밑줄 규칙이 term-hierarchy와 어긋나면 선행 개념이 틀어짐. 같은 규칙을 쓰고, 계층도 페이지의 밑줄 결과와 대조하는 검사를 M0에 넣음
+- 자동 밑줄 규칙이 term-hierarchy와 어긋나는 위험은 M0에서 페이지 자신의 코드를 실행하는 방식으로 막음. 대신 페이지 script의 구조(전체를 감싼 함수, 「선 범례」 주석, `defHTML()` 같은 함수 이름)가 바뀌면 `extract.mjs`가 오류로 멈춤. 그때 `extract.mjs`를 맞춰 고침
 - term-hierarchy 데이터가 바뀌면 JSON을 다시 뽑아야 함. 원본 commit hash로 어긋남을 찾음
 
 ## 출처

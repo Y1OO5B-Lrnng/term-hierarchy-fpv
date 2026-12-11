@@ -1,0 +1,42 @@
+[
+  {
+    "name": "llm-app",
+    "file": "llm-app.html",
+    "title": "LLM app 용어 계층도(Python ver.)",
+    "terms": 140,
+    "inc": 21,
+    "comp": 59,
+    "rel": 103,
+    "commit": "922fcd408b5725ddc0bcf92e14e935980bb3a808"
+  },
+  {
+    "name": "network",
+    "file": "network.html",
+    "title": "네트워크 프로그래밍 용어 계층도(Python ver.)",
+    "terms": 83,
+    "inc": 41,
+    "comp": 12,
+    "rel": 56,
+    "commit": "922fcd408b5725ddc0bcf92e14e935980bb3a808"
+  },
+  {
+    "name": "oop",
+    "file": "oop.html",
+    "title": "객체지향 용어 계층도(Python ver.)",
+    "terms": 80,
+    "inc": 28,
+    "comp": 30,
+    "rel": 69,
+    "commit": "922fcd408b5725ddc0bcf92e14e935980bb3a808"
+  },
+  {
+    "name": "web-api-backend",
+    "file": "web-api-backend.html",
+    "title": "web API backend 용어 계층도(Python ver.)",
+    "terms": 156,
+    "inc": 38,
+    "comp": 50,
+    "rel": 110,
+    "commit": "922fcd408b5725ddc0bcf92e14e935980bb3a808"
+  }
+]

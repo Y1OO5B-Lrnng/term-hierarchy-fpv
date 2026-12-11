@@ -1,0 +1,2902 @@
+{
+  "source": {
+    "repo": "Y1OO5B-Lrnng/term-hierarchy",
+    "file": "network.html",
+    "commit": "922fcd408b5725ddc0bcf92e14e935980bb3a808",
+    "uncommittedChanges": false,
+    "sha256": "2f8e698058e5535a0ed85c52f2c61838058d1c129058497b5855f677ef695bf4"
+  },
+  "title": "네트워크 프로그래밍 용어 계층도(Python ver.)",
+  "sections": [
+    {
+      "r": 1,
+      "t": "1 · 소켓과 주소"
+    },
+    {
+      "r": 13,
+      "t": "2 · 소켓 API"
+    },
+    {
+      "r": 24,
+      "t": "3 · 프로토콜과 TCP 연결"
+    },
+    {
+      "r": 43,
+      "t": "4 · 네트워크 계층과 경로"
+    },
+    {
+      "r": 56,
+      "t": "5 · 동시 처리"
+    },
+    {
+      "r": 64,
+      "t": "6 · 진단과 보안"
+    }
+  ],
+  "layout": [
+    [
+      1,
+      2,
+      5
+    ],
+    [
+      3,
+      4,
+      6
+    ]
+  ],
+  "counts": {
+    "terms": 83,
+    "inc": 41,
+    "comp": 12,
+    "rel": 56
+  },
+  "cycles": [
+    [
+      "client",
+      "server"
+    ],
+    [
+      "listen",
+      "lsock"
+    ]
+  ],
+  "terms": [
+    {
+      "id": "sock",
+      "section": 1,
+      "links": {
+        "def": [
+          "proc"
+        ],
+        "notes": [
+          "ip",
+          "port"
+        ]
+      },
+      "html": {
+        "name": "<b class=\"k-plain\">소켓<span class=\"en\">(Socket)</span></b>",
+        "def": "<div class=\"def\"><span class=\"hash\">#</span> <span class=\"lk\" data-go=\"proc\" tabindex=\"0\" role=\"link\">프로세스</span>가 네트워크로 데이터를 주고받기 위해 운영체제에 요청해 여는 통신의 끝점</div>",
+        "notes": "<div class=\"nt\"><span class=\"mark\">※</span>연결 하나는 양쪽 끝의 <span class=\"lk\" data-go=\"ip\" tabindex=\"0\" role=\"link\">IP 주소</span>와 <span class=\"lk\" data-go=\"port\" tabindex=\"0\" role=\"link\">포트</span> 쌍으로 구별됨</div><div class=\"nt py\"><span class=\"mark\">※</span>python에서는 <code class=\"ic\"><span class=\"bt\">`</span>socket<span class=\"bt\">`</span></code> 모듈의 <code class=\"ic\"><span class=\"bt\">`</span>socket.<span class=\"cm-property\">socket</span>()<span class=\"bt\">`</span></code>으로 만듦</div>"
+      },
+      "term": {
+        "id": "sock",
+        "ko": "소켓",
+        "en": "Socket",
+        "c": "plain",
+        "r": 2,
+        "col": 1,
+        "def": "[[프로세스|proc]]가 네트워크로 데이터를 주고받기 위해 운영체제에 요청해 여는 통신의 끝점",
+        "notes": [
+          "연결 하나는 양쪽 끝의 IP 주소와 포트 쌍으로 구별됨",
+          "py:python에서는 `socket` 모듈의 `socket.socket()`으로 만듦"
+        ]
+      }
+    },
+    {
+      "id": "lsock",
+      "section": 1,
+      "links": {
+        "def": [
+          "server",
+          "bind",
+          "listen",
+          "sock"
+        ],
+        "notes": [
+          "csock"
+        ]
+      },
+      "html": {
+        "name": "<b class=\"k-plain\">리스닝 소켓<span class=\"en\">(Listening socket)</span></b>",
+        "def": "<div class=\"def\"><span class=\"hash\">#</span> <span class=\"lk\" data-go=\"server\" tabindex=\"0\" role=\"link\">서버</span>에서 <span class=\"lk\" data-go=\"bind\" tabindex=\"0\" role=\"link\"><code class=\"ic\"><span class=\"bt\">`</span>bind()<span class=\"bt\">`</span></code></span>와 <span class=\"lk\" data-go=\"listen\" tabindex=\"0\" role=\"link\"><code class=\"ic\"><span class=\"bt\">`</span>listen()<span class=\"bt\">`</span></code></span>을 거쳐 새 연결 요청만 기다리는 <span class=\"lk\" data-go=\"sock\" tabindex=\"0\" role=\"link\">소켓</span></div>",
+        "notes": "<div class=\"nt\"><span class=\"mark\">※</span>데이터를 직접 주고받지 않고, 연결을 받을 때마다 새 <span class=\"lk\" data-go=\"csock\" tabindex=\"0\" role=\"link\">연결 소켓</span>을 만들어 줌</div>"
+      },
+      "term": {
+        "id": "lsock",
+        "ko": "리스닝 소켓",
+        "en": "Listening socket",
+        "c": "plain",
+        "r": 2,
+        "col": 2,
+        "def": "[[서버|server]]에서 [[`bind()`|bind]]와 [[`listen()`|listen]]을 거쳐 새 연결 요청만 기다리는 [[소켓|sock]]",
+        "notes": [
+          "데이터를 직접 주고받지 않고, 연결을 받을 때마다 새 연결 소켓을 만들어 줌"
+        ]
+      }
+    },
+    {
+      "id": "csock",
+      "section": 1,
+      "links": {
+        "def": [
+          "sock"
+        ],
+        "notes": [
+          "server",
+          "accept",
+          "client",
+          "connect"
+        ]
+      },
+      "html": {
+        "name": "<b class=\"k-plain\">연결 소켓<span class=\"en\">(Connected socket)</span></b>",
+        "def": "<div class=\"def\"><span class=\"hash\">#</span> 연결이 맺어진 상대 한 곳과 실제로 데이터를 주고받는 <span class=\"lk\" data-go=\"sock\" tabindex=\"0\" role=\"link\">소켓</span></div>",
+        "notes": "<div class=\"nt\"><span class=\"mark\">※</span><span class=\"lk\" data-go=\"server\" tabindex=\"0\" role=\"link\">서버</span>에서는 <span class=\"lk\" data-go=\"accept\" tabindex=\"0\" role=\"link\"><code class=\"ic\"><span class=\"bt\">`</span>accept()<span class=\"bt\">`</span></code></span>가 <span class=\"lk\" data-go=\"client\" tabindex=\"0\" role=\"link\">클라이언트</span>마다 하나씩 돌려줌</div><div class=\"nt\"><span class=\"mark\">※</span><span class=\"lk\" data-go=\"client\" tabindex=\"0\" role=\"link\">클라이언트</span> 쪽 <span class=\"lk\" data-go=\"sock\" tabindex=\"0\" role=\"link\">소켓</span>은 <span class=\"lk\" data-go=\"connect\" tabindex=\"0\" role=\"link\"><code class=\"ic\"><span class=\"bt\">`</span>connect()<span class=\"bt\">`</span></code></span>가 성공하면 연결 소켓이 됨</div>"
+      },
+      "term": {
+        "id": "csock",
+        "ko": "연결 소켓",
+        "en": "Connected socket",
+        "c": "plain",
+        "r": 3,
+        "col": 2,
+        "def": "연결이 맺어진 상대 한 곳과 실제로 데이터를 주고받는 [[소켓|sock]]",
+        "notes": [
+          "서버에서는 [[`accept()`|accept]]가 클라이언트마다 하나씩 돌려줌",
+          "클라이언트 쪽 소켓은 [[`connect()`|connect]]가 성공하면 연결 소켓이 됨"
+        ]
+      }
+    },
+    {
+      "id": "ip",
+      "section": 1,
+      "links": {
+        "def": [],
+        "notes": [
+          "mac"
+        ]
+      },
+      "html": {
+        "name": "<b class=\"cm-string\">IP 주소<span class=\"en\">(IP address)</span></b>",
+        "def": "<div class=\"def\"><span class=\"hash\">#</span> 네트워크에 연결된 장치(호스트)를 찾아가기 위해 붙인 논리 주소</div>",
+        "notes": "<div class=\"nt\"><span class=\"mark\">※</span>IPv4는 점으로 나눈 0~255 숫자 네 개로 씀</div><div class=\"nt\"><span class=\"mark\">※</span>장치가 놓인 네트워크에 따라 바뀔 수 있어, 장치 고유의 <span class=\"lk\" data-go=\"mac\" tabindex=\"0\" role=\"link\">MAC 주소</span>와 다름</div>"
+      },
+      "term": {
+        "id": "ip",
+        "ko": "IP 주소",
+        "en": "IP address",
+        "c": "string",
+        "r": 4,
+        "col": 1,
+        "ind": 1,
+        "cd": "\"192.168.0.10\"",
+        "def": "네트워크에 연결된 장치(호스트)를 찾아가기 위해 붙인 논리 주소",
+        "notes": [
+          "IPv4는 점으로 나눈 0~255 숫자 네 개로 씀",
+          "장치가 놓인 네트워크에 따라 바뀔 수 있어, 장치 고유의 MAC 주소와 다름"
+        ]
+      }
+    },
+    {
+      "id": "privip",
+      "section": 1,
+      "links": {
+        "def": [
+          "ip"
+        ],
+        "notes": [
+          "internet",
+          "server"
+        ]
+      },
+      "html": {
+        "name": "<b class=\"cm-string\">사설 IP<span class=\"en\">(Private IP)</span></b>",
+        "def": "<div class=\"def\"><span class=\"hash\">#</span> 같은 내부 네트워크 안에서만 쓰도록 따로 정해 둔 <span class=\"lk\" data-go=\"ip\" tabindex=\"0\" role=\"link\">IP 주소</span> 범위</div>",
+        "notes": "<div class=\"nt\"><span class=\"mark\">※</span>10.x.x.x · 172.16~31.x.x · 192.168.x.x 대역이 있으며, <span class=\"lk\" data-go=\"internet\" tabindex=\"0\" role=\"link\">인터넷</span>에서 직접 찾아올 수 없음</div><div class=\"nt\"><span class=\"mark\">※</span>교실의 다른 PC가 내 <span class=\"lk\" data-go=\"server\" tabindex=\"0\" role=\"link\">서버</span>에 접속할 때는 이 주소를 씀</div>"
+      },
+      "term": {
+        "id": "privip",
+        "ko": "사설 IP",
+        "en": "Private IP",
+        "c": "string",
+        "r": 4,
+        "col": 2,
+        "def": "같은 내부 네트워크 안에서만 쓰도록 따로 정해 둔 [[IP 주소|ip]] 범위",
+        "notes": [
+          "10.x.x.x · 172.16~31.x.x · 192.168.x.x 대역이 있으며, 인터넷에서 직접 찾아올 수 없음",
+          "교실의 다른 PC가 내 서버에 접속할 때는 이 주소를 씀"
+        ]
+      }
+    },
+    {
+      "id": "pubip",
+      "section": 1,
+      "links": {
+        "def": [
+          "internet",
+          "ip"
+        ],
+        "notes": [
+          "privip"
+        ]
+      },
+      "html": {
+        "name": "<b class=\"cm-string\">공인 IP<span class=\"en\">(Public IP)</span></b>",
+        "def": "<div class=\"def\"><span class=\"hash\">#</span> <span class=\"lk\" data-go=\"internet\" tabindex=\"0\" role=\"link\">인터넷</span> 전체에서 하나뿐이어서 외부에서 직접 찾아올 수 있는 <span class=\"lk\" data-go=\"ip\" tabindex=\"0\" role=\"link\">IP 주소</span></div>",
+        "notes": "<div class=\"nt\"><span class=\"mark\">※</span><span class=\"lk\" data-go=\"privip\" tabindex=\"0\" role=\"link\">사설 IP</span> 장치는 공유기가 가진 공인 IP를 거쳐 <span class=\"lk\" data-go=\"internet\" tabindex=\"0\" role=\"link\">인터넷</span>에 나감</div>"
+      },
+      "term": {
+        "id": "pubip",
+        "ko": "공인 IP",
+        "en": "Public IP",
+        "c": "string",
+        "r": 5,
+        "col": 2,
+        "def": "인터넷 전체에서 하나뿐이어서 외부에서 직접 찾아올 수 있는 [[IP 주소|ip]]",
+        "notes": [
+          "사설 IP 장치는 공유기가 가진 공인 IP를 거쳐 인터넷에 나감"
+        ]
+      }
+    },
+    {
+      "id": "lo",
+      "section": 1,
+      "links": {
+        "def": [
+          "ip"
+        ],
+        "notes": [
+          "server",
+          "client"
+        ]
+      },
+      "html": {
+        "name": "<b class=\"cm-string\">루프백 주소<span class=\"en\">(Loopback address)</span></b>",
+        "def": "<div class=\"def\"><span class=\"hash\">#</span> 보낸 데이터가 네트워크로 나가지 않고 자기 컴퓨터로 되돌아오는 특수 <span class=\"lk\" data-go=\"ip\" tabindex=\"0\" role=\"link\">IP 주소</span></div>",
+        "notes": "<div class=\"nt\"><span class=\"mark\">※</span>이름은 localhost이며, 같은 PC에서 <span class=\"lk\" data-go=\"server\" tabindex=\"0\" role=\"link\">서버</span>와 <span class=\"lk\" data-go=\"client\" tabindex=\"0\" role=\"link\">클라이언트</span>를 시험할 때 씀</div>"
+      },
+      "term": {
+        "id": "lo",
+        "ko": "루프백 주소",
+        "en": "Loopback address",
+        "c": "string",
+        "r": 6,
+        "col": 2,
+        "cd": "\"127.0.0.1\"",
+        "def": "보낸 데이터가 네트워크로 나가지 않고 자기 컴퓨터로 되돌아오는 특수 [[IP 주소|ip]]",
+        "notes": [
+          "이름은 localhost이며, 같은 PC에서 서버와 클라이언트를 시험할 때 씀"
+        ]
+      }
+    },
+    {
+      "id": "anyaddr",
+      "section": 1,
+      "links": {
+        "def": [
+          "server",
+          "bind"
+        ],
+        "notes": [
+          "lo"
+        ]
+      },
+      "html": {
+        "name": "<b class=\"cm-string\">모든 주소<span class=\"en\">(Any address)</span></b>",
+        "def": "<div class=\"def\"><span class=\"hash\">#</span> <span class=\"lk\" data-go=\"server\" tabindex=\"0\" role=\"link\">서버</span>가 <span class=\"lk\" data-go=\"bind\" tabindex=\"0\" role=\"link\"><code class=\"ic\"><span class=\"bt\">`</span>bind()<span class=\"bt\">`</span></code></span>할 때, 그 컴퓨터의 모든 네트워크 장치로 들어오는 연결을 받겠다는 뜻으로 쓰는 특수 주소</div>",
+        "notes": "<div class=\"nt\"><span class=\"mark\">※</span><span class=\"lk\" data-go=\"lo\" tabindex=\"0\" role=\"link\">루프백 주소</span>에 묶은 <span class=\"lk\" data-go=\"server\" tabindex=\"0\" role=\"link\">서버</span>는 같은 PC에서만 접속할 수 있어, 다른 PC가 접속하려면 이 주소에 묶어야 함</div>"
+      },
+      "term": {
+        "id": "anyaddr",
+        "ko": "모든 주소",
+        "en": "Any address",
+        "c": "string",
+        "r": 7,
+        "col": 2,
+        "cd": "\"0.0.0.0\"",
+        "def": "[[서버|server]]가 [[`bind()`|bind]]할 때, 그 컴퓨터의 모든 네트워크 장치로 들어오는 연결을 받겠다는 뜻으로 쓰는 특수 주소",
+        "notes": [
+          "루프백 주소에 묶은 서버는 같은 PC에서만 접속할 수 있어, 다른 PC가 접속하려면 이 주소에 묶어야 함"
+        ]
+      }
+    },
+    {
+      "id": "port",
+      "section": 1,
+      "links": {
+        "def": [
+          "proc"
+        ],
+        "notes": [
+          "ip",
+          "sock"
+        ]
+      },
+      "html": {
+        "name": "<b class=\"cm-number\">포트<span class=\"en\">(Port)</span></b>",
+        "def": "<div class=\"def\"><span class=\"hash\">#</span> 한 장치 안에서 데이터를 받을 <span class=\"lk\" data-go=\"proc\" tabindex=\"0\" role=\"link\">프로세스</span>를 구별하기 위해 쓰는 0~65535 사이의 번호</div>",
+        "notes": "<div class=\"nt\"><span class=\"mark\">※</span><span class=\"lk\" data-go=\"ip\" tabindex=\"0\" role=\"link\">IP 주소</span>가 건물 주소라면 포트는 호수에 해당함</div><div class=\"nt\"><span class=\"mark\">※</span>한 포트에는 보통 <span class=\"lk\" data-go=\"sock\" tabindex=\"0\" role=\"link\">소켓</span> 하나만 묶을 수 있어, 이미 쓰는 포트에 묶으면 오류가 남</div>"
+      },
+      "term": {
+        "id": "port",
+        "ko": "포트",
+        "en": "Port",
+        "c": "number",
+        "r": 8,
+        "col": 1,
+        "ind": 1,
+        "cd": "9000",
+        "def": "한 장치 안에서 데이터를 받을 [[프로세스|proc]]를 구별하기 위해 쓰는 0~65535 사이의 번호",
+        "notes": [
+          "IP 주소가 건물 주소라면 포트는 호수에 해당함",
+          "한 포트에는 보통 소켓 하나만 묶을 수 있어, 이미 쓰는 포트에 묶으면 오류가 남"
+        ]
+      }
+    },
+    {
+      "id": "wkport",
+      "section": 1,
+      "links": {
+        "def": [
+          "http",
+          "port"
+        ],
+        "notes": []
+      },
+      "html": {
+        "name": "<b class=\"cm-number\">잘 알려진 포트<span class=\"en\">(Well-known port)</span></b>",
+        "def": "<div class=\"def\"><span class=\"hash\">#</span> <span class=\"lk\" data-go=\"http\" tabindex=\"0\" role=\"link\">HTTP</span> 80 · HTTPS 443처럼 널리 쓰는 서비스에 미리 정해 둔 0~1023번 <span class=\"lk\" data-go=\"port\" tabindex=\"0\" role=\"link\">포트</span></div>",
+        "notes": ""
+      },
+      "term": {
+        "id": "wkport",
+        "ko": "잘 알려진 포트",
+        "en": "Well-known port",
+        "c": "number",
+        "r": 8,
+        "col": 2,
+        "cd": "80",
+        "def": "HTTP 80 · HTTPS 443처럼 널리 쓰는 서비스에 미리 정해 둔 0~1023번 [[포트|port]]"
+      }
+    },
+    {
+      "id": "ephport",
+      "section": 1,
+      "links": {
+        "def": [
+          "client",
+          "port"
+        ],
+        "notes": [
+          "netstat"
+        ]
+      },
+      "html": {
+        "name": "<b class=\"cm-number\">임시 포트<span class=\"en\">(Ephemeral port)</span></b>",
+        "def": "<div class=\"def\"><span class=\"hash\">#</span> <span class=\"lk\" data-go=\"client\" tabindex=\"0\" role=\"link\">클라이언트</span>가 연결할 때 운영체제가 자동으로 골라 붙여 주는, 그 연결 동안만 쓰는 <span class=\"lk\" data-go=\"port\" tabindex=\"0\" role=\"link\">포트</span></div>",
+        "notes": "<div class=\"nt\"><span class=\"mark\">※</span><span class=\"lk\" data-go=\"netstat\" tabindex=\"0\" role=\"link\"><code class=\"ic\"><span class=\"bt\">`</span>netstat <span class=\"cm-operator\">-</span>n<span class=\"bt\">`</span></code></span><span class=\"gl\">(= <code class=\"ic\"><span class=\"bt\">`</span>netstat<span class=\"bt\">`</span></code>)</span>으로 보면 내 쪽 주소에 큰 번호로 나타남</div>"
+      },
+      "term": {
+        "id": "ephport",
+        "ko": "임시 포트",
+        "en": "Ephemeral port",
+        "c": "number",
+        "r": 9,
+        "col": 2,
+        "def": "[[클라이언트|client]]가 연결할 때 운영체제가 자동으로 골라 붙여 주는, 그 연결 동안만 쓰는 [[포트|port]]",
+        "notes": [
+          "[[`netstat -n`|netstat]]으로 보면 내 쪽 주소에 큰 번호로 나타남"
+        ]
+      }
+    },
+    {
+      "id": "client",
+      "section": 1,
+      "links": {
+        "def": [
+          "server"
+        ],
+        "notes": []
+      },
+      "html": {
+        "name": "<b class=\"k-plain\">클라이언트<span class=\"en\">(Client)</span></b>",
+        "def": "<div class=\"def\"><span class=\"hash\">#</span> 서비스를 받기 위해 <span class=\"lk\" data-go=\"server\" tabindex=\"0\" role=\"link\">서버</span>에 먼저 연결을 요청하고 요청 메시지를 보내는 쪽 프로그램</div>",
+        "notes": ""
+      },
+      "term": {
+        "id": "client",
+        "ko": "클라이언트",
+        "en": "Client",
+        "c": "plain",
+        "r": 10,
+        "col": 1,
+        "def": "서비스를 받기 위해 [[서버|server]]에 먼저 연결을 요청하고 요청 메시지를 보내는 쪽 프로그램"
+      }
+    },
+    {
+      "id": "server",
+      "section": 1,
+      "links": {
+        "def": [
+          "port",
+          "client"
+        ],
+        "notes": []
+      },
+      "html": {
+        "name": "<b class=\"k-plain\">서버<span class=\"en\">(Server)</span></b>",
+        "def": "<div class=\"def\"><span class=\"hash\">#</span> 정해진 <span class=\"lk\" data-go=\"port\" tabindex=\"0\" role=\"link\">포트</span>에서 연결을 기다렸다가 <span class=\"lk\" data-go=\"client\" tabindex=\"0\" role=\"link\">클라이언트</span>의 요청을 받아 처리하고 응답하는 쪽 프로그램</div>",
+        "notes": "<div class=\"nt\"><span class=\"mark\">※</span>서버·<span class=\"lk\" data-go=\"client\" tabindex=\"0\" role=\"link\">클라이언트</span>는 컴퓨터의 종류가 아니라 통신에서 맡은 역할을 뜻함</div>"
+      },
+      "term": {
+        "id": "server",
+        "ko": "서버",
+        "en": "Server",
+        "c": "plain",
+        "r": 11,
+        "col": 1,
+        "def": "정해진 [[포트|port]]에서 연결을 기다렸다가 [[클라이언트|client]]의 요청을 받아 처리하고 응답하는 쪽 프로그램",
+        "notes": [
+          "서버·클라이언트는 컴퓨터의 종류가 아니라 통신에서 맡은 역할을 뜻함"
+        ]
+      }
+    },
+    {
+      "id": "proc",
+      "section": 1,
+      "links": {
+        "def": [],
+        "notes": [
+          "netstat",
+          "port"
+        ]
+      },
+      "html": {
+        "name": "<b class=\"k-plain\">프로세스<span class=\"en\">(Process)</span></b>",
+        "def": "<div class=\"def\"><span class=\"hash\">#</span> 실행 중인 프로그램 하나로, 운영체제가 메모리 같은 자원을 따로 나누어 주는 단위</div>",
+        "notes": "<div class=\"nt\"><span class=\"mark\">※</span>운영체제는 프로세스마다 번호(PID)를 붙이며, <span class=\"lk\" data-go=\"netstat\" tabindex=\"0\" role=\"link\"><code class=\"ic\"><span class=\"bt\">`</span>netstat <span class=\"cm-operator\">-</span>ano<span class=\"bt\">`</span></code></span><span class=\"gl\">(= <code class=\"ic\"><span class=\"bt\">`</span>netstat<span class=\"bt\">`</span></code>)</span>로 <span class=\"lk\" data-go=\"port\" tabindex=\"0\" role=\"link\">포트</span>를 쓰는 프로세스의 PID를 확인함</div>"
+      },
+      "term": {
+        "id": "proc",
+        "ko": "프로세스",
+        "en": "Process",
+        "c": "plain",
+        "r": 12,
+        "col": 1,
+        "def": "실행 중인 프로그램 하나로, 운영체제가 메모리 같은 자원을 따로 나누어 주는 단위",
+        "notes": [
+          "운영체제는 프로세스마다 번호(PID)를 붙이며, [[`netstat -ano`|netstat]]로 포트를 쓰는 프로세스의 PID를 확인함"
+        ]
+      }
+    },
+    {
+      "id": "sockapi",
+      "section": 2,
+      "links": {
+        "def": [
+          "sock"
+        ],
+        "notes": []
+      },
+      "html": {
+        "name": "<b class=\"cm-property\">소켓 API<span class=\"en\">(Socket API)</span></b>",
+        "def": "<div class=\"def\"><span class=\"hash\">#</span> 응용 프로그램이 운영체제의 네트워크 기능을 쓰도록 <span class=\"lk\" data-go=\"sock\" tabindex=\"0\" role=\"link\">소켓</span>을 만들고 연결하고 데이터를 주고받는 함수 모음</div>",
+        "notes": "<div class=\"nt\"><span class=\"mark\">※</span>BSD <span class=\"lk\" data-go=\"sock\" tabindex=\"0\" role=\"link\">소켓</span>에서 시작해 대부분의 언어가 같은 이름의 함수를 씀</div><div class=\"nt py\"><span class=\"mark\">※</span>python에서는 <code class=\"ic\"><span class=\"bt\">`</span>socket<span class=\"bt\">`</span></code> 모듈이 이 함수들을 감싸 제공함</div>"
+      },
+      "term": {
+        "id": "sockapi",
+        "ko": "소켓 API",
+        "en": "Socket API",
+        "c": "property",
+        "r": 14,
+        "col": 1,
+        "def": "응용 프로그램이 운영체제의 네트워크 기능을 쓰도록 [[소켓|sock]]을 만들고 연결하고 데이터를 주고받는 함수 모음",
+        "notes": [
+          "BSD 소켓에서 시작해 대부분의 언어가 같은 이름의 함수를 씀",
+          "py:python에서는 `socket` 모듈이 이 함수들을 감싸 제공함"
+        ]
+      }
+    },
+    {
+      "id": "sockf",
+      "section": 2,
+      "links": {
+        "def": [
+          "sock"
+        ],
+        "notes": [
+          "tcp",
+          "udp"
+        ]
+      },
+      "html": {
+        "name": "<b class=\"cm-property cname\">`socket()`</b>",
+        "def": "<div class=\"def\"><span class=\"hash\">#</span> 새 <span class=\"lk\" data-go=\"sock\" tabindex=\"0\" role=\"link\">소켓</span>을 만드는 함수</div>",
+        "notes": "<div class=\"nt\"><span class=\"mark\">※</span>주소 체계(IPv4 = <code class=\"ic\"><span class=\"bt\">`</span>AF_INET<span class=\"bt\">`</span></code>)와 종류(<span class=\"lk\" data-go=\"tcp\" tabindex=\"0\" role=\"link\">TCP</span> = <code class=\"ic\"><span class=\"bt\">`</span>SOCK_STREAM<span class=\"bt\">`</span></code>, <span class=\"lk\" data-go=\"udp\" tabindex=\"0\" role=\"link\">UDP</span> = <code class=\"ic\"><span class=\"bt\">`</span>SOCK_DGRAM<span class=\"bt\">`</span></code>)를 정함</div>"
+      },
+      "term": {
+        "id": "sockf",
+        "ko": "socket()",
+        "code": true,
+        "c": "property",
+        "r": 14,
+        "col": 2,
+        "def": "새 [[소켓|sock]]을 만드는 함수",
+        "notes": [
+          "주소 체계(IPv4 = `AF_INET`)와 종류(TCP = `SOCK_STREAM`, UDP = `SOCK_DGRAM`)를 정함"
+        ]
+      }
+    },
+    {
+      "id": "bind",
+      "section": 2,
+      "links": {
+        "def": [
+          "sock",
+          "ip",
+          "port"
+        ],
+        "notes": [
+          "server",
+          "client",
+          "ephport"
+        ]
+      },
+      "html": {
+        "name": "<b class=\"cm-property cname\">`bind()`</b>",
+        "def": "<div class=\"def\"><span class=\"hash\">#</span> <span class=\"lk\" data-go=\"sock\" tabindex=\"0\" role=\"link\">소켓</span>에 내 <span class=\"lk\" data-go=\"ip\" tabindex=\"0\" role=\"link\">IP 주소</span>와 <span class=\"lk\" data-go=\"port\" tabindex=\"0\" role=\"link\">포트</span>를 묶는 함수</div>",
+        "notes": "<div class=\"nt\"><span class=\"mark\">※</span>주로 <span class=\"lk\" data-go=\"server\" tabindex=\"0\" role=\"link\">서버</span>가 정해진 <span class=\"lk\" data-go=\"port\" tabindex=\"0\" role=\"link\">포트</span>에서 기다리려고 호출하며, <span class=\"lk\" data-go=\"client\" tabindex=\"0\" role=\"link\">클라이언트</span>는 보통 생략해 <span class=\"lk\" data-go=\"ephport\" tabindex=\"0\" role=\"link\">임시 포트</span>를 받음</div>"
+      },
+      "term": {
+        "id": "bind",
+        "ko": "bind()",
+        "code": true,
+        "c": "property",
+        "r": 15,
+        "col": 2,
+        "def": "[[소켓|sock]]에 내 [[IP 주소|ip]]와 [[포트|port]]를 묶는 함수",
+        "notes": [
+          "주로 서버가 정해진 포트에서 기다리려고 호출하며, 클라이언트는 보통 생략해 임시 포트를 받음"
+        ]
+      }
+    },
+    {
+      "id": "listen",
+      "section": 2,
+      "links": {
+        "def": [
+          "sock",
+          "lsock"
+        ],
+        "notes": []
+      },
+      "html": {
+        "name": "<b class=\"cm-property cname\">`listen()`</b>",
+        "def": "<div class=\"def\"><span class=\"hash\">#</span> 주소를 묶은 <span class=\"lk\" data-go=\"sock\" tabindex=\"0\" role=\"link\">소켓</span>을 연결 요청을 기다리는 <span class=\"lk\" data-go=\"lsock\" tabindex=\"0\" role=\"link\">리스닝 소켓</span>으로 바꾸는 함수</div>",
+        "notes": ""
+      },
+      "term": {
+        "id": "listen",
+        "ko": "listen()",
+        "code": true,
+        "c": "property",
+        "r": 16,
+        "col": 2,
+        "def": "주소를 묶은 소켓을 연결 요청을 기다리는 [[리스닝 소켓|lsock]]으로 바꾸는 함수"
+      }
+    },
+    {
+      "id": "accept",
+      "section": 2,
+      "links": {
+        "def": [
+          "csock"
+        ],
+        "notes": [
+          "block"
+        ]
+      },
+      "html": {
+        "name": "<b class=\"cm-property cname\">`accept()`</b>",
+        "def": "<div class=\"def\"><span class=\"hash\">#</span> 대기 중인 연결 요청 하나를 꺼내 새 <span class=\"lk\" data-go=\"csock\" tabindex=\"0\" role=\"link\">연결 소켓</span>과 상대 주소를 돌려주는 함수</div>",
+        "notes": "<div class=\"nt\"><span class=\"mark\">※</span>요청이 올 때까지 <span class=\"lk\" data-go=\"block\" tabindex=\"0\" role=\"link\">블로킹</span>됨</div>"
+      },
+      "term": {
+        "id": "accept",
+        "ko": "accept()",
+        "code": true,
+        "c": "property",
+        "r": 17,
+        "col": 2,
+        "def": "대기 중인 연결 요청 하나를 꺼내 새 [[연결 소켓|csock]]과 상대 주소를 돌려주는 함수",
+        "notes": [
+          "요청이 올 때까지 블로킹됨"
+        ]
+      }
+    },
+    {
+      "id": "connect",
+      "section": 2,
+      "links": {
+        "def": [
+          "server",
+          "ip",
+          "port"
+        ],
+        "notes": [
+          "tcp",
+          "hs",
+          "sock"
+        ]
+      },
+      "html": {
+        "name": "<b class=\"cm-property cname\">`connect()`</b>",
+        "def": "<div class=\"def\"><span class=\"hash\">#</span> <span class=\"lk\" data-go=\"server\" tabindex=\"0\" role=\"link\">서버</span>의 <span class=\"lk\" data-go=\"ip\" tabindex=\"0\" role=\"link\">IP 주소</span>와 <span class=\"lk\" data-go=\"port\" tabindex=\"0\" role=\"link\">포트</span>로 연결을 요청하는 함수</div>",
+        "notes": "<div class=\"nt\"><span class=\"mark\">※</span><span class=\"lk\" data-go=\"tcp\" tabindex=\"0\" role=\"link\">TCP</span>에서는 이때 <span class=\"lk\" data-go=\"hs\" tabindex=\"0\" role=\"link\">3-way 핸드셰이크</span>가 일어남</div><div class=\"nt\"><span class=\"mark\">※</span>상대 <span class=\"lk\" data-go=\"port\" tabindex=\"0\" role=\"link\">포트</span>에서 기다리는 <span class=\"lk\" data-go=\"sock\" tabindex=\"0\" role=\"link\">소켓</span>이 없으면 연결 거부 오류가 남</div><div class=\"nt py\"><span class=\"mark\">※</span>python에서는 <code class=\"ic\"><span class=\"bt\">`</span>ConnectionRefusedError<span class=\"bt\">`</span></code>가 발생함</div>"
+      },
+      "term": {
+        "id": "connect",
+        "ko": "connect()",
+        "code": true,
+        "c": "property",
+        "r": 18,
+        "col": 2,
+        "def": "[[서버|server]]의 [[IP 주소|ip]]와 [[포트|port]]로 연결을 요청하는 함수",
+        "notes": [
+          "TCP에서는 이때 3-way 핸드셰이크가 일어남",
+          "상대 포트에서 기다리는 소켓이 없으면 연결 거부 오류가 남",
+          "py:python에서는 `ConnectionRefusedError`가 발생함"
+        ]
+      }
+    },
+    {
+      "id": "connex",
+      "section": 2,
+      "links": {
+        "def": [
+          "connect"
+        ],
+        "notes": [
+          "scan"
+        ]
+      },
+      "html": {
+        "name": "<b class=\"cm-property cname\">`connect_ex()`</b>",
+        "def": "<div class=\"def py\"><span class=\"hash\">#</span> 실패해도 예외를 일으키지 않고 오류 번호를 돌려주는 <span class=\"lk\" data-go=\"connect\" tabindex=\"0\" role=\"link\"><code class=\"ic\"><span class=\"bt\">`</span>connect()<span class=\"bt\">`</span></code></span></div>",
+        "notes": "<div class=\"nt py\"><span class=\"mark\">※</span>성공하면 <code class=\"ic\"><span class=\"bt\">`</span><span class=\"cm-number\">0</span><span class=\"bt\">`</span></code>을 돌려주므로 <span class=\"lk\" data-go=\"scan\" tabindex=\"0\" role=\"link\">포트 점검</span>에 씀</div>"
+      },
+      "term": {
+        "id": "connex",
+        "ko": "connect_ex()",
+        "code": true,
+        "c": "property",
+        "r": 18,
+        "col": 3,
+        "defPy": true,
+        "def": "실패해도 예외를 일으키지 않고 오류 번호를 돌려주는 [[`connect()`|connect]]",
+        "notes": [
+          "py:성공하면 `0`을 돌려주므로 포트 점검에 씀"
+        ]
+      }
+    },
+    {
+      "id": "send",
+      "section": 2,
+      "links": {
+        "def": [
+          "bytes"
+        ],
+        "notes": []
+      },
+      "html": {
+        "name": "<b class=\"cm-property cname\">`send()`</b>",
+        "def": "<div class=\"def\"><span class=\"hash\">#</span> 연결된 상대에게 <span class=\"lk\" data-go=\"bytes\" tabindex=\"0\" role=\"link\">바이트열</span>을 보내는 함수</div>",
+        "notes": "<div class=\"nt\"><span class=\"mark\">※</span>한 번에 다 보내지 못하면 실제로 보낸 길이만 돌려줌</div>"
+      },
+      "term": {
+        "id": "send",
+        "ko": "send()",
+        "code": true,
+        "c": "property",
+        "r": 19,
+        "col": 2,
+        "def": "연결된 상대에게 [[바이트열|bytes]]을 보내는 함수",
+        "notes": [
+          "한 번에 다 보내지 못하면 실제로 보낸 길이만 돌려줌"
+        ]
+      }
+    },
+    {
+      "id": "sendall",
+      "section": 2,
+      "links": {
+        "def": [
+          "send"
+        ],
+        "notes": []
+      },
+      "html": {
+        "name": "<b class=\"cm-property cname\">`sendall()`</b>",
+        "def": "<div class=\"def py\"><span class=\"hash\">#</span> 데이터를 모두 보낼 때까지 <span class=\"lk\" data-go=\"send\" tabindex=\"0\" role=\"link\"><code class=\"ic\"><span class=\"bt\">`</span>send()<span class=\"bt\">`</span></code></span>를 되풀이하는 함수</div>",
+        "notes": "<div class=\"nt py\"><span class=\"mark\">※</span>실습 코드에서는 남김없이 보내기 위해 이것을 씀</div>"
+      },
+      "term": {
+        "id": "sendall",
+        "ko": "sendall()",
+        "code": true,
+        "c": "property",
+        "r": 19,
+        "col": 3,
+        "defPy": true,
+        "def": "데이터를 모두 보낼 때까지 [[`send()`|send]]를 되풀이하는 함수",
+        "notes": [
+          "py:실습 코드에서는 남김없이 보내기 위해 이것을 씀"
+        ]
+      }
+    },
+    {
+      "id": "recv",
+      "section": 2,
+      "links": {
+        "def": [
+          "bytes"
+        ],
+        "notes": [
+          "block",
+          "fin"
+        ]
+      },
+      "html": {
+        "name": "<b class=\"cm-property cname\">`recv()`</b>",
+        "def": "<div class=\"def\"><span class=\"hash\">#</span> 받은 데이터를 정해 둔 최대 크기까지 <span class=\"lk\" data-go=\"bytes\" tabindex=\"0\" role=\"link\">바이트열</span>로 꺼내는 함수</div>",
+        "notes": "<div class=\"nt\"><span class=\"mark\">※</span>받은 데이터가 없으면 <span class=\"lk\" data-go=\"block\" tabindex=\"0\" role=\"link\">블로킹</span>되고, 상대가 연결을 <span class=\"lk\" data-go=\"fin\" tabindex=\"0\" role=\"link\">정상 종료</span>하면 빈 <span class=\"lk\" data-go=\"bytes\" tabindex=\"0\" role=\"link\">바이트열</span> <code class=\"ic\"><span class=\"bt\">`</span>b<span class=\"cm-string\">''</span><span class=\"bt\">`</span></code>을 돌려줌</div><div class=\"nt\"><span class=\"mark\">※</span><code class=\"ic\"><span class=\"bt\">`</span>recv()<span class=\"bt\">`</span></code> 한 번이 상대의 <code class=\"ic\"><span class=\"bt\">`</span>send()<span class=\"bt\">`</span></code> 한 번과 일치한다는 보장이 없음</div>"
+      },
+      "term": {
+        "id": "recv",
+        "ko": "recv()",
+        "code": true,
+        "c": "property",
+        "r": 20,
+        "col": 2,
+        "def": "받은 데이터를 정해 둔 최대 크기까지 [[바이트열|bytes]]로 꺼내는 함수",
+        "notes": [
+          "받은 데이터가 없으면 블로킹되고, 상대가 연결을 정상 종료하면 빈 바이트열 `b''`을 돌려줌",
+          "`recv()` 한 번이 상대의 `send()` 한 번과 일치한다는 보장이 없음"
+        ]
+      }
+    },
+    {
+      "id": "closef",
+      "section": 2,
+      "links": {
+        "def": [
+          "sock"
+        ],
+        "notes": [
+          "tcp"
+        ]
+      },
+      "html": {
+        "name": "<b class=\"cm-property cname\">`close()`</b>",
+        "def": "<div class=\"def\"><span class=\"hash\">#</span> <span class=\"lk\" data-go=\"sock\" tabindex=\"0\" role=\"link\">소켓</span>을 닫아 연결을 끝내고 운영체제 자원을 돌려주는 함수</div>",
+        "notes": "<div class=\"nt\"><span class=\"mark\">※</span><span class=\"lk\" data-go=\"tcp\" tabindex=\"0\" role=\"link\">TCP</span>에서는 상대에게 FIN 신호가 감</div>"
+      },
+      "term": {
+        "id": "closef",
+        "ko": "close()",
+        "code": true,
+        "c": "property",
+        "r": 21,
+        "col": 2,
+        "def": "[[소켓|sock]]을 닫아 연결을 끝내고 운영체제 자원을 돌려주는 함수",
+        "notes": [
+          "TCP에서는 상대에게 FIN 신호가 감"
+        ]
+      }
+    },
+    {
+      "id": "sockopt",
+      "section": 2,
+      "links": {
+        "def": [
+          "sock"
+        ],
+        "notes": [
+          "server",
+          "timewait",
+          "port"
+        ]
+      },
+      "html": {
+        "name": "<b class=\"cm-property cname\">`setsockopt()`</b>",
+        "def": "<div class=\"def\"><span class=\"hash\">#</span> <span class=\"lk\" data-go=\"sock\" tabindex=\"0\" role=\"link\">소켓</span>의 동작 방식을 바꾸는 옵션을 설정하는 함수</div>",
+        "notes": "<div class=\"nt\"><span class=\"mark\">※</span><code class=\"ic\"><span class=\"bt\">`</span>SO_REUSEADDR<span class=\"bt\">`</span></code>를 켜면 <span class=\"lk\" data-go=\"server\" tabindex=\"0\" role=\"link\">서버</span>를 껐다 바로 켤 때 <span class=\"lk\" data-go=\"timewait\" tabindex=\"0\" role=\"link\">TIME_WAIT</span><span class=\"gl\">(= 종료 대기)</span> 때문에 <span class=\"lk\" data-go=\"port\" tabindex=\"0\" role=\"link\">포트</span>를 못 쓰는 문제를 피함</div>"
+      },
+      "term": {
+        "id": "sockopt",
+        "ko": "setsockopt()",
+        "code": true,
+        "c": "property",
+        "r": 22,
+        "col": 2,
+        "def": "[[소켓|sock]]의 동작 방식을 바꾸는 옵션을 설정하는 함수",
+        "notes": [
+          "`SO_REUSEADDR`를 켜면 서버를 껐다 바로 켤 때 [[TIME_WAIT|timewait]] 때문에 포트를 못 쓰는 문제를 피함"
+        ]
+      }
+    },
+    {
+      "id": "proto",
+      "section": 3,
+      "links": {
+        "def": [],
+        "notes": []
+      },
+      "html": {
+        "name": "<b class=\"k-plain\">프로토콜<span class=\"en\">(Protocol)</span></b>",
+        "def": "<div class=\"def\"><span class=\"hash\">#</span> 통신하는 양쪽이 데이터의 형식·순서·의미를 미리 맞춰 둔 약속</div>",
+        "notes": "<div class=\"nt\"><span class=\"mark\">※</span>실습의 <code class=\"ic\"><span class=\"bt\">`</span>CALC <span class=\"cm-number\">10</span> <span class=\"cm-operator\">/</span> <span class=\"cm-number\">4</span><span class=\"bt\">`</span></code> → <code class=\"ic\"><span class=\"bt\">`</span>OK <span class=\"cm-number\">2.5</span><span class=\"bt\">`</span></code>처럼 직접 정한 명령 형식도 응용 프로토콜임</div>"
+      },
+      "term": {
+        "id": "proto",
+        "ko": "프로토콜",
+        "en": "Protocol",
+        "c": "plain",
+        "r": 25,
+        "col": 1,
+        "def": "통신하는 양쪽이 데이터의 형식·순서·의미를 미리 맞춰 둔 약속",
+        "notes": [
+          "실습의 `CALC 10 / 4` → `OK 2.5`처럼 직접 정한 명령 형식도 응용 프로토콜임"
+        ]
+      }
+    },
+    {
+      "id": "tcp",
+      "section": 3,
+      "links": {
+        "def": [
+          "proto"
+        ],
+        "notes": [
+          "stream"
+        ]
+      },
+      "html": {
+        "name": "<b class=\"k-plain\">TCP<span class=\"en\">(Transmission Control Protocol)</span></b>",
+        "def": "<div class=\"def\"><span class=\"hash\">#</span> 연결을 먼저 맺고, 데이터가 빠짐없이 순서대로 도착하도록 확인하며 보내는 전송 <span class=\"lk\" data-go=\"proto\" tabindex=\"0\" role=\"link\">프로토콜</span></div>",
+        "notes": "<div class=\"nt\"><span class=\"mark\">※</span>잃어버린 데이터는 스스로 다시 보내며, 받는 쪽에는 경계 없는 <span class=\"lk\" data-go=\"stream\" tabindex=\"0\" role=\"link\">스트림</span>으로 전달됨</div>"
+      },
+      "term": {
+        "id": "tcp",
+        "ko": "TCP",
+        "en": "Transmission Control Protocol",
+        "c": "plain",
+        "r": 25,
+        "col": 2,
+        "def": "연결을 먼저 맺고, 데이터가 빠짐없이 순서대로 도착하도록 확인하며 보내는 전송 [[프로토콜|proto]]",
+        "notes": [
+          "잃어버린 데이터는 스스로 다시 보내며, 받는 쪽에는 경계 없는 스트림으로 전달됨"
+        ]
+      }
+    },
+    {
+      "id": "hs",
+      "section": 3,
+      "links": {
+        "def": [
+          "tcp"
+        ],
+        "notes": [
+          "client",
+          "connect",
+          "server",
+          "accept"
+        ]
+      },
+      "html": {
+        "name": "<b class=\"k-plain\">3-way 핸드셰이크<span class=\"en\">(3-way handshake)</span></b>",
+        "def": "<div class=\"def\"><span class=\"hash\">#</span> SYN → SYN+ACK → ACK 세 번의 신호를 주고받아 <span class=\"lk\" data-go=\"tcp\" tabindex=\"0\" role=\"link\">TCP</span> 연결을 맺는 절차</div>",
+        "notes": "<div class=\"nt\"><span class=\"mark\">※</span><span class=\"lk\" data-go=\"client\" tabindex=\"0\" role=\"link\">클라이언트</span>의 <span class=\"lk\" data-go=\"connect\" tabindex=\"0\" role=\"link\"><code class=\"ic\"><span class=\"bt\">`</span>connect()<span class=\"bt\">`</span></code></span> 호출에서 시작되고, <span class=\"lk\" data-go=\"server\" tabindex=\"0\" role=\"link\">서버</span>의 <span class=\"lk\" data-go=\"accept\" tabindex=\"0\" role=\"link\"><code class=\"ic\"><span class=\"bt\">`</span>accept()<span class=\"bt\">`</span></code></span>는 이미 맺어진 연결을 꺼내 옴</div>"
+      },
+      "term": {
+        "id": "hs",
+        "ko": "3-way 핸드셰이크",
+        "en": "3-way handshake",
+        "c": "plain",
+        "r": 26,
+        "col": 2,
+        "ind": 1,
+        "def": "SYN → SYN+ACK → ACK 세 번의 신호를 주고받아 [[TCP|tcp]] 연결을 맺는 절차",
+        "notes": [
+          "클라이언트의 [[`connect()`|connect]] 호출에서 시작되고, 서버의 [[`accept()`|accept]]는 이미 맺어진 연결을 꺼내 옴"
+        ]
+      }
+    },
+    {
+      "id": "stream",
+      "section": 3,
+      "links": {
+        "def": [],
+        "notes": []
+      },
+      "html": {
+        "name": "<b class=\"k-plain\">스트림<span class=\"en\">(Stream)</span></b>",
+        "def": "<div class=\"def\"><span class=\"hash\">#</span> 보낸 데이터가 경계 없이 이어진 바이트의 흐름으로 전달되는 방식</div>",
+        "notes": "<div class=\"nt\"><span class=\"mark\">※</span>두 번 보낸 <code class=\"ic\"><span class=\"bt\">`</span>b<span class=\"cm-string\">&quot;hello&quot;</span><span class=\"bt\">`</span></code>와 <code class=\"ic\"><span class=\"bt\">`</span>b<span class=\"cm-string\">&quot;world&quot;</span><span class=\"bt\">`</span></code>가 한 덩어리로 오거나 다르게 나뉘어 올 수 있음</div>"
+      },
+      "term": {
+        "id": "stream",
+        "ko": "스트림",
+        "en": "Stream",
+        "c": "plain",
+        "r": 27,
+        "col": 2,
+        "ind": 1,
+        "def": "보낸 데이터가 경계 없이 이어진 바이트의 흐름으로 전달되는 방식",
+        "notes": [
+          "두 번 보낸 `b\"hello\"`와 `b\"world\"`가 한 덩어리로 오거나 다르게 나뉘어 올 수 있음"
+        ]
+      }
+    },
+    {
+      "id": "udp",
+      "section": 3,
+      "links": {
+        "def": [
+          "dgram",
+          "proto"
+        ],
+        "notes": []
+      },
+      "html": {
+        "name": "<b class=\"k-plain\">UDP<span class=\"en\">(User Datagram Protocol)</span></b>",
+        "def": "<div class=\"def\"><span class=\"hash\">#</span> 연결을 맺지 않고 도착 확인 없이 <span class=\"lk\" data-go=\"dgram\" tabindex=\"0\" role=\"link\">데이터그램</span> 단위로 보내는 전송 <span class=\"lk\" data-go=\"proto\" tabindex=\"0\" role=\"link\">프로토콜</span></div>",
+        "notes": "<div class=\"nt\"><span class=\"mark\">※</span>빠르고 단순하지만, 잃어버리거나 순서가 바뀌어도 알려 주지 않음</div><div class=\"nt\"><span class=\"mark\">※</span><code class=\"ic\"><span class=\"bt\">`</span>listen()<span class=\"bt\">`</span></code>·<code class=\"ic\"><span class=\"bt\">`</span>accept()<span class=\"bt\">`</span></code> 없이 <code class=\"ic\"><span class=\"bt\">`</span>sendto()<span class=\"bt\">`</span></code>·<code class=\"ic\"><span class=\"bt\">`</span>recvfrom()<span class=\"bt\">`</span></code>으로 주고받음</div>"
+      },
+      "term": {
+        "id": "udp",
+        "ko": "UDP",
+        "en": "User Datagram Protocol",
+        "c": "plain",
+        "r": 28,
+        "col": 2,
+        "def": "연결을 맺지 않고 도착 확인 없이 [[데이터그램|dgram]] 단위로 보내는 전송 [[프로토콜|proto]]",
+        "notes": [
+          "빠르고 단순하지만, 잃어버리거나 순서가 바뀌어도 알려 주지 않음",
+          "`listen()`·`accept()` 없이 `sendto()`·`recvfrom()`으로 주고받음"
+        ]
+      }
+    },
+    {
+      "id": "dgram",
+      "section": 3,
+      "links": {
+        "def": [],
+        "notes": []
+      },
+      "html": {
+        "name": "<b class=\"k-plain\">데이터그램<span class=\"en\">(Datagram)</span></b>",
+        "def": "<div class=\"def\"><span class=\"hash\">#</span> 보낸 단위 그대로 경계가 지켜져 도착하는, 독립된 메시지 하나</div>",
+        "notes": ""
+      },
+      "term": {
+        "id": "dgram",
+        "ko": "데이터그램",
+        "en": "Datagram",
+        "c": "plain",
+        "r": 29,
+        "col": 2,
+        "ind": 1,
+        "def": "보낸 단위 그대로 경계가 지켜져 도착하는, 독립된 메시지 하나"
+      }
+    },
+    {
+      "id": "http",
+      "section": 3,
+      "links": {
+        "def": [
+          "server",
+          "tcp",
+          "reqres",
+          "proto"
+        ],
+        "notes": [
+          "header",
+          "port"
+        ]
+      },
+      "html": {
+        "name": "<b class=\"k-plain\">HTTP<span class=\"en\">(HyperText Transfer Protocol)</span></b>",
+        "def": "<div class=\"def\"><span class=\"hash\">#</span> 웹 브라우저와 웹 <span class=\"lk\" data-go=\"server\" tabindex=\"0\" role=\"link\">서버</span>가 <span class=\"lk\" data-go=\"tcp\" tabindex=\"0\" role=\"link\">TCP</span> 위에서 <span class=\"lk\" data-go=\"reqres\" tabindex=\"0\" role=\"link\">요청·응답</span>을 주고받는 응용 <span class=\"lk\" data-go=\"proto\" tabindex=\"0\" role=\"link\">프로토콜</span></div>",
+        "notes": "<div class=\"nt\"><span class=\"mark\">※</span>요청 첫 줄·<span class=\"lk\" data-go=\"header\" tabindex=\"0\" role=\"link\">헤더</span> 줄·빈 줄로 이루어진 텍스트 형식이며, 기본 <span class=\"lk\" data-go=\"port\" tabindex=\"0\" role=\"link\">포트</span>는 80임</div>"
+      },
+      "term": {
+        "id": "http",
+        "ko": "HTTP",
+        "en": "HyperText Transfer Protocol",
+        "c": "plain",
+        "r": 30,
+        "col": 2,
+        "cd": "GET / HTTP/1.1",
+        "def": "웹 브라우저와 웹 [[서버|server]]가 [[TCP|tcp]] 위에서 요청·응답을 주고받는 응용 [[프로토콜|proto]]",
+        "notes": [
+          "요청 첫 줄·헤더 줄·빈 줄로 이루어진 텍스트 형식이며, 기본 포트는 80임"
+        ]
+      }
+    },
+    {
+      "id": "dns",
+      "section": 3,
+      "links": {
+        "def": [
+          "ip"
+        ],
+        "notes": []
+      },
+      "html": {
+        "name": "<b class=\"k-plain\">DNS<span class=\"en\">(Domain Name System)</span></b>",
+        "def": "<div class=\"def\"><span class=\"hash\">#</span> example.com 같은 도메인 이름을 <span class=\"lk\" data-go=\"ip\" tabindex=\"0\" role=\"link\">IP 주소</span>로 바꾸어 주는 체계</div>",
+        "notes": "<div class=\"nt py\"><span class=\"mark\">※</span>python에서는 <code class=\"ic\"><span class=\"bt\">`</span>socket.<span class=\"cm-property\">gethostbyname</span>()<span class=\"bt\">`</span></code>으로 조회하며, 실패하면 <code class=\"ic\"><span class=\"bt\">`</span>socket.<span class=\"cm-property\">gaierror</span><span class=\"bt\">`</span></code>가 남</div>"
+      },
+      "term": {
+        "id": "dns",
+        "ko": "DNS",
+        "en": "Domain Name System",
+        "c": "plain",
+        "r": 31,
+        "col": 2,
+        "def": "example.com 같은 도메인 이름을 [[IP 주소|ip]]로 바꾸어 주는 체계",
+        "notes": [
+          "py:python에서는 `socket.gethostbyname()`으로 조회하며, 실패하면 `socket.gaierror`가 남"
+        ]
+      }
+    },
+    {
+      "id": "icmp",
+      "section": 3,
+      "links": {
+        "def": [
+          "proto"
+        ],
+        "notes": [
+          "port",
+          "tcp",
+          "udp"
+        ]
+      },
+      "html": {
+        "name": "<b class=\"k-plain\">ICMP<span class=\"en\">(Internet Control Message Protocol)</span></b>",
+        "def": "<div class=\"def\"><span class=\"hash\">#</span> IP 계층에서 네트워크 상태 확인과 오류 알림에 쓰는 <span class=\"lk\" data-go=\"proto\" tabindex=\"0\" role=\"link\">프로토콜</span></div>",
+        "notes": "<div class=\"nt\"><span class=\"mark\">※</span><span class=\"lk\" data-go=\"port\" tabindex=\"0\" role=\"link\">포트</span>를 쓰지 않아 <span class=\"lk\" data-go=\"tcp\" tabindex=\"0\" role=\"link\">TCP</span>·<span class=\"lk\" data-go=\"udp\" tabindex=\"0\" role=\"link\">UDP</span>보다 한 층 아래에서 동작함</div>"
+      },
+      "term": {
+        "id": "icmp",
+        "ko": "ICMP",
+        "en": "Internet Control Message Protocol",
+        "c": "plain",
+        "r": 32,
+        "col": 2,
+        "def": "IP 계층에서 네트워크 상태 확인과 오류 알림에 쓰는 [[프로토콜|proto]]",
+        "notes": [
+          "포트를 쓰지 않아 TCP·UDP보다 한 층 아래에서 동작함"
+        ]
+      }
+    },
+    {
+      "id": "framing",
+      "section": 3,
+      "links": {
+        "def": [
+          "stream"
+        ],
+        "notes": [
+          "tcp",
+          "proto"
+        ]
+      },
+      "html": {
+        "name": "<b class=\"k-plain\">메시지 구분<span class=\"en\">(Message framing)</span></b>",
+        "def": "<div class=\"def\"><span class=\"hash\">#</span> 경계가 없는 <span class=\"lk\" data-go=\"stream\" tabindex=\"0\" role=\"link\">스트림</span>에서 메시지 하나가 어디서 끝나는지 받는 쪽이 알 수 있게 정한 규칙</div>",
+        "notes": "<div class=\"nt\"><span class=\"mark\">※</span><span class=\"lk\" data-go=\"tcp\" tabindex=\"0\" role=\"link\">TCP</span> 위에 <span class=\"lk\" data-go=\"proto\" tabindex=\"0\" role=\"link\">프로토콜</span>을 만들 때 가장 먼저 정해야 함</div>"
+      },
+      "term": {
+        "id": "framing",
+        "ko": "메시지 구분",
+        "en": "Message framing",
+        "c": "plain",
+        "r": 33,
+        "col": 1,
+        "def": "경계가 없는 [[스트림|stream]]에서 메시지 하나가 어디서 끝나는지 받는 쪽이 알 수 있게 정한 규칙",
+        "notes": [
+          "TCP 위에 프로토콜을 만들 때 가장 먼저 정해야 함"
+        ]
+      }
+    },
+    {
+      "id": "delim",
+      "section": 3,
+      "links": {
+        "def": [],
+        "notes": []
+      },
+      "html": {
+        "name": "<b class=\"k-plain\">구분자 방식<span class=\"en\">(Delimiter)</span></b>",
+        "def": "<div class=\"def\"><span class=\"hash\">#</span> 메시지 끝에 줄바꿈 같은 약속된 문자를 붙여 경계를 나타내는 방식</div>",
+        "notes": "<div class=\"nt\"><span class=\"mark\">※</span>받는 쪽은 구분자가 나올 때까지 받은 데이터를 모아 두었다가 한 줄씩 꺼냄</div><div class=\"nt\"><span class=\"mark\">※</span>본문 안에 구분자가 들어가면 안 됨</div>"
+      },
+      "term": {
+        "id": "delim",
+        "ko": "구분자 방식",
+        "en": "Delimiter",
+        "c": "plain",
+        "r": 33,
+        "col": 2,
+        "cd": "\"\\n\"",
+        "def": "메시지 끝에 줄바꿈 같은 약속된 문자를 붙여 경계를 나타내는 방식",
+        "notes": [
+          "받는 쪽은 구분자가 나올 때까지 받은 데이터를 모아 두었다가 한 줄씩 꺼냄",
+          "본문 안에 구분자가 들어가면 안 됨"
+        ]
+      }
+    },
+    {
+      "id": "lenhdr",
+      "section": 3,
+      "links": {
+        "def": [
+          "header"
+        ],
+        "notes": []
+      },
+      "html": {
+        "name": "<b class=\"k-plain\">길이 헤더 방식<span class=\"en\">(Length prefix)</span></b>",
+        "def": "<div class=\"def\"><span class=\"hash\">#</span> 메시지 앞에 본문 길이를 정해진 크기의 <span class=\"lk\" data-go=\"header\" tabindex=\"0\" role=\"link\">헤더</span>로 붙여, 받는 쪽이 그 길이만큼 읽는 방식</div>",
+        "notes": "<div class=\"nt\"><span class=\"mark\">※</span>본문에 어떤 바이트가 와도 됨</div><div class=\"nt py\"><span class=\"mark\">※</span>python에서는 <code class=\"ic\"><span class=\"bt\">`</span>struct.<span class=\"cm-property\">pack</span>(<span class=\"cm-string\">&quot;!I&quot;</span>, n)<span class=\"bt\">`</span></code>으로 4바이트 길이를 만듦</div>"
+      },
+      "term": {
+        "id": "lenhdr",
+        "ko": "길이 헤더 방식",
+        "en": "Length prefix",
+        "c": "plain",
+        "r": 34,
+        "col": 2,
+        "def": "메시지 앞에 본문 길이를 정해진 크기의 [[헤더|header]]로 붙여, 받는 쪽이 그 길이만큼 읽는 방식",
+        "notes": [
+          "본문에 어떤 바이트가 와도 됨",
+          "py:python에서는 `struct.pack(\"!I\", n)`으로 4바이트 길이를 만듦"
+        ]
+      }
+    },
+    {
+      "id": "bytes",
+      "section": 3,
+      "links": {
+        "def": [],
+        "notes": []
+      },
+      "html": {
+        "name": "<b class=\"cm-string\">바이트열<span class=\"en\">(Bytes)</span></b>",
+        "def": "<div class=\"def\"><span class=\"hash\">#</span> 0~255 값을 가진 바이트를 순서대로 늘어놓은 데이터로, 네트워크로 실제 오가는 형태</div>",
+        "notes": "<div class=\"nt py\"><span class=\"mark\">※</span>python에서 문자열(<code class=\"ic\"><span class=\"bt\">`</span>str<span class=\"bt\">`</span></code>)은 바로 보낼 수 없어 <code class=\"ic\"><span class=\"bt\">`</span>encode()<span class=\"bt\">`</span></code>로 <code class=\"ic\"><span class=\"bt\">`</span>bytes<span class=\"bt\">`</span></code>로 바꾸어 보냄</div>"
+      },
+      "term": {
+        "id": "bytes",
+        "ko": "바이트열",
+        "en": "Bytes",
+        "c": "string",
+        "r": 35,
+        "col": 1,
+        "cd": "b\"hi\"",
+        "def": "0~255 값을 가진 바이트를 순서대로 늘어놓은 데이터로, 네트워크로 실제 오가는 형태",
+        "notes": [
+          "py:python에서 문자열(`str`)은 바로 보낼 수 없어 `encode()`로 `bytes`로 바꾸어 보냄"
+        ]
+      }
+    },
+    {
+      "id": "enc",
+      "section": 3,
+      "links": {
+        "def": [
+          "bytes"
+        ],
+        "notes": []
+      },
+      "html": {
+        "name": "<b class=\"k-plain\">인코딩<span class=\"en\">(Encoding)</span></b>",
+        "def": "<div class=\"def\"><span class=\"hash\">#</span> 문자를 정해진 규칙에 따라 <span class=\"lk\" data-go=\"bytes\" tabindex=\"0\" role=\"link\">바이트</span><span class=\"gl\">(= 바이트열)</span>로 바꾸는 것</div>",
+        "notes": "<div class=\"nt\"><span class=\"mark\">※</span>반대로 바이트를 문자로 되돌리는 것은 디코딩(decoding)이라 함</div><div class=\"nt\"><span class=\"mark\">※</span>보내는 쪽과 받는 쪽이 같은 인코딩을 써야 글자가 깨지지 않음</div>"
+      },
+      "term": {
+        "id": "enc",
+        "ko": "인코딩",
+        "en": "Encoding",
+        "c": "plain",
+        "r": 36,
+        "col": 1,
+        "ind": 1,
+        "def": "문자를 정해진 규칙에 따라 [[바이트|bytes]]로 바꾸는 것",
+        "notes": [
+          "반대로 바이트를 문자로 되돌리는 것은 디코딩(decoding)이라 함",
+          "보내는 쪽과 받는 쪽이 같은 인코딩을 써야 글자가 깨지지 않음"
+        ]
+      }
+    },
+    {
+      "id": "utf8",
+      "section": 3,
+      "links": {
+        "def": [
+          "enc"
+        ],
+        "notes": []
+      },
+      "html": {
+        "name": "<b class=\"k-plain\">UTF-8<span class=\"en\">(Unicode Transformation Format)</span></b>",
+        "def": "<div class=\"def\"><span class=\"hash\">#</span> 유니코드 문자를 1~4바이트로 나타내는 <span class=\"lk\" data-go=\"enc\" tabindex=\"0\" role=\"link\">인코딩</span> 방식</div>",
+        "notes": "<div class=\"nt\"><span class=\"mark\">※</span>영문은 1바이트, 한글은 대부분 3바이트라 글자 수와 바이트 수가 다름</div>"
+      },
+      "term": {
+        "id": "utf8",
+        "ko": "UTF-8",
+        "en": "Unicode Transformation Format",
+        "c": "plain",
+        "r": 36,
+        "col": 2,
+        "def": "유니코드 문자를 1~4바이트로 나타내는 [[인코딩|enc]] 방식",
+        "notes": [
+          "영문은 1바이트, 한글은 대부분 3바이트라 글자 수와 바이트 수가 다름"
+        ]
+      }
+    },
+    {
+      "id": "reqres",
+      "section": 3,
+      "links": {
+        "def": [
+          "client",
+          "server"
+        ],
+        "notes": []
+      },
+      "html": {
+        "name": "<b class=\"k-plain\">요청·응답<span class=\"en\">(Request-response)</span></b>",
+        "def": "<div class=\"def\"><span class=\"hash\">#</span> <span class=\"lk\" data-go=\"client\" tabindex=\"0\" role=\"link\">클라이언트</span>가 요청 메시지를 보내면 <span class=\"lk\" data-go=\"server\" tabindex=\"0\" role=\"link\">서버</span>가 그에 맞는 응답 메시지를 돌려주는 통신 방식</div>",
+        "notes": ""
+      },
+      "term": {
+        "id": "reqres",
+        "ko": "요청·응답",
+        "en": "Request-response",
+        "c": "plain",
+        "r": 37,
+        "col": 1,
+        "def": "[[클라이언트|client]]가 요청 메시지를 보내면 [[서버|server]]가 그에 맞는 응답 메시지를 돌려주는 통신 방식"
+      }
+    },
+    {
+      "id": "tcpstate",
+      "section": 3,
+      "links": {
+        "def": [
+          "tcp",
+          "sock"
+        ],
+        "notes": [
+          "netstat"
+        ]
+      },
+      "html": {
+        "name": "<b class=\"k-plain\">TCP 상태<span class=\"en\">(TCP state)</span></b>",
+        "def": "<div class=\"def\"><span class=\"hash\">#</span> <span class=\"lk\" data-go=\"tcp\" tabindex=\"0\" role=\"link\">TCP</span> 연결이 맺어지고 끊기는 과정에서 각 <span class=\"lk\" data-go=\"sock\" tabindex=\"0\" role=\"link\">소켓</span>이 놓인 단계</div>",
+        "notes": "<div class=\"nt\"><span class=\"mark\">※</span><span class=\"lk\" data-go=\"netstat\" tabindex=\"0\" role=\"link\"><code class=\"ic\"><span class=\"bt\">`</span>netstat<span class=\"bt\">`</span></code></span> 결과의 상태 열에 나타남</div>"
+      },
+      "term": {
+        "id": "tcpstate",
+        "ko": "TCP 상태",
+        "en": "TCP state",
+        "c": "plain",
+        "r": 38,
+        "col": 1,
+        "def": "[[TCP|tcp]] 연결이 맺어지고 끊기는 과정에서 각 [[소켓|sock]]이 놓인 단계",
+        "notes": [
+          "[[`netstat`|netstat]] 결과의 상태 열에 나타남"
+        ]
+      }
+    },
+    {
+      "id": "listenst",
+      "section": 3,
+      "links": {
+        "def": [
+          "lsock"
+        ],
+        "notes": []
+      },
+      "html": {
+        "name": "<b class=\"k-plain\">연결 대기<span class=\"en\">(LISTENING)</span></b>",
+        "def": "<div class=\"def\"><span class=\"hash\">#</span> <span class=\"lk\" data-go=\"lsock\" tabindex=\"0\" role=\"link\">리스닝 소켓</span>이 연결 요청을 기다리는 상태</div>",
+        "notes": ""
+      },
+      "term": {
+        "id": "listenst",
+        "ko": "연결 대기",
+        "en": "LISTENING",
+        "c": "plain",
+        "r": 38,
+        "col": 2,
+        "def": "[[리스닝 소켓|lsock]]이 연결 요청을 기다리는 상태"
+      }
+    },
+    {
+      "id": "estab",
+      "section": 3,
+      "links": {
+        "def": [],
+        "notes": [
+          "server",
+          "client"
+        ]
+      },
+      "html": {
+        "name": "<b class=\"k-plain\">연결됨<span class=\"en\">(ESTABLISHED)</span></b>",
+        "def": "<div class=\"def\"><span class=\"hash\">#</span> 연결이 맺어져 데이터를 주고받을 수 있는 상태</div>",
+        "notes": "<div class=\"nt\"><span class=\"mark\">※</span>같은 PC에서 접속하면 <span class=\"lk\" data-go=\"server\" tabindex=\"0\" role=\"link\">서버</span> 쪽·<span class=\"lk\" data-go=\"client\" tabindex=\"0\" role=\"link\">클라이언트</span> 쪽 두 줄이 보임</div>"
+      },
+      "term": {
+        "id": "estab",
+        "ko": "연결됨",
+        "en": "ESTABLISHED",
+        "c": "plain",
+        "r": 39,
+        "col": 2,
+        "def": "연결이 맺어져 데이터를 주고받을 수 있는 상태",
+        "notes": [
+          "같은 PC에서 접속하면 서버 쪽·클라이언트 쪽 두 줄이 보임"
+        ]
+      }
+    },
+    {
+      "id": "timewait",
+      "section": 3,
+      "links": {
+        "def": [],
+        "notes": [
+          "port"
+        ]
+      },
+      "html": {
+        "name": "<b class=\"k-plain\">종료 대기<span class=\"en\">(TIME_WAIT)</span></b>",
+        "def": "<div class=\"def\"><span class=\"hash\">#</span> 먼저 연결을 끊은 쪽이 늦게 도착할 수 있는 데이터를 정리하려고 잠시 머무는 상태</div>",
+        "notes": "<div class=\"nt\"><span class=\"mark\">※</span>보통 수십 초에서 몇 분 동안 유지되며, 그동안 같은 <span class=\"lk\" data-go=\"port\" tabindex=\"0\" role=\"link\">포트</span>를 다시 묶기 어려움</div>"
+      },
+      "term": {
+        "id": "timewait",
+        "ko": "종료 대기",
+        "en": "TIME_WAIT",
+        "c": "plain",
+        "r": 40,
+        "col": 2,
+        "def": "먼저 연결을 끊은 쪽이 늦게 도착할 수 있는 데이터를 정리하려고 잠시 머무는 상태",
+        "notes": [
+          "보통 수십 초에서 몇 분 동안 유지되며, 그동안 같은 포트를 다시 묶기 어려움"
+        ]
+      }
+    },
+    {
+      "id": "close",
+      "section": 3,
+      "links": {
+        "def": [
+          "tcp"
+        ],
+        "notes": []
+      },
+      "html": {
+        "name": "<b class=\"k-plain\">연결 종료<span class=\"en\">(Connection close)</span></b>",
+        "def": "<div class=\"def\"><span class=\"hash\">#</span> 주고받기를 마친 <span class=\"lk\" data-go=\"tcp\" tabindex=\"0\" role=\"link\">TCP</span> 연결을 끝내는 것</div>",
+        "notes": ""
+      },
+      "term": {
+        "id": "close",
+        "ko": "연결 종료",
+        "en": "Connection close",
+        "c": "plain",
+        "r": 41,
+        "col": 1,
+        "def": "주고받기를 마친 [[TCP|tcp]] 연결을 끝내는 것"
+      }
+    },
+    {
+      "id": "fin",
+      "section": 3,
+      "links": {
+        "def": [
+          "close"
+        ],
+        "notes": [
+          "recv",
+          "bytes"
+        ]
+      },
+      "html": {
+        "name": "<b class=\"k-plain\">정상 종료<span class=\"en\">(FIN)</span></b>",
+        "def": "<div class=\"def\"><span class=\"hash\">#</span> 보낼 데이터를 다 보냈다는 FIN 신호를 주고받아 차례로 연결을 닫는 <span class=\"lk\" data-go=\"close\" tabindex=\"0\" role=\"link\">연결 종료</span></div>",
+        "notes": "<div class=\"nt\"><span class=\"mark\">※</span>받는 쪽의 <span class=\"lk\" data-go=\"recv\" tabindex=\"0\" role=\"link\"><code class=\"ic\"><span class=\"bt\">`</span>recv()<span class=\"bt\">`</span></code></span>는 빈 <span class=\"lk\" data-go=\"bytes\" tabindex=\"0\" role=\"link\">바이트열</span> <code class=\"ic\"><span class=\"bt\">`</span>b<span class=\"cm-string\">''</span><span class=\"bt\">`</span></code>을 돌려받음</div>"
+      },
+      "term": {
+        "id": "fin",
+        "ko": "정상 종료",
+        "en": "FIN",
+        "c": "plain",
+        "r": 41,
+        "col": 2,
+        "def": "보낼 데이터를 다 보냈다는 FIN 신호를 주고받아 차례로 연결을 닫는 [[연결 종료|close]]",
+        "notes": [
+          "받는 쪽의 [[`recv()`|recv]]는 빈 바이트열 `b''`을 돌려받음"
+        ]
+      }
+    },
+    {
+      "id": "rst",
+      "section": 3,
+      "links": {
+        "def": [
+          "close"
+        ],
+        "notes": [
+          "port"
+        ]
+      },
+      "html": {
+        "name": "<b class=\"k-plain\">강제 종료<span class=\"en\">(RST)</span></b>",
+        "def": "<div class=\"def\"><span class=\"hash\">#</span> 오류나 비정상 상황에서 RST 신호로 연결을 즉시 끊는 <span class=\"lk\" data-go=\"close\" tabindex=\"0\" role=\"link\">연결 종료</span></div>",
+        "notes": "<div class=\"nt\"><span class=\"mark\">※</span>상대 프로그램이 갑자기 꺼지거나 닫힌 <span class=\"lk\" data-go=\"port\" tabindex=\"0\" role=\"link\">포트</span>에 연결을 요청하면 생김</div><div class=\"nt py\"><span class=\"mark\">※</span>python에서는 <code class=\"ic\"><span class=\"bt\">`</span>ConnectionResetError<span class=\"bt\">`</span></code>가 발생함</div>"
+      },
+      "term": {
+        "id": "rst",
+        "ko": "강제 종료",
+        "en": "RST",
+        "c": "plain",
+        "r": 42,
+        "col": 2,
+        "def": "오류나 비정상 상황에서 RST 신호로 연결을 즉시 끊는 [[연결 종료|close]]",
+        "notes": [
+          "상대 프로그램이 갑자기 꺼지거나 닫힌 포트에 연결을 요청하면 생김",
+          "py:python에서는 `ConnectionResetError`가 발생함"
+        ]
+      }
+    },
+    {
+      "id": "net",
+      "section": 4,
+      "links": {
+        "def": [],
+        "notes": []
+      },
+      "html": {
+        "name": "<b class=\"k-plain\">네트워크<span class=\"en\">(Network)</span></b>",
+        "def": "<div class=\"def\"><span class=\"hash\">#</span> 여러 장치가 통신 회선으로 연결되어 데이터를 주고받는 체계</div>",
+        "notes": ""
+      },
+      "term": {
+        "id": "net",
+        "ko": "네트워크",
+        "en": "Network",
+        "c": "plain",
+        "r": 44,
+        "col": 1,
+        "def": "여러 장치가 통신 회선으로 연결되어 데이터를 주고받는 체계"
+      }
+    },
+    {
+      "id": "internet",
+      "section": 4,
+      "links": {
+        "def": [
+          "net",
+          "router"
+        ],
+        "notes": []
+      },
+      "html": {
+        "name": "<b class=\"k-plain\">인터넷<span class=\"en\">(Internet)</span></b>",
+        "def": "<div class=\"def\"><span class=\"hash\">#</span> 전 세계의 <span class=\"lk\" data-go=\"net\" tabindex=\"0\" role=\"link\">네트워크</span>들이 <span class=\"lk\" data-go=\"router\" tabindex=\"0\" role=\"link\">라우터</span>로 이어져 이루어진 하나의 거대한 네트워크</div>",
+        "notes": ""
+      },
+      "term": {
+        "id": "internet",
+        "ko": "인터넷",
+        "en": "Internet",
+        "c": "plain",
+        "r": 44,
+        "col": 2,
+        "def": "전 세계의 [[네트워크|net]]들이 [[라우터|router]]로 이어져 이루어진 하나의 거대한 네트워크"
+      }
+    },
+    {
+      "id": "layer",
+      "section": 4,
+      "links": {
+        "def": [],
+        "notes": []
+      },
+      "html": {
+        "name": "<b class=\"k-plain\">계층 모델<span class=\"en\">(Layer model)</span></b>",
+        "def": "<div class=\"def\"><span class=\"hash\">#</span> 통신 과정을 역할별 층으로 나누어, 각 층이 아래층 기능을 쓰고 위층에 기능을 제공하게 한 구조</div>",
+        "notes": "<div class=\"nt\"><span class=\"mark\">※</span>문제가 생기면 층별로 원인을 좁혀 갈 수 있음</div>"
+      },
+      "term": {
+        "id": "layer",
+        "ko": "계층 모델",
+        "en": "Layer model",
+        "c": "plain",
+        "r": 45,
+        "col": 1,
+        "def": "통신 과정을 역할별 층으로 나누어, 각 층이 아래층 기능을 쓰고 위층에 기능을 제공하게 한 구조",
+        "notes": [
+          "문제가 생기면 층별로 원인을 좁혀 갈 수 있음"
+        ]
+      }
+    },
+    {
+      "id": "osi",
+      "section": 4,
+      "links": {
+        "def": [
+          "layer"
+        ],
+        "notes": []
+      },
+      "html": {
+        "name": "<b class=\"k-plain\">OSI 7계층<span class=\"en\">(OSI model)</span></b>",
+        "def": "<div class=\"def\"><span class=\"hash\">#</span> 물리·데이터링크·네트워크·전송·세션·표현·응용의 7개 층으로 나눈 표준 참조 <span class=\"lk\" data-go=\"layer\" tabindex=\"0\" role=\"link\">모델</span><span class=\"gl\">(= 계층 모델)</span></div>",
+        "notes": ""
+      },
+      "term": {
+        "id": "osi",
+        "ko": "OSI 7계층",
+        "en": "OSI model",
+        "c": "plain",
+        "r": 45,
+        "col": 2,
+        "def": "물리·데이터링크·네트워크·전송·세션·표현·응용의 7개 층으로 나눈 표준 참조 [[모델|layer]]"
+      }
+    },
+    {
+      "id": "tcpip",
+      "section": 4,
+      "links": {
+        "def": [
+          "internet",
+          "layer"
+        ],
+        "notes": [
+          "sock",
+          "tcp",
+          "udp"
+        ]
+      },
+      "html": {
+        "name": "<b class=\"k-plain\">TCP/IP 4계층<span class=\"en\">(TCP/IP model)</span></b>",
+        "def": "<div class=\"def\"><span class=\"hash\">#</span> 네트워크 접근·<span class=\"lk\" data-go=\"internet\" tabindex=\"0\" role=\"link\">인터넷</span>·전송·응용의 4개 층으로 나눈, 실제 인터넷이 쓰는 <span class=\"lk\" data-go=\"layer\" tabindex=\"0\" role=\"link\">모델</span><span class=\"gl\">(= 계층 모델)</span></div>",
+        "notes": "<div class=\"nt\"><span class=\"mark\">※</span><span class=\"lk\" data-go=\"sock\" tabindex=\"0\" role=\"link\">소켓</span> 프로그래밍은 전송 계층(<span class=\"lk\" data-go=\"tcp\" tabindex=\"0\" role=\"link\">TCP</span>·<span class=\"lk\" data-go=\"udp\" tabindex=\"0\" role=\"link\">UDP</span>) 바로 위인 응용 계층에서 코드를 씀</div>"
+      },
+      "term": {
+        "id": "tcpip",
+        "ko": "TCP/IP 4계층",
+        "en": "TCP/IP model",
+        "c": "plain",
+        "r": 46,
+        "col": 2,
+        "def": "네트워크 접근·인터넷·전송·응용의 4개 층으로 나눈, 실제 인터넷이 쓰는 [[모델|layer]]",
+        "notes": [
+          "소켓 프로그래밍은 전송 계층(TCP·UDP) 바로 위인 응용 계층에서 코드를 씀"
+        ]
+      }
+    },
+    {
+      "id": "packet",
+      "section": 4,
+      "links": {
+        "def": [],
+        "notes": []
+      },
+      "html": {
+        "name": "<b class=\"k-plain\">패킷<span class=\"en\">(Packet)</span></b>",
+        "def": "<div class=\"def\"><span class=\"hash\">#</span> 네트워크로 보내기 위해 데이터를 잘게 나누고 주소 같은 제어 정보를 붙인 전송 단위</div>",
+        "notes": ""
+      },
+      "term": {
+        "id": "packet",
+        "ko": "패킷",
+        "en": "Packet",
+        "c": "plain",
+        "r": 47,
+        "col": 1,
+        "def": "네트워크로 보내기 위해 데이터를 잘게 나누고 주소 같은 제어 정보를 붙인 전송 단위"
+      }
+    },
+    {
+      "id": "header",
+      "section": 4,
+      "links": {
+        "def": [],
+        "notes": []
+      },
+      "html": {
+        "name": "<b class=\"k-plain\">헤더<span class=\"en\">(Header)</span></b>",
+        "def": "<div class=\"def\"><span class=\"hash\">#</span> 데이터 앞에 붙어 주소·길이·순서 같은 제어 정보를 담는 부분</div>",
+        "notes": "<div class=\"nt\"><span class=\"mark\">※</span>보내는 쪽은 층마다 자기 헤더를 덧붙이고, 받는 쪽은 층마다 하나씩 떼어 냄</div>"
+      },
+      "term": {
+        "id": "header",
+        "ko": "헤더",
+        "en": "Header",
+        "c": "plain",
+        "r": 48,
+        "col": 1,
+        "ind": 1,
+        "def": "데이터 앞에 붙어 주소·길이·순서 같은 제어 정보를 담는 부분",
+        "notes": [
+          "보내는 쪽은 층마다 자기 헤더를 덧붙이고, 받는 쪽은 층마다 하나씩 떼어 냄"
+        ]
+      }
+    },
+    {
+      "id": "mac",
+      "section": 4,
+      "links": {
+        "def": [],
+        "notes": []
+      },
+      "html": {
+        "name": "<b class=\"k-plain\">MAC 주소<span class=\"en\">(MAC address)</span></b>",
+        "def": "<div class=\"def\"><span class=\"hash\">#</span> 네트워크 장치(랜카드)에 만들 때 새겨지는 고유한 물리 주소</div>",
+        "notes": "<div class=\"nt\"><span class=\"mark\">※</span>같은 네트워크 안에서 바로 다음 장치까지 전달할 때 씀</div>"
+      },
+      "term": {
+        "id": "mac",
+        "ko": "MAC 주소",
+        "en": "MAC address",
+        "c": "plain",
+        "r": 49,
+        "col": 1,
+        "ind": 2,
+        "def": "네트워크 장치(랜카드)에 만들 때 새겨지는 고유한 물리 주소",
+        "notes": [
+          "같은 네트워크 안에서 바로 다음 장치까지 전달할 때 씀"
+        ]
+      }
+    },
+    {
+      "id": "ttl",
+      "section": 4,
+      "links": {
+        "def": [
+          "packet",
+          "router"
+        ],
+        "notes": []
+      },
+      "html": {
+        "name": "<b class=\"k-plain\">TTL<span class=\"en\">(Time To Live)</span></b>",
+        "def": "<div class=\"def\"><span class=\"hash\">#</span> <span class=\"lk\" data-go=\"packet\" tabindex=\"0\" role=\"link\">패킷</span>이 <span class=\"lk\" data-go=\"router\" tabindex=\"0\" role=\"link\">라우터</span>를 하나 지날 때마다 1씩 줄어 0이 되면 버려지게 하는 남은 수명 값</div>",
+        "notes": "<div class=\"nt\"><span class=\"mark\">※</span><span class=\"lk\" data-go=\"packet\" tabindex=\"0\" role=\"link\">패킷</span>이 경로에서 끝없이 도는 것을 막음</div>"
+      },
+      "term": {
+        "id": "ttl",
+        "ko": "TTL",
+        "en": "Time To Live",
+        "c": "plain",
+        "r": 50,
+        "col": 1,
+        "ind": 2,
+        "def": "[[패킷|packet]]이 [[라우터|router]]를 하나 지날 때마다 1씩 줄어 0이 되면 버려지게 하는 남은 수명 값",
+        "notes": [
+          "패킷이 경로에서 끝없이 도는 것을 막음"
+        ]
+      }
+    },
+    {
+      "id": "routing",
+      "section": 4,
+      "links": {
+        "def": [
+          "ip",
+          "packet"
+        ],
+        "notes": []
+      },
+      "html": {
+        "name": "<b class=\"k-plain\">라우팅<span class=\"en\">(Routing)</span></b>",
+        "def": "<div class=\"def\"><span class=\"hash\">#</span> 목적지 <span class=\"lk\" data-go=\"ip\" tabindex=\"0\" role=\"link\">IP 주소</span>까지 <span class=\"lk\" data-go=\"packet\" tabindex=\"0\" role=\"link\">패킷</span>이 갈 경로를 골라 다음 장치로 넘기는 과정</div>",
+        "notes": ""
+      },
+      "term": {
+        "id": "routing",
+        "ko": "라우팅",
+        "en": "Routing",
+        "c": "plain",
+        "r": 51,
+        "col": 1,
+        "def": "목적지 [[IP 주소|ip]]까지 [[패킷|packet]]이 갈 경로를 골라 다음 장치로 넘기는 과정"
+      }
+    },
+    {
+      "id": "static",
+      "section": 4,
+      "links": {
+        "def": [
+          "routing"
+        ],
+        "notes": []
+      },
+      "html": {
+        "name": "<b class=\"k-plain\">정적 라우팅<span class=\"en\">(Static routing)</span></b>",
+        "def": "<div class=\"def\"><span class=\"hash\">#</span> 관리자가 경로를 직접 적어 넣는 <span class=\"lk\" data-go=\"routing\" tabindex=\"0\" role=\"link\">라우팅</span> 방식</div>",
+        "notes": ""
+      },
+      "term": {
+        "id": "static",
+        "ko": "정적 라우팅",
+        "en": "Static routing",
+        "c": "plain",
+        "r": 51,
+        "col": 2,
+        "def": "관리자가 경로를 직접 적어 넣는 [[라우팅|routing]] 방식"
+      }
+    },
+    {
+      "id": "dyn",
+      "section": 4,
+      "links": {
+        "def": [
+          "router",
+          "routing"
+        ],
+        "notes": []
+      },
+      "html": {
+        "name": "<b class=\"k-plain\">동적 라우팅<span class=\"en\">(Dynamic routing)</span></b>",
+        "def": "<div class=\"def\"><span class=\"hash\">#</span> <span class=\"lk\" data-go=\"router\" tabindex=\"0\" role=\"link\">라우터</span>끼리 경로 정보를 주고받아 경로를 자동으로 정하고 고치는 <span class=\"lk\" data-go=\"routing\" tabindex=\"0\" role=\"link\">라우팅</span> 방식</div>",
+        "notes": ""
+      },
+      "term": {
+        "id": "dyn",
+        "ko": "동적 라우팅",
+        "en": "Dynamic routing",
+        "c": "plain",
+        "r": 52,
+        "col": 2,
+        "def": "라우터끼리 경로 정보를 주고받아 경로를 자동으로 정하고 고치는 [[라우팅|routing]] 방식"
+      }
+    },
+    {
+      "id": "router",
+      "section": 4,
+      "links": {
+        "def": [
+          "net",
+          "packet"
+        ],
+        "notes": []
+      },
+      "html": {
+        "name": "<b class=\"k-plain\">라우터<span class=\"en\">(Router)</span></b>",
+        "def": "<div class=\"def\"><span class=\"hash\">#</span> 서로 다른 <span class=\"lk\" data-go=\"net\" tabindex=\"0\" role=\"link\">네트워크</span>를 잇고, 받은 <span class=\"lk\" data-go=\"packet\" tabindex=\"0\" role=\"link\">패킷</span>을 목적지 쪽으로 내보내는 장치</div>",
+        "notes": ""
+      },
+      "term": {
+        "id": "router",
+        "ko": "라우터",
+        "en": "Router",
+        "c": "plain",
+        "r": 52,
+        "col": 1,
+        "ind": 1,
+        "def": "서로 다른 [[네트워크|net]]를 잇고, 받은 [[패킷|packet]]을 목적지 쪽으로 내보내는 장치"
+      }
+    },
+    {
+      "id": "rtable",
+      "section": 4,
+      "links": {
+        "def": [
+          "net",
+          "packet"
+        ],
+        "notes": []
+      },
+      "html": {
+        "name": "<b class=\"k-plain\">라우팅 테이블<span class=\"en\">(Routing table)</span></b>",
+        "def": "<div class=\"def\"><span class=\"hash\">#</span> 목적지 <span class=\"lk\" data-go=\"net\" tabindex=\"0\" role=\"link\">네트워크</span>마다 <span class=\"lk\" data-go=\"packet\" tabindex=\"0\" role=\"link\">패킷</span>을 내보낼 다음 장치와 출구를 적어 둔 표</div>",
+        "notes": ""
+      },
+      "term": {
+        "id": "rtable",
+        "ko": "라우팅 테이블",
+        "en": "Routing table",
+        "c": "plain",
+        "r": 53,
+        "col": 1,
+        "ind": 1,
+        "def": "목적지 [[네트워크|net]]마다 [[패킷|packet]]을 내보낼 다음 장치와 출구를 적어 둔 표"
+      }
+    },
+    {
+      "id": "gw",
+      "section": 4,
+      "links": {
+        "def": [
+          "net",
+          "packet"
+        ],
+        "notes": []
+      },
+      "html": {
+        "name": "<b class=\"k-plain\">게이트웨이<span class=\"en\">(Gateway)</span></b>",
+        "def": "<div class=\"def\"><span class=\"hash\">#</span> 내 <span class=\"lk\" data-go=\"net\" tabindex=\"0\" role=\"link\">네트워크</span> 밖으로 나가는 <span class=\"lk\" data-go=\"packet\" tabindex=\"0\" role=\"link\">패킷</span>이 거쳐 가는 출입구 장치</div>",
+        "notes": "<div class=\"nt\"><span class=\"mark\">※</span>가정·교실에서는 보통 공유기가 기본 게이트웨이임</div>"
+      },
+      "term": {
+        "id": "gw",
+        "ko": "게이트웨이",
+        "en": "Gateway",
+        "c": "plain",
+        "r": 54,
+        "col": 1,
+        "ind": 1,
+        "def": "내 [[네트워크|net]] 밖으로 나가는 [[패킷|packet]]이 거쳐 가는 출입구 장치",
+        "notes": [
+          "가정·교실에서는 보통 공유기가 기본 게이트웨이임"
+        ]
+      }
+    },
+    {
+      "id": "isp",
+      "section": 4,
+      "links": {
+        "def": [
+          "internet",
+          "pubip"
+        ],
+        "notes": []
+      },
+      "html": {
+        "name": "<b class=\"k-plain\">ISP<span class=\"en\">(Internet Service Provider)</span></b>",
+        "def": "<div class=\"def\"><span class=\"hash\">#</span> 가정·회사를 <span class=\"lk\" data-go=\"internet\" tabindex=\"0\" role=\"link\">인터넷</span>에 연결해 주고 <span class=\"lk\" data-go=\"pubip\" tabindex=\"0\" role=\"link\">공인 IP</span>를 나누어 주는 사업자</div>",
+        "notes": "<div class=\"nt\"><span class=\"mark\">※</span><span class=\"lk\" data-go=\"internet\" tabindex=\"0\" role=\"link\">인터넷</span> 서비스 제공자라고도 부름</div>"
+      },
+      "term": {
+        "id": "isp",
+        "ko": "ISP",
+        "en": "Internet Service Provider",
+        "c": "plain",
+        "r": 55,
+        "col": 1,
+        "def": "가정·회사를 [[인터넷|internet]]에 연결해 주고 [[공인 IP|pubip]]를 나누어 주는 사업자",
+        "notes": [
+          "인터넷 서비스 제공자라고도 부름"
+        ]
+      }
+    },
+    {
+      "id": "block",
+      "section": 5,
+      "links": {
+        "def": [],
+        "notes": [
+          "accept",
+          "recv",
+          "thread",
+          "client"
+        ]
+      },
+      "html": {
+        "name": "<b class=\"k-plain\">블로킹<span class=\"en\">(Blocking)</span></b>",
+        "def": "<div class=\"def\"><span class=\"hash\">#</span> 호출한 작업이 끝날 때까지 프로그램이 다음 줄로 넘어가지 않고 멈춰 기다리는 것</div>",
+        "notes": "<div class=\"nt\"><span class=\"mark\">※</span><span class=\"lk\" data-go=\"accept\" tabindex=\"0\" role=\"link\"><code class=\"ic\"><span class=\"bt\">`</span>accept()<span class=\"bt\">`</span></code></span>·<span class=\"lk\" data-go=\"recv\" tabindex=\"0\" role=\"link\"><code class=\"ic\"><span class=\"bt\">`</span>recv()<span class=\"bt\">`</span></code></span>가 대표적이라, <span class=\"lk\" data-go=\"thread\" tabindex=\"0\" role=\"link\">스레드</span> 하나로는 한 번에 <span class=\"lk\" data-go=\"client\" tabindex=\"0\" role=\"link\">클라이언트</span> 하나만 처리함</div>"
+      },
+      "term": {
+        "id": "block",
+        "ko": "블로킹",
+        "en": "Blocking",
+        "c": "plain",
+        "r": 57,
+        "col": 1,
+        "def": "호출한 작업이 끝날 때까지 프로그램이 다음 줄로 넘어가지 않고 멈춰 기다리는 것",
+        "notes": [
+          "[[`accept()`|accept]]·[[`recv()`|recv]]가 대표적이라, 스레드 하나로는 한 번에 클라이언트 하나만 처리함"
+        ]
+      }
+    },
+    {
+      "id": "timeout",
+      "section": 5,
+      "links": {
+        "def": [],
+        "notes": [
+          "server"
+        ]
+      },
+      "html": {
+        "name": "<b class=\"k-plain\">시간 제한<span class=\"en\">(Timeout)</span></b>",
+        "def": "<div class=\"def\"><span class=\"hash\">#</span> 정해 둔 시간 안에 작업이 끝나지 않으면 기다리기를 그만두고 오류로 돌아오게 하는 제한</div>",
+        "notes": "<div class=\"nt\"><span class=\"mark\">※</span><span class=\"lk\" data-go=\"server\" tabindex=\"0\" role=\"link\">서버</span>가 Ctrl+C에 바로 반응하게 할 때도 씀</div><div class=\"nt py\"><span class=\"mark\">※</span>python에서는 <code class=\"ic\"><span class=\"bt\">`</span>settimeout()<span class=\"bt\">`</span></code>을 지정하면 시간이 지날 때 <code class=\"ic\"><span class=\"bt\">`</span>socket.<span class=\"cm-property\">timeout</span><span class=\"bt\">`</span></code> 예외가 남</div>"
+      },
+      "term": {
+        "id": "timeout",
+        "ko": "시간 제한",
+        "en": "Timeout",
+        "c": "plain",
+        "r": 58,
+        "col": 1,
+        "cd": "settimeout(1.0)",
+        "def": "정해 둔 시간 안에 작업이 끝나지 않으면 기다리기를 그만두고 오류로 돌아오게 하는 제한",
+        "notes": [
+          "서버가 Ctrl+C에 바로 반응하게 할 때도 씀",
+          "py:python에서는 `settimeout()`을 지정하면 시간이 지날 때 `socket.timeout` 예외가 남"
+        ]
+      }
+    },
+    {
+      "id": "thread",
+      "section": 5,
+      "links": {
+        "def": [
+          "proc"
+        ],
+        "notes": []
+      },
+      "html": {
+        "name": "<b class=\"cm-keyword\">스레드<span class=\"en\">(Thread)</span></b>",
+        "def": "<div class=\"def\"><span class=\"hash\">#</span> 한 <span class=\"lk\" data-go=\"proc\" tabindex=\"0\" role=\"link\">프로세스</span> 안에서 동시에 따로 실행되는 작업 흐름</div>",
+        "notes": "<div class=\"nt\"><span class=\"mark\">※</span>같은 <span class=\"lk\" data-go=\"proc\" tabindex=\"0\" role=\"link\">프로세스</span>의 스레드는 메모리를 함께 씀</div><div class=\"nt py\"><span class=\"mark\">※</span>python에서는 <code class=\"ic\"><span class=\"bt\">`</span>threading.<span class=\"cm-property\">Thread</span><span class=\"bt\">`</span></code>로 만들고 <code class=\"ic\"><span class=\"bt\">`</span>start()<span class=\"bt\">`</span></code>로 실행함</div>"
+      },
+      "term": {
+        "id": "thread",
+        "ko": "스레드",
+        "en": "Thread",
+        "c": "keyword",
+        "r": 59,
+        "col": 1,
+        "cd": "Thread(target=f)",
+        "def": "한 [[프로세스|proc]] 안에서 동시에 따로 실행되는 작업 흐름",
+        "notes": [
+          "같은 프로세스의 스레드는 메모리를 함께 씀",
+          "py:python에서는 `threading.Thread`로 만들고 `start()`로 실행함"
+        ]
+      }
+    },
+    {
+      "id": "daemon",
+      "section": 5,
+      "links": {
+        "def": [
+          "thread"
+        ],
+        "notes": []
+      },
+      "html": {
+        "name": "<b class=\"cm-keyword\">데몬 스레드<span class=\"en\">(Daemon thread)</span></b>",
+        "def": "<div class=\"def\"><span class=\"hash\">#</span> 주 프로그램이 끝나면 함께 끝나는 보조 <span class=\"lk\" data-go=\"thread\" tabindex=\"0\" role=\"link\">스레드</span></div>",
+        "notes": "<div class=\"nt py\"><span class=\"mark\">※</span>python에서는 <code class=\"ic\"><span class=\"bt\">`</span>daemon<span class=\"cm-operator\">=</span><span class=\"cm-keyword\">True</span><span class=\"bt\">`</span></code>로 지정함</div>"
+      },
+      "term": {
+        "id": "daemon",
+        "ko": "데몬 스레드",
+        "en": "Daemon thread",
+        "c": "keyword",
+        "r": 59,
+        "col": 2,
+        "def": "주 프로그램이 끝나면 함께 끝나는 보조 [[스레드|thread]]",
+        "notes": [
+          "py:python에서는 `daemon=True`로 지정함"
+        ]
+      }
+    },
+    {
+      "id": "shared",
+      "section": 5,
+      "links": {
+        "def": [
+          "thread"
+        ],
+        "notes": []
+      },
+      "html": {
+        "name": "<b class=\"k-plain\">공유 자원<span class=\"en\">(Shared resource)</span></b>",
+        "def": "<div class=\"def\"><span class=\"hash\">#</span> 여러 <span class=\"lk\" data-go=\"thread\" tabindex=\"0\" role=\"link\">스레드</span>가 함께 읽고 쓰는 변수·목록 같은 데이터</div>",
+        "notes": ""
+      },
+      "term": {
+        "id": "shared",
+        "ko": "공유 자원",
+        "en": "Shared resource",
+        "c": "plain",
+        "r": 60,
+        "col": 1,
+        "def": "여러 [[스레드|thread]]가 함께 읽고 쓰는 변수·목록 같은 데이터"
+      }
+    },
+    {
+      "id": "race",
+      "section": 5,
+      "links": {
+        "def": [
+          "thread",
+          "shared"
+        ],
+        "notes": []
+      },
+      "html": {
+        "name": "<b class=\"k-plain\">경쟁 상태<span class=\"en\">(Race condition)</span></b>",
+        "def": "<div class=\"def\"><span class=\"hash\">#</span> 여러 <span class=\"lk\" data-go=\"thread\" tabindex=\"0\" role=\"link\">스레드</span>가 <span class=\"lk\" data-go=\"shared\" tabindex=\"0\" role=\"link\">공유 자원</span>을 동시에 바꿀 때 실행 순서에 따라 결과가 달라지는 문제</div>",
+        "notes": "<div class=\"nt\"><span class=\"mark\">※</span>접속자 수를 세는 <code class=\"ic\"><span class=\"bt\">`</span>count <span class=\"cm-operator\">+</span><span class=\"cm-operator\">=</span> <span class=\"cm-number\">1</span><span class=\"bt\">`</span></code>도 읽기·더하기·쓰기 세 단계라 값이 틀어질 수 있음</div>"
+      },
+      "term": {
+        "id": "race",
+        "ko": "경쟁 상태",
+        "en": "Race condition",
+        "c": "plain",
+        "r": 61,
+        "col": 1,
+        "def": "여러 [[스레드|thread]]가 [[공유 자원|shared]]을 동시에 바꿀 때 실행 순서에 따라 결과가 달라지는 문제",
+        "notes": [
+          "접속자 수를 세는 `count += 1`도 읽기·더하기·쓰기 세 단계라 값이 틀어질 수 있음"
+        ]
+      }
+    },
+    {
+      "id": "lock",
+      "section": 5,
+      "links": {
+        "def": [
+          "thread",
+          "shared"
+        ],
+        "notes": []
+      },
+      "html": {
+        "name": "<b class=\"cm-keyword\">락<span class=\"en\">(Lock)</span></b>",
+        "def": "<div class=\"def\"><span class=\"hash\">#</span> 한 번에 하나의 <span class=\"lk\" data-go=\"thread\" tabindex=\"0\" role=\"link\">스레드</span>만 <span class=\"lk\" data-go=\"shared\" tabindex=\"0\" role=\"link\">공유 자원</span>을 쓰도록 막는 잠금 장치</div>",
+        "notes": "<div class=\"nt py\"><span class=\"mark\">※</span>python에서는 <code class=\"ic\"><span class=\"bt\">`</span>threading.<span class=\"cm-property\">Lock</span>()<span class=\"bt\">`</span></code>을 만들어 <code class=\"ic\"><span class=\"bt\">`</span><span class=\"cm-keyword\">with</span> lock:<span class=\"bt\">`</span></code> 블록 안에서만 <span class=\"lk\" data-go=\"shared\" tabindex=\"0\" role=\"link\">공유 자원</span>을 바꿈</div>"
+      },
+      "term": {
+        "id": "lock",
+        "ko": "락",
+        "en": "Lock",
+        "c": "keyword",
+        "r": 62,
+        "col": 1,
+        "cd": "with lock:",
+        "def": "한 번에 하나의 [[스레드|thread]]만 [[공유 자원|shared]]을 쓰도록 막는 잠금 장치",
+        "notes": [
+          "py:python에서는 `threading.Lock()`을 만들어 `with lock:` 블록 안에서만 공유 자원을 바꿈"
+        ]
+      }
+    },
+    {
+      "id": "bcast",
+      "section": 5,
+      "links": {
+        "def": [
+          "client"
+        ],
+        "notes": [
+          "server",
+          "lock"
+        ]
+      },
+      "html": {
+        "name": "<b class=\"k-plain\">브로드캐스트<span class=\"en\">(Broadcast)</span></b>",
+        "def": "<div class=\"def\"><span class=\"hash\">#</span> 받은 메시지 하나를 연결된 모든 <span class=\"lk\" data-go=\"client\" tabindex=\"0\" role=\"link\">클라이언트</span>에게 똑같이 보내는 것</div>",
+        "notes": "<div class=\"nt\"><span class=\"mark\">※</span>채팅 <span class=\"lk\" data-go=\"server\" tabindex=\"0\" role=\"link\">서버</span>에서 쓰며, 보내는 동안 접속자 목록이 바뀌지 않게 <span class=\"lk\" data-go=\"lock\" tabindex=\"0\" role=\"link\">락</span>을 씀</div><div class=\"nt\"><span class=\"mark\">※</span>네트워크 계층에서는 같은 네트워크의 모든 장치에 보내는 주소 방식을 뜻하기도 함</div>"
+      },
+      "term": {
+        "id": "bcast",
+        "ko": "브로드캐스트",
+        "en": "Broadcast",
+        "c": "plain",
+        "r": 63,
+        "col": 1,
+        "def": "받은 메시지 하나를 연결된 모든 [[클라이언트|client]]에게 똑같이 보내는 것",
+        "notes": [
+          "채팅 서버에서 쓰며, 보내는 동안 접속자 목록이 바뀌지 않게 락을 씀",
+          "네트워크 계층에서는 같은 네트워크의 모든 장치에 보내는 주소 방식을 뜻하기도 함"
+        ]
+      }
+    },
+    {
+      "id": "netstat",
+      "section": 6,
+      "links": {
+        "def": [
+          "port",
+          "tcpstate"
+        ],
+        "notes": [
+          "proc"
+        ]
+      },
+      "html": {
+        "name": "<b class=\"k-plain cname\">`netstat`</b>",
+        "def": "<div class=\"def\"><span class=\"hash\">#</span> 현재 컴퓨터의 연결·<span class=\"lk\" data-go=\"port\" tabindex=\"0\" role=\"link\">포트</span>·<span class=\"lk\" data-go=\"tcpstate\" tabindex=\"0\" role=\"link\">TCP 상태</span>를 보여 주는 명령</div>",
+        "notes": "<div class=\"nt\"><span class=\"mark\">※</span><code class=\"ic\"><span class=\"bt\">`</span><span class=\"cm-operator\">-</span>a<span class=\"bt\">`</span></code> 모든 연결, <code class=\"ic\"><span class=\"bt\">`</span><span class=\"cm-operator\">-</span>n<span class=\"bt\">`</span></code> 숫자 주소, <code class=\"ic\"><span class=\"bt\">`</span><span class=\"cm-operator\">-</span>o<span class=\"bt\">`</span></code> <span class=\"lk\" data-go=\"proc\" tabindex=\"0\" role=\"link\">프로세스</span> 번호(Windows) 옵션을 씀</div>"
+      },
+      "term": {
+        "id": "netstat",
+        "ko": "netstat",
+        "code": true,
+        "c": "plain",
+        "r": 65,
+        "col": 1,
+        "def": "현재 컴퓨터의 연결·[[포트|port]]·[[TCP 상태|tcpstate]]를 보여 주는 명령",
+        "notes": [
+          "`-a` 모든 연결, `-n` 숫자 주소, `-o` 프로세스 번호(Windows) 옵션을 씀"
+        ]
+      }
+    },
+    {
+      "id": "ping",
+      "section": 6,
+      "links": {
+        "def": [
+          "icmp"
+        ],
+        "notes": [
+          "fw",
+          "server"
+        ]
+      },
+      "html": {
+        "name": "<b class=\"k-plain cname\">`ping`</b>",
+        "def": "<div class=\"def\"><span class=\"hash\">#</span> <span class=\"lk\" data-go=\"icmp\" tabindex=\"0\" role=\"link\">ICMP</span>로 상대에게 응답을 요청해 도달 여부와 왕복 시간을 확인하는 명령</div>",
+        "notes": "<div class=\"nt\"><span class=\"mark\">※</span>응답이 없어도 <span class=\"lk\" data-go=\"fw\" tabindex=\"0\" role=\"link\">방화벽</span>이 <span class=\"lk\" data-go=\"icmp\" tabindex=\"0\" role=\"link\">ICMP</span>를 막았을 뿐 <span class=\"lk\" data-go=\"server\" tabindex=\"0\" role=\"link\">서버</span>는 살아 있을 수 있음</div>"
+      },
+      "term": {
+        "id": "ping",
+        "ko": "ping",
+        "code": true,
+        "c": "plain",
+        "r": 66,
+        "col": 1,
+        "def": "[[ICMP|icmp]]로 상대에게 응답을 요청해 도달 여부와 왕복 시간을 확인하는 명령",
+        "notes": [
+          "응답이 없어도 방화벽이 ICMP를 막았을 뿐 서버는 살아 있을 수 있음"
+        ]
+      }
+    },
+    {
+      "id": "pstate",
+      "section": 6,
+      "links": {
+        "def": [
+          "port"
+        ],
+        "notes": []
+      },
+      "html": {
+        "name": "<b class=\"k-plain\">포트 상태<span class=\"en\">(Port state)</span></b>",
+        "def": "<div class=\"def\"><span class=\"hash\">#</span> 어떤 <span class=\"lk\" data-go=\"port\" tabindex=\"0\" role=\"link\">포트</span>에 연결을 시도했을 때의 반응으로 판별한, 그 포트가 연결을 받아 주는지의 여부</div>",
+        "notes": ""
+      },
+      "term": {
+        "id": "pstate",
+        "ko": "포트 상태",
+        "en": "Port state",
+        "c": "plain",
+        "r": 67,
+        "col": 1,
+        "def": "어떤 [[포트|port]]에 연결을 시도했을 때의 반응으로 판별한, 그 포트가 연결을 받아 주는지의 여부"
+      }
+    },
+    {
+      "id": "popen",
+      "section": 6,
+      "links": {
+        "def": [
+          "port",
+          "sock"
+        ],
+        "notes": []
+      },
+      "html": {
+        "name": "<b class=\"k-plain\">열림<span class=\"en\">(OPEN)</span></b>",
+        "def": "<div class=\"def\"><span class=\"hash\">#</span> 그 <span class=\"lk\" data-go=\"port\" tabindex=\"0\" role=\"link\">포트</span>에서 기다리는 <span class=\"lk\" data-go=\"sock\" tabindex=\"0\" role=\"link\">소켓</span>이 있어 연결이 성공하는 상태</div>",
+        "notes": ""
+      },
+      "term": {
+        "id": "popen",
+        "ko": "열림",
+        "en": "OPEN",
+        "c": "plain",
+        "r": 67,
+        "col": 2,
+        "def": "그 [[포트|port]]에서 기다리는 [[소켓|sock]]이 있어 연결이 성공하는 상태"
+      }
+    },
+    {
+      "id": "pclosed",
+      "section": 6,
+      "links": {
+        "def": [
+          "sock"
+        ],
+        "notes": []
+      },
+      "html": {
+        "name": "<b class=\"k-plain\">닫힘<span class=\"en\">(CLOSED)</span></b>",
+        "def": "<div class=\"def\"><span class=\"hash\">#</span> 장치는 응답하지만 기다리는 <span class=\"lk\" data-go=\"sock\" tabindex=\"0\" role=\"link\">소켓</span>이 없어 연결이 바로 거부되는 상태</div>",
+        "notes": ""
+      },
+      "term": {
+        "id": "pclosed",
+        "ko": "닫힘",
+        "en": "CLOSED",
+        "c": "plain",
+        "r": 68,
+        "col": 2,
+        "def": "장치는 응답하지만 기다리는 [[소켓|sock]]이 없어 연결이 바로 거부되는 상태"
+      }
+    },
+    {
+      "id": "pfilt",
+      "section": 6,
+      "links": {
+        "def": [
+          "fw",
+          "timeout"
+        ],
+        "notes": []
+      },
+      "html": {
+        "name": "<b class=\"k-plain\">걸러짐<span class=\"en\">(FILTERED)</span></b>",
+        "def": "<div class=\"def\"><span class=\"hash\">#</span> <span class=\"lk\" data-go=\"fw\" tabindex=\"0\" role=\"link\">방화벽</span> 등이 요청을 버려, 아무 응답 없이 <span class=\"lk\" data-go=\"timeout\" tabindex=\"0\" role=\"link\">시간 제한</span>까지 기다리게 되는 상태</div>",
+        "notes": ""
+      },
+      "term": {
+        "id": "pfilt",
+        "ko": "걸러짐",
+        "en": "FILTERED",
+        "c": "plain",
+        "r": 69,
+        "col": 2,
+        "def": "[[방화벽|fw]] 등이 요청을 버려, 아무 응답 없이 [[시간 제한|timeout]]까지 기다리게 되는 상태"
+      }
+    },
+    {
+      "id": "scan",
+      "section": 6,
+      "links": {
+        "def": [
+          "port",
+          "pstate"
+        ],
+        "notes": [
+          "server"
+        ]
+      },
+      "html": {
+        "name": "<b class=\"k-plain\">포트 점검<span class=\"en\">(Port check)</span></b>",
+        "def": "<div class=\"def\"><span class=\"hash\">#</span> 여러 <span class=\"lk\" data-go=\"port\" tabindex=\"0\" role=\"link\">포트</span>에 차례로 연결을 시도해 각 <span class=\"lk\" data-go=\"pstate\" tabindex=\"0\" role=\"link\">포트 상태</span>를 알아내는 작업</div>",
+        "notes": "<div class=\"nt\"><span class=\"mark\">※</span>허가받지 않은 <span class=\"lk\" data-go=\"server\" tabindex=\"0\" role=\"link\">서버</span>에 하면 공격으로 여겨질 수 있어, 내 PC나 허가받은 대상에만 함</div>"
+      },
+      "term": {
+        "id": "scan",
+        "ko": "포트 점검",
+        "en": "Port check",
+        "c": "plain",
+        "r": 70,
+        "col": 1,
+        "def": "여러 [[포트|port]]에 차례로 연결을 시도해 각 [[포트 상태|pstate]]를 알아내는 작업",
+        "notes": [
+          "허가받지 않은 서버에 하면 공격으로 여겨질 수 있어, 내 PC나 허가받은 대상에만 함"
+        ]
+      }
+    },
+    {
+      "id": "fw",
+      "section": 6,
+      "links": {
+        "def": [
+          "packet"
+        ],
+        "notes": [
+          "server"
+        ]
+      },
+      "html": {
+        "name": "<b class=\"k-plain\">방화벽<span class=\"en\">(Firewall)</span></b>",
+        "def": "<div class=\"def\"><span class=\"hash\">#</span> 정해 둔 규칙에 따라 드나드는 <span class=\"lk\" data-go=\"packet\" tabindex=\"0\" role=\"link\">패킷</span>을 허용하거나 막는 보안 장치·프로그램</div>",
+        "notes": "<div class=\"nt\"><span class=\"mark\">※</span>Windows 방화벽이 막으면 다른 PC에서 내 <span class=\"lk\" data-go=\"server\" tabindex=\"0\" role=\"link\">서버</span>에 접속할 수 없음</div>"
+      },
+      "term": {
+        "id": "fw",
+        "ko": "방화벽",
+        "en": "Firewall",
+        "c": "plain",
+        "r": 71,
+        "col": 1,
+        "def": "정해 둔 규칙에 따라 드나드는 [[패킷|packet]]을 허용하거나 막는 보안 장치·프로그램",
+        "notes": [
+          "Windows 방화벽이 막으면 다른 PC에서 내 서버에 접속할 수 없음"
+        ]
+      }
+    },
+    {
+      "id": "retx",
+      "section": 6,
+      "links": {
+        "def": [],
+        "notes": [
+          "tcp",
+          "udp",
+          "timeout"
+        ]
+      },
+      "html": {
+        "name": "<b class=\"k-plain\">재전송<span class=\"en\">(Retransmission)</span></b>",
+        "def": "<div class=\"def\"><span class=\"hash\">#</span> 보낸 데이터의 도착 확인이 오지 않으면 같은 데이터를 다시 보내는 것</div>",
+        "notes": "<div class=\"nt\"><span class=\"mark\">※</span><span class=\"lk\" data-go=\"tcp\" tabindex=\"0\" role=\"link\">TCP</span>는 스스로 하지만, <span class=\"lk\" data-go=\"udp\" tabindex=\"0\" role=\"link\">UDP</span>를 쓰는 프로그램은 <span class=\"lk\" data-go=\"timeout\" tabindex=\"0\" role=\"link\">시간 제한</span>과 재전송을 직접 만들어야 함</div>"
+      },
+      "term": {
+        "id": "retx",
+        "ko": "재전송",
+        "en": "Retransmission",
+        "c": "plain",
+        "r": 72,
+        "col": 1,
+        "def": "보낸 데이터의 도착 확인이 오지 않으면 같은 데이터를 다시 보내는 것",
+        "notes": [
+          "TCP는 스스로 하지만, UDP를 쓰는 프로그램은 시간 제한과 재전송을 직접 만들어야 함"
+        ]
+      }
+    },
+    {
+      "id": "rce",
+      "section": 6,
+      "links": {
+        "def": [
+          "server"
+        ],
+        "notes": []
+      },
+      "html": {
+        "name": "<b class=\"k-plain\">원격 코드 실행<span class=\"en\">(Remote code execution)</span></b>",
+        "def": "<div class=\"def\"><span class=\"hash\">#</span> 공격자가 네트워크로 보낸 데이터가 <span class=\"lk\" data-go=\"server\" tabindex=\"0\" role=\"link\">서버</span>에서 코드로 실행되는 보안 취약점</div>",
+        "notes": "<div class=\"nt py\"><span class=\"mark\">※</span>받은 문자열을 <code class=\"ic\"><span class=\"bt\">`</span>eval()<span class=\"bt\">`</span></code>로 실행하면 이 취약점이 생기므로 쓰지 않음</div>"
+      },
+      "term": {
+        "id": "rce",
+        "ko": "원격 코드 실행",
+        "en": "Remote code execution",
+        "c": "plain",
+        "r": 73,
+        "col": 1,
+        "def": "공격자가 네트워크로 보낸 데이터가 [[서버|server]]에서 코드로 실행되는 보안 취약점",
+        "notes": [
+          "py:받은 문자열을 `eval()`로 실행하면 이 취약점이 생기므로 쓰지 않음"
+        ]
+      }
+    }
+  ],
+  "inc": [
+    [
+      "sock",
+      "lsock"
+    ],
+    [
+      "sock",
+      "csock"
+    ],
+    [
+      "ip",
+      "privip"
+    ],
+    [
+      "ip",
+      "pubip"
+    ],
+    [
+      "ip",
+      "lo"
+    ],
+    [
+      "ip",
+      "anyaddr"
+    ],
+    [
+      "port",
+      "wkport"
+    ],
+    [
+      "port",
+      "ephport"
+    ],
+    [
+      "sockapi",
+      "sockf"
+    ],
+    [
+      "sockapi",
+      "bind"
+    ],
+    [
+      "sockapi",
+      "listen"
+    ],
+    [
+      "sockapi",
+      "accept"
+    ],
+    [
+      "sockapi",
+      "connect"
+    ],
+    [
+      "sockapi",
+      "send"
+    ],
+    [
+      "sockapi",
+      "recv"
+    ],
+    [
+      "sockapi",
+      "closef"
+    ],
+    [
+      "sockapi",
+      "sockopt"
+    ],
+    [
+      "connect",
+      "connex"
+    ],
+    [
+      "send",
+      "sendall"
+    ],
+    [
+      "proto",
+      "tcp"
+    ],
+    [
+      "proto",
+      "udp"
+    ],
+    [
+      "proto",
+      "http"
+    ],
+    [
+      "proto",
+      "dns"
+    ],
+    [
+      "proto",
+      "icmp"
+    ],
+    [
+      "framing",
+      "delim"
+    ],
+    [
+      "framing",
+      "lenhdr"
+    ],
+    [
+      "enc",
+      "utf8"
+    ],
+    [
+      "tcpstate",
+      "listenst"
+    ],
+    [
+      "tcpstate",
+      "estab"
+    ],
+    [
+      "tcpstate",
+      "timewait"
+    ],
+    [
+      "close",
+      "fin"
+    ],
+    [
+      "close",
+      "rst"
+    ],
+    [
+      "net",
+      "internet"
+    ],
+    [
+      "layer",
+      "osi"
+    ],
+    [
+      "layer",
+      "tcpip"
+    ],
+    [
+      "routing",
+      "static"
+    ],
+    [
+      "routing",
+      "dyn"
+    ],
+    [
+      "thread",
+      "daemon"
+    ],
+    [
+      "pstate",
+      "popen"
+    ],
+    [
+      "pstate",
+      "pclosed"
+    ],
+    [
+      "pstate",
+      "pfilt"
+    ]
+  ],
+  "comp": [
+    [
+      "ip",
+      "sock"
+    ],
+    [
+      "port",
+      "sock"
+    ],
+    [
+      "hs",
+      "tcp"
+    ],
+    [
+      "stream",
+      "tcp"
+    ],
+    [
+      "dgram",
+      "udp"
+    ],
+    [
+      "enc",
+      "bytes"
+    ],
+    [
+      "header",
+      "packet"
+    ],
+    [
+      "mac",
+      "header"
+    ],
+    [
+      "ttl",
+      "header"
+    ],
+    [
+      "router",
+      "routing"
+    ],
+    [
+      "rtable",
+      "routing"
+    ],
+    [
+      "gw",
+      "routing"
+    ]
+  ],
+  "rel": [
+    [
+      "sockf",
+      "sock",
+      "새로 만듦"
+    ],
+    [
+      "accept",
+      "csock",
+      "돌려줌"
+    ],
+    [
+      "listen",
+      "lsock",
+      "리스닝 소켓으로 바꿈"
+    ],
+    [
+      "bind",
+      "port",
+      "주소·포트를 묶음"
+    ],
+    [
+      "anyaddr",
+      "bind",
+      "묶을 주소로 씀"
+    ],
+    [
+      "client",
+      "connect",
+      "연결 요청"
+    ],
+    [
+      "server",
+      "lsock",
+      "연결을 기다림"
+    ],
+    [
+      "connect",
+      "hs",
+      "TCP 연결 시작"
+    ],
+    [
+      "connect",
+      "ephport",
+      "자동으로 받음"
+    ],
+    [
+      "port",
+      "proc",
+      "받을 프로세스 구별"
+    ],
+    [
+      "send",
+      "bytes",
+      "바이트열만 보냄"
+    ],
+    [
+      "recv",
+      "fin",
+      "`b''`로 알아챔"
+    ],
+    [
+      "recv",
+      "stream",
+      "경계 없이 받음"
+    ],
+    [
+      "closef",
+      "fin",
+      "FIN 신호를 보냄"
+    ],
+    [
+      "sockopt",
+      "timewait",
+      "`SO_REUSEADDR`로 피함"
+    ],
+    [
+      "stream",
+      "framing",
+      "경계를 직접 정해야 함"
+    ],
+    [
+      "lenhdr",
+      "header",
+      "길이를 앞에 붙임"
+    ],
+    [
+      "http",
+      "tcp",
+      "TCP 위에서 동작"
+    ],
+    [
+      "http",
+      "reqres",
+      "요청·응답 방식"
+    ],
+    [
+      "dns",
+      "ip",
+      "이름을 IP로"
+    ],
+    [
+      "tcpstate",
+      "netstat",
+      "상태 열로 확인"
+    ],
+    [
+      "lsock",
+      "listenst",
+      "놓인 상태"
+    ],
+    [
+      "csock",
+      "estab",
+      "놓인 상태"
+    ],
+    [
+      "tcp",
+      "tcpip",
+      "전송 계층"
+    ],
+    [
+      "ip",
+      "routing",
+      "목적지 경로 선택"
+    ],
+    [
+      "packet",
+      "layer",
+      "층마다 헤더를 붙임"
+    ],
+    [
+      "ttl",
+      "router",
+      "지날 때마다 1 감소"
+    ],
+    [
+      "gw",
+      "router",
+      "보통 같은 장치"
+    ],
+    [
+      "isp",
+      "pubip",
+      "나누어 줌"
+    ],
+    [
+      "internet",
+      "router",
+      "라우터로 이어짐"
+    ],
+    [
+      "ping",
+      "icmp",
+      "ICMP를 씀"
+    ],
+    [
+      "block",
+      "accept",
+      "대표적인 블로킹 호출"
+    ],
+    [
+      "block",
+      "thread",
+      "스레드로 해결"
+    ],
+    [
+      "timeout",
+      "block",
+      "기다림에 끝을 둠"
+    ],
+    [
+      "thread",
+      "proc",
+      "프로세스 안의 흐름"
+    ],
+    [
+      "race",
+      "shared",
+      "동시에 바꿀 때 생김"
+    ],
+    [
+      "lock",
+      "race",
+      "막는 수단"
+    ],
+    [
+      "bcast",
+      "lock",
+      "접속자 목록 보호"
+    ],
+    [
+      "bcast",
+      "csock",
+      "모든 연결 소켓에 보냄"
+    ],
+    [
+      "scan",
+      "connex",
+      "연결 시도 수단"
+    ],
+    [
+      "scan",
+      "pstate",
+      "알아냄"
+    ],
+    [
+      "popen",
+      "listenst",
+      "기다리는 소켓 있음"
+    ],
+    [
+      "pclosed",
+      "rst",
+      "RST로 거부"
+    ],
+    [
+      "pfilt",
+      "fw",
+      "방화벽이 버림"
+    ],
+    [
+      "pfilt",
+      "timeout",
+      "시간 제한까지 기다림"
+    ],
+    [
+      "retx",
+      "tcp",
+      "TCP는 스스로 함"
+    ],
+    [
+      "retx",
+      "udp",
+      "UDP는 직접 구현"
+    ],
+    [
+      "rce",
+      "proto",
+      "형식대로만 해석해야 함"
+    ],
+    [
+      "tcp",
+      "udp",
+      "혼동 주의: 확인함 ↔ 안 함",
+      true
+    ],
+    [
+      "stream",
+      "dgram",
+      "혼동 주의: 경계 없음 ↔ 있음",
+      true
+    ],
+    [
+      "fin",
+      "rst",
+      "혼동 주의: 정상 ↔ 강제",
+      true
+    ],
+    [
+      "ip",
+      "mac",
+      "혼동 주의: 논리 주소 ↔ 물리 주소",
+      true
+    ],
+    [
+      "privip",
+      "pubip",
+      "혼동 주의: 내부 전용 ↔ 인터넷 전체",
+      true
+    ],
+    [
+      "lo",
+      "anyaddr",
+      "혼동 주의: 내 PC만 ↔ 모든 장치",
+      true
+    ],
+    [
+      "lsock",
+      "csock",
+      "혼동 주의: 기다림 ↔ 주고받음",
+      true
+    ],
+    [
+      "pclosed",
+      "pfilt",
+      "혼동 주의: 바로 거부 ↔ 응답 없음",
+      true
+    ]
+  ]
+}
