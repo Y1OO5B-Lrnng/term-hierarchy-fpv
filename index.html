@@ -35,6 +35,7 @@
     --card-glow: rgba(110, 150, 255, .28);
     --label: rgba(190, 205, 255, .78);
     --dim: rgba(255, 255, 255, .55);
+    --line: #e0e0e0;                  /* 관계선 실선 색. term-hierarchy 2D 계층도와 같음 */
   }
   html, body { height: 100%; margin: 0; overflow: hidden; }
   body {
@@ -96,6 +97,18 @@
   .axl { position: absolute; left: 0; top: 0; white-space: nowrap; font-size: 48px; font-weight: 600; letter-spacing: .1em; pointer-events: none;
          color: rgba(150, 185, 255, .4); text-shadow: 0 0 14px rgba(110, 160, 255, .5); }
   .axl.v { color: rgba(205, 165, 255, .4); text-shadow: 0 0 14px rgba(190, 140, 255, .5); }
+  /* 관계선 (M3.3): 화면 평면에 그리는 SVG. #world보다 먼저 그려서 카드가 선을 덮음. 모양과 색은 2D 계층도 범례와 같음 */
+  #links { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+  #links .ln { fill: none; stroke-width: 1.6; opacity: .6; }
+  #links .ln.far { opacity: .32; }
+  #links .ln.on, #links .ln.hover { opacity: 1; stroke-width: 2.2; }
+  #links .inc, #links .comp { stroke: var(--line); }
+  #links .rel { stroke: var(--text); stroke-dasharray: 5 4; }
+  #links .warn { stroke: var(--jp-warn-color1); stroke-dasharray: 5 4; }
+  #links .sib { stroke: var(--line); stroke-dasharray: 0 6; stroke-linecap: round; }
+  #links .def { stroke: var(--jp-error-color1); }
+  #links .ah { fill: var(--line); }
+  #links .ahr { fill: var(--text); }
   /* 날아가 도착할 때 잠깐 번쩍이는 빛 */
   #warp { position: fixed; inset: 0; z-index: 5; pointer-events: none; opacity: 0;
           background: radial-gradient(circle at 50% 50%, rgba(220, 232, 255, .9), rgba(130, 160, 255, .35) 35%, transparent 70%); }
@@ -139,8 +152,16 @@
   #map { position: fixed; left: 12px; bottom: 12px; z-index: 10; width: 232px; padding: 6px 8px 8px; border-radius: 10px; background: rgba(8, 10, 22, .78);
          border: 1px solid rgba(255, 255, 255, .14); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
   #map .head { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 12px; color: var(--label); }
-  #map .head button { font: inherit; font-size: 11px; color: var(--label); background: none; border: 1px solid rgba(190, 205, 255, .25);
+  #map .head button, #legend .head button { font: inherit; font-size: 11px; color: var(--label); background: none; border: 1px solid rgba(190, 205, 255, .25);
                       border-radius: 6px; padding: 0 6px; cursor: pointer; }
+  /* 선 범례 (M3.3): 오른쪽 아래. 2D 계층도 범례와 같은 그림에, 2D에 없는 형제와 정의 선을 더함 */
+  #legend { position: fixed; right: 12px; bottom: 12px; z-index: 10; max-width: min(300px, calc(100vw - 24px)); padding: 6px 10px 8px; border-radius: 10px;
+            background: rgba(8, 10, 22, .78); border: 1px solid rgba(255, 255, 255, .14); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); font-size: 12px; }
+  #legend .head { display: flex; justify-content: space-between; align-items: center; gap: 8px; color: var(--label); }
+  #legend.closed #legendItems { display: none; }
+  #legendItems > div { display: flex; align-items: center; gap: 6px; line-height: 1.75; color: var(--jp-ui-font-color2); }
+  #legendItems > div svg { flex: none; }
+  #legendItems .note { display: block; margin-top: 2px; font-size: 11px; line-height: 1.5; color: var(--dim); }
   #map svg { display: block; width: 100%; height: auto; max-height: 40vh; margin-top: 4px; cursor: pointer; }
   #map.closed svg, #map.closed .info, #map.closed .legend { display: none; }
   #map .sec { fill: rgba(120, 150, 255, .06); stroke: rgba(190, 205, 255, .16); stroke-width: .6; }
@@ -216,7 +237,14 @@
 </style>
 </head>
 <body>
-<div id="scene" aria-label="3D 용어 공간. drag나 화살표 키로 둘러봄"><div id="world"></div></div>
+<div id="scene" aria-label="3D 용어 공간. drag나 화살표 키로 둘러봄">
+  <!-- 관계선 (M3.3). #world보다 앞에 두어 먼저 그림. 화살표 모양은 2D 계층도와 같고, 시작 쪽에 붙일 때는 뒤집힘 -->
+  <svg id="links" aria-hidden="true"><defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path class="ah" d="M0,0 L10,5 L0,10 z"/></marker>
+    <marker id="ahr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ahr" d="M0,0 L10,5 L0,10 z"/></marker>
+  </defs><g id="linkG"></g></svg>
+  <div id="world"></div>
+</div>
 <div id="warp" aria-hidden="true"></div>
 
 <header id="bar">
@@ -239,6 +267,10 @@
   <div id="mapInfo" class="info" hidden></div>
   <svg id="mapSvg" aria-hidden="true"></svg>
 </aside>
+<aside id="legend" aria-label="선 범례">
+  <div class="head"><span>선 범례</span><button id="legendBtn" type="button" aria-expanded="true">접기</button></div>
+  <div id="legendItems"></div>
+</aside>
 <nav id="list" hidden aria-label="여섯 방향의 이웃 용어 목록"></nav>
 <div id="msg" hidden><div></div></div>
 
@@ -260,6 +292,7 @@
   const AX_N = 48;                    // 원 하나의 점선 수. 7.5도마다 하나라 축 끝 여섯 곳에 점선 가운데가 옴
   const AXL_DROP = 0.14;              // 축 끝 이름을 축 끝에서 화면 아래로 내리는 양. 카드 배치와 같은 단위(화면 거리 / P)라 126px
   const AXL_SIDE = 0.02;              // 축 끝 이름을 세로 선의 오른쪽으로 비키는 양(18px). 선이 글자를 가로지르지 않게 함
+  const LINE_MS = 520;                // 관계선 하나가 다 그려지는 시간 (M3.3)
   const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   // 방향: vec은 CSS 좌표(x 오른쪽, y 아래, z 화면 밖)에서 내가 볼 때의 방향. 키 1~6 순서
@@ -289,6 +322,9 @@
   let far = {};                       // 방향마다 두 단계 이웃 [{ id, cap, warn, via }] (M3.1)
   const nbCache = new Map();          // 용어마다 neighbors() 결과. 계층도를 바꾸면 비움
   const axisDashes = [], axisLabels = [];   // 세 축의 점선과 축 끝 이름 (M3.2). 계층도와 상관없어 처음 한 번 만듦
+  let lines = [], hudBox = null;      // 관계선 (M3.3), 「현재 내 위치」 상자의 화면 자리
+  const scr = { cx: 0, cy: 0 };       // 화면 가운데 (투영의 중심)
+  const NS = "http://www.w3.org/2000/svg", linkG = $("linkG");
 
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const tick = (s) => esc(s).replace(/`([^`]+)`/g, '<code class="ic">$1</code>');
@@ -306,25 +342,30 @@
 
   /* ---------- 방향 문법 (README의 「방향 문법」, 「배치 규칙」) ----------
      위 > 아래 > 왼쪽 > 오른쪽 > 뒤 > 앞 순서로, 먼저 걸린 방향에만 둠 */
+  // 줄마다 [용어, 관계 설명, 선 종류(M3.3), 화살표 자리, 혼동 주의]. 화살표 자리 "card"는 카드 쪽 끝, "me"는 나(두 단계면 거쳐 가는 카드) 쪽 끝.
+  // 선 종류와 화살표는 2D 계층도와 같음: 포함 inc, 구성 comp(구성 요소 → 전체), 관련 rel(REL 첫째 → 둘째), 혼동 주의 warn(화살표 없음).
+  // 2D 계층도에 선이 없는 관계: 형제 sib, 정의에 나옴과 정의에 씀 def
   function neighbors(id) {
     const used = new Set([id]);
     const take = (pairs) => {
       const out = [];
-      for (const [nid, cap, warn] of pairs) {
+      for (const [nid, cap, kind, head, warn] of pairs) {
         if (used.has(nid) || !byId[nid]) continue;
         used.add(nid);
-        out.push({ id: nid, cap, warn: !!warn });
+        out.push({ id: nid, cap, warn: !!warn, kind, head });
       }
       return out;
     };
     const parents = D.inc.filter((r) => r[1] === id).map((r) => r[0]);
     return {
-      up: take([...parents.map((p) => [p, "상위 범주"]), ...D.comp.filter((r) => r[0] === id).map((r) => [r[1], "전체"])]),
-      down: take(D.comp.filter((r) => r[1] === id).map((r) => [r[0], "구성 요소나 수단"])),
-      left: take(D.inc.filter((r) => parents.includes(r[0])).map((r) => [r[1], "형제"])),
-      right: take(D.rel.filter((r) => r[0] === id || r[1] === id).map((r) => [r[0] === id ? r[1] : r[0], r[2] || "관련", r[3]])),
-      back: take(byId[id].links.def.map((x) => [x, "정의에 나옴"])),
-      front: take([...D.inc.filter((r) => r[0] === id).map((r) => [r[1], "하위 범주"]), ...(usedBy[id] || []).map((x) => [x, "정의에 씀"])])
+      up: take([...parents.map((p) => [p, "상위 범주", "inc", null]), ...D.comp.filter((r) => r[0] === id).map((r) => [r[1], "전체", "comp", "card"])]),
+      down: take(D.comp.filter((r) => r[1] === id).map((r) => [r[0], "구성 요소나 수단", "comp", "me"])),
+      left: take(D.inc.filter((r) => parents.includes(r[0])).map((r) => [r[1], "형제", "sib", null])),
+      right: take(D.rel.filter((r) => r[0] === id || r[1] === id).map((r) => [r[0] === id ? r[1] : r[0], r[2] || "관련",
+        r[3] ? "warn" : "rel", r[3] ? null : r[0] === id ? "card" : "me", r[3]])),
+      back: take(byId[id].links.def.map((x) => [x, "정의에 나옴", "def", null])),
+      front: take([...D.inc.filter((r) => r[0] === id).map((r) => [r[1], "하위 범주", "inc", null]),
+        ...(usedBy[id] || []).map((x) => [x, "정의에 씀", "def", null])])
     };
   }
   const nbOf = (id) => { if (!nbCache.has(id)) nbCache.set(id, neighbors(id)); return nbCache.get(id); };
@@ -356,6 +397,11 @@
     return [x1, y * Math.cos(b) - z1 * Math.sin(b), y * Math.sin(b) + z1 * Math.cos(b)];
   }
   const norm = (v) => { const l = Math.hypot(...v) || 1; return v.map((c) => c / l); };
+  // 공간의 점이 화면에 그려지는 자리 [x, y]와 원근 배율 P / 깊이. 투영 계산은 모두 여기를 거침 (M3.5 확대 축소에서 P만 바꾸면 되게)
+  function project(p) {
+    const c = camSpace(p), s = P / -c[2];
+    return [scr.cx + c[0] * s, scr.cy + c[1] * s, s];
+  }
   // 방향마다 화면 오른쪽(u)과 화면 아래(v). 위와 아래는 지금 yaw에 맞춰 돌려서 카드 줄이 화면과 나란하게 함
   function frame(dir) {
     const f = dir.vec, a = yaw * DEG;
@@ -400,6 +446,7 @@
     cull(stars, -STAR_R * 0.1);
     cull(axisDashes, -AX_R * 0.1);
     facing.textContent = "보는 방향: " + facingName();
+    if (paintLines(performance.now())) render();          // 관계선이 그려지는 중이면 다음 화면도 그림
   }
   let queued = false;
   function render() {
@@ -467,6 +514,114 @@
     }
   }
 
+  /* ---------- 관계선 (M3.3): 나와 바로 이웃 카드, 거쳐 가는 카드와 두 단계 카드를 관계 종류별 선으로 이음 ----------
+     나는 눈 자리라, 공간에서 나에게서 나가는 선은 보는 방향과 겹쳐 점으로 뭉개짐. 그래서 화면 아래의 「현재 내 위치」 상자를 나로 보고,
+     그 위 끝에서 카드 테두리까지 화면 평면에 선을 그림. 시점을 돌리면 선 끝이 카드를 따라감. 두 단계 카드의 선은 거쳐 가는 카드에서 나감.
+     용어에 도착하면 선이 나에게서 카드 쪽으로 자라며 그려지고, 움직임 줄이기 설정이면 바로 다 그림 */
+  function measureScreen() {
+    scr.cx = scene.clientWidth / 2;
+    scr.cy = scene.clientHeight / 2;
+    hudBox = hud.getBoundingClientRect();
+  }
+  // 카드가 화면에 그려진 상자: 가운데와 반폭, 반높이. billboard라 화면과 나란한 직사각형이고, 크기는 원근 배율 P / 깊이만큼 바뀜
+  function boxOf(it) {
+    const [x, y, s] = project(posOf(it));
+    return { x, y, hw: it.w * s / 2, hh: it.h * s / 2 };
+  }
+  // 상자 B의 가운데에서 점 q 쪽으로 나가다 테두리를 만나는 점에서 gap만큼 더 나간 점. q가 상자 안이면 null
+  function edgeOf(B, q, gap) {
+    const vx = q[0] - B.x, vy = q[1] - B.y, len = Math.hypot(vx, vy);
+    const f = Math.min(vx ? B.hw / Math.abs(vx) : Infinity, vy ? B.hh / Math.abs(vy) : Infinity) + gap / len;
+    return f < 1 ? [B.x + vx * f, B.y + vy * f] : null;
+  }
+  // 나(「현재 내 위치」 상자의 위 끝). 선이 한 점에 몰리지 않게 카드가 있는 쪽으로 조금 비켜 나감
+  function meAt(x) {
+    const b = hudBox, c = b.left + b.width / 2, pad = Math.min(14, b.width / 2);
+    return [Math.max(b.left + pad, Math.min(b.right - pad, c + (x - c) * 0.12)), b.top - 3];
+  }
+  // 빨간 물결선: 6px마다 선의 양쪽으로 번갈아 휘는 2차 베지어 곡선 (2D 계층도의 빨간 물결 밑줄)
+  function wavy(x0, y0, x1, y1) {
+    const len = Math.hypot(x1 - x0, y1 - y0);
+    if (len < 1) return "";
+    const n = Math.max(1, Math.round(len / 6)), ux = (x1 - x0) / n, uy = (y1 - y0) / n, px = -(y1 - y0) / len * 5, py = (x1 - x0) / len * 5;
+    let d = `M${x0.toFixed(1)},${y0.toFixed(1)}`;
+    for (let i = 0; i < n; i++) {
+      const s = i % 2 ? -1 : 1;
+      d += ` Q${(x0 + ux * (i + 0.5) + px * s).toFixed(1)},${(y0 + uy * (i + 0.5) + py * s).toFixed(1)}` +
+        ` ${(x0 + ux * (i + 1)).toFixed(1)},${(y0 + uy * (i + 1)).toFixed(1)}`;
+    }
+    return d;
+  }
+  // 카드를 새로 놓을 때마다 선도 새로 만듦. arrive이면 도착 animation: 바로 이웃 선부터 차례로, 두 단계 선은 조금 늦게 자람
+  function makeLines(arrive) {
+    for (const it of items) if (it.ring) { it.w = it.el.offsetWidth; it.h = it.el.offsetHeight; }   // 크기를 먼저 다 읽고 나서 SVG를 고침
+    linkG.textContent = "";
+    lines = [];
+    const now = performance.now();
+    let k1 = 0, k2 = 0;
+    for (const it of items) {
+      if (!it.ring) continue;
+      const el = document.createElementNS(NS, "path");
+      el.setAttribute("class", `ln ${it.kind}${it.ring === 2 ? " far" : ""}${it.id === selected ? " on" : ""}`);
+      const mark = it.kind === "comp" ? "url(#ah)" : "url(#ahr)";
+      if (it.head === "card") el.setAttribute("marker-end", mark);
+      if (it.head === "me") el.setAttribute("marker-start", mark);
+      linkG.appendChild(el);
+      const from = it.ring === 2 ? items.find((v) => v.ring === 1 && v.id === it.via && v.dir === it.dir) : null;
+      const delay = it.ring === 2 ? 480 + 30 * Math.min(k2++, 10) : 100 + 30 * Math.min(k1++, 12);
+      lines.push({ el, it, from, t0: arrive && !reduce ? now + delay : -Infinity, k: 1, d: null, seg: null, shown: false });
+    }
+  }
+  // 선 끝을 지금 시점의 카드 자리에 맞춤. 아직 자라는 선이 있으면 true
+  function paintLines(now) {
+    let growing = false;
+    const W = scr.cx * 2, H = scr.cy * 2;
+    for (const l of lines) {
+      const it = l.it, from = l.from;
+      l.k = l.t0 === -Infinity ? 1 : Math.max(0, Math.min(1, (now - l.t0) / LINE_MS));
+      if (l.k < 1) growing = true;
+      let d = "";
+      l.seg = null;
+      if (hudBox && it.el.style.visibility !== "hidden" && (!from || from.el.style.visibility !== "hidden")) {
+        const B = boxOf(it);
+        let a = null, b = null, o = null;
+        if (B.x > -W / 2 && B.x < W * 1.5 && B.y > -H / 2 && B.y < H * 1.5) {     // 화면에서 너무 먼 카드(옆으로 80도쯤)는 긋지 않음
+          const A = from ? boxOf(from) : null;
+          a = A ? edgeOf(A, [B.x, B.y], 3) : meAt(B.x);
+          o = A ? [A.x, A.y] : a;                                                  // 선이 나가는 쪽의 가운데
+          if (a) b = edgeOf(B, o, 3);
+        }
+        // 두 상자가 겹치면 테두리 점의 순서가 뒤집히므로 긋지 않음 (a → b가 나가는 쪽 → 카드 방향과 같아야 함)
+        if (a && b && Math.hypot(b[0] - a[0], b[1] - a[1]) > 6 && (b[0] - a[0]) * (B.x - o[0]) + (b[1] - a[1]) * (B.y - o[1]) > 0) {
+          l.seg = [a[0], a[1], b[0], b[1]];
+          const e = easeOut(l.k), x1 = a[0] + (b[0] - a[0]) * e, y1 = a[1] + (b[1] - a[1]) * e;
+          if (l.k > 0) d = it.kind === "def" ? wavy(a[0], a[1], x1, y1) : `M${a[0].toFixed(1)},${a[1].toFixed(1)} L${x1.toFixed(1)},${y1.toFixed(1)}`;
+        }
+      }
+      l.shown = !!d;
+      if (d !== l.d) { l.d = d; if (d) l.el.setAttribute("d", d); else l.el.removeAttribute("d"); }
+    }
+    return growing;
+  }
+  // 선 범례: 2D 계층도 범례(선 범례)와 같은 그림. 형제와 정의 선은 2D 계층도에 없어서 새로 정함
+  function lineSvg(kind) {
+    if (kind === "inc") return '<svg width="34" height="12" aria-hidden="true"><line x1="0" y1="6" x2="34" y2="6" stroke="var(--line)" stroke-width="1.6"/></svg>';
+    if (kind === "comp") return '<svg width="34" height="16" aria-hidden="true"><path d="M2 14 H24 V5" fill="none" stroke="var(--line)" stroke-width="1.6"/><path d="M20 6 L24 0 L28 6 z" fill="var(--line)"/></svg>';
+    if (kind === "sib") return '<svg width="34" height="12" aria-hidden="true"><line x1="3" y1="6" x2="33" y2="6" stroke="var(--line)" stroke-width="1.6" stroke-dasharray="0 6" stroke-linecap="round"/></svg>';
+    if (kind === "def") return `<svg width="34" height="12" aria-hidden="true"><path d="${wavy(0, 6, 34, 6)}" fill="none" stroke="var(--jp-error-color1)" stroke-width="1.6"/></svg>`;
+    const col = kind === "warn" ? "var(--jp-warn-color1)" : "var(--text)";
+    return `<svg width="34" height="12" aria-hidden="true"><line x1="0" y1="6" x2="34" y2="6" stroke="${col}" stroke-width="1.6" stroke-dasharray="5 4"/></svg>`;
+  }
+  $("legendItems").innerHTML = [
+    `<div>${lineSvg("inc")}실선: 포함 (상위 범주, 하위 범주)</div>`,
+    `<div>${lineSvg("comp")}실선 + 화살표: 구성 요소나 수단 → 전체</div>`,
+    `<div>${lineSvg("rel")}점선: 그 밖의 관계 (화살표는 관계 이름의 방향)</div>`,
+    `<div>${lineSvg("warn")}주황 점선: 혼동 주의</div>`,
+    `<div>${lineSvg("sib")}둥근 점선: 형제 (상위 범주가 같음)</div>`,
+    `<div>${lineSvg("def")}빨간 물결선: 정의에 나옴, 정의에 씀</div>`,
+    `<span class="note">「현재 내 위치」(나)에서 카드로, 두 단계 카드는 거쳐 가는 카드에서 나감. 위 넷은 2D 계층도와 같고, 아래 둘은 1인칭 보기에서 더함</span>`
+  ].join("");
+
   /* ---------- 카드 만들기 ---------- */
   function addLabel(dirKey, a, b, text, empty) {
     const el = document.createElement("div");
@@ -487,11 +642,16 @@
     el.innerHTML = `<div class="float"><button type="button" aria-expanded="${open}">` +
       `<span class="nm">${t.html.name}</span><span class="hint">한 번 더 누르면 이동</span></button>` +
       `<div class="detail"><div class="cap">${cap}</div>${t.html.def}</div></div>`;
-    const item = { el, dir: dirKey, a, b, id: n.id, ring, r: ring === 2 ? R2 : n.warn ? R_WARN : R, via: n.via, warn: n.warn };
+    const item = { el, dir: dirKey, a, b, id: n.id, ring, r: ring === 2 ? R2 : n.warn ? R_WARN : R, via: n.via, warn: n.warn,
+      kind: n.kind, head: n.head };
     const btn = el.querySelector("button");
     btn.setAttribute("aria-label", `${dir.name}${ring === 2 ? `, 두 단계 (${via} 거쳐)` : ""}, ${plainOf(tick(n.cap))}: ${plainOf(t.html.name)}`);
     btn.addEventListener("click", () => { if (!dragged) pickCard(n.id, item); });
     btn.addEventListener("focus", () => { if (!flying && facingDir() !== dirKey) face(dirKey); });
+    // 카드를 가리키면 그 카드의 관계선을 밝게 (M3.3)
+    const hover = (on) => { const l = lines.find((x) => x.it === item); if (l) l.el.classList.toggle("hover", on); };
+    el.addEventListener("pointerenter", () => hover(true));
+    el.addEventListener("pointerleave", () => hover(false));
     world.appendChild(el);
     items.push(item);
   }
@@ -510,8 +670,9 @@
   }
   // 한 방향의 카드를 화면에 나란한 격자로 놓음. a, b는 방향 벡터에 더하는 화면 오른쪽, 아래 성분.
   // 접힌 상태: 5장과 「더 보기」를 3열로. 펼친 상태: 한 쪽에 PAGE장과 「다음 쪽」, 「접기」를 5열 3줄로
-  // (한 방향에 38장까지 몰리는 경우가 있어 한꺼번에 펼치면 화면 위아래 막대에 가려짐)
-  function build() {
+  // (한 방향에 38장까지 몰리는 경우가 있어 한꺼번에 펼치면 화면 위아래 막대에 가려짐).
+  // arrive는 용어에 막 도착했을 때: 관계선이 자라며 그려짐 (M3.3). 「더 보기」로 쪽을 넘길 때는 바로 그림
+  function build(arrive = false) {
     items.forEach((it) => it.el.remove());
     items = [];
     for (const dir of DIRS) {
@@ -543,6 +704,7 @@
       navs.forEach(([text, act], k) => addNav(dir.key, ...at(shown.length + k), text, act));
       fr.forEach((n, k) => addCard(dir.key, (k - (fr.length - 1) / 2) * 0.2, top - 0.135, n, k + 1, 2));
     }
+    makeLines(arrive);
     render();
   }
 
@@ -557,6 +719,8 @@
       `<div id="hudMore"${hudOpen ? "" : " hidden"}><div class="here">${esc(D.title)}, ${esc(secName(t))}</div>${t.html.def}${t.html.notes}` +
       `<div class="chips">${DIRS.map((d) => `<button type="button" data-face="${d.key}"${nb[d.key].length ? "" : " disabled"}>` +
         `${d.name} ${nb[d.key].length}</button>`).join("")}</div></div>`;
+    hudBox = hud.getBoundingClientRect();                  // 관계선이 나가는 자리 (M3.3)
+    render();
   }
   // 공간에 있는 카드를 글 목록으로. 두 단계 이웃(M3.1)은 방향마다 바로 이웃 밑에 거쳐 가는 용어와 함께 적음
   function fillList() {
@@ -701,7 +865,7 @@
   /* ---------- 이동 ---------- */
   function setTerm(id) {
     cur = id; nb = nbOf(id); far = farNeighbors(id, nb); expanded = {}; selected = null; mapSel = null;
-    build(); fillHud(); fillList(); mapInfo.hidden = true; updateMap();
+    build(true); fillHud(); fillList(); mapInfo.hidden = true; updateMap();
   }
   function stopAnim() { if (anim) cancelAnimationFrame(anim); anim = null; }
   function instantTo(id) { stopAnim(); yaw = 0; pitch = 0; cam = [0, 0, 0]; setTerm(id); }
@@ -784,6 +948,9 @@
       it.el.classList.toggle("open", open);
       it.el.querySelector("button").setAttribute("aria-expanded", String(open));
     }
+    // 펼친 카드는 커지므로 관계선이 닿는 테두리를 다시 잼. 펼친 카드의 선은 밝게 (M3.3)
+    for (const it of items) if (it.ring) { it.w = it.el.offsetWidth; it.h = it.el.offsetHeight; }
+    for (const l of lines) l.el.classList.toggle("on", l.it.id === id);
     render();
   }
   const deselect = () => { if (selected !== null) select(null); };
@@ -894,6 +1061,13 @@
     mapBtn.textContent = mapOpen ? "접기" : "펴기";
     mapBtn.setAttribute("aria-expanded", String(mapOpen));
   });
+  $("legendBtn").addEventListener("click", () => {
+    const closed = $("legend").classList.toggle("closed");
+    $("legendBtn").textContent = closed ? "펴기" : "접기";
+    $("legendBtn").setAttribute("aria-expanded", String(!closed));
+  });
+  // 창 크기가 바뀌면 화면 가운데와 「현재 내 위치」 상자 자리를 다시 재서 관계선 끝을 맞춤 (M3.3)
+  window.addEventListener("resize", () => { measureScreen(); render(); });
   // 공간 안: 펼친 정의 칸의 밑줄 용어는 목록과 같게 처리하고, 빈 공간을 누르면 펼친 정의를 접음
   scene.addEventListener("click", (e) => {
     if (dragged) return;
@@ -1010,6 +1184,24 @@
     const errors = [], crowded = [];
     let cards = 0, firstCrowd = null, farCards = 0, farTerms = 0, farHost = null;
     const dist = (it) => Math.hypot(...posOf(it));
+    // 관계선 (M3.3): 선 종류와 화살표 자리가 데이터의 관계와 맞는지. a는 나(두 단계면 거쳐 가는 카드), b는 카드.
+    // neighbors()와 따로 INC, COMP, REL, 밑줄 데이터에서 다시 따짐
+    const lineKinds = { inc: 0, comp: 0, rel: 0, warn: 0, sib: 0, def: 0 };
+    const relOK = (a, b, dir, kind, head) => {
+      const inc = (p, c) => D.inc.some((r) => r[0] === p && r[1] === c);
+      const comp = (part, whole) => D.comp.some((r) => r[0] === part && r[1] === whole);
+      const rel = D.rel.find((r) => (r[0] === a && r[1] === b) || (r[0] === b && r[1] === a));
+      if (dir === "up") return (kind === "inc" && head === null && inc(b, a)) || (kind === "comp" && head === "card" && comp(a, b));
+      if (dir === "down") return kind === "comp" && head === "me" && comp(b, a);
+      if (dir === "left") return kind === "sib" && head === null && D.inc.some((r) => r[1] === a && inc(r[0], b));
+      if (dir === "right") return !!rel && (rel[3] ? kind === "warn" && head === null : kind === "rel" && head === (rel[0] === a ? "card" : "me"));
+      if (dir === "back") return kind === "def" && head === null && byId[a].links.def.includes(b);
+      return (kind === "inc" && head === null && inc(a, b)) || (kind === "def" && head === null && byId[b].links.def.includes(a));
+    };
+    const markOK = (l) => {
+      const want = l.it.kind === "comp" ? "url(#ah)" : "url(#ahr)", ms = l.el.getAttribute("marker-start"), me = l.el.getAttribute("marker-end");
+      return l.el.classList.contains(l.it.kind) && ms === (l.it.head === "me" ? want : null) && me === (l.it.head === "card" ? want : null);
+    };
     for (const t of D.terms) {
       try {
         instantTo(t.id);
@@ -1027,6 +1219,7 @@
               const onPage = items.filter((it) => it.dir === d.key && it.ring === 1).length;
               if (onPage > PAGE) errors.push(`${t.id} ${d.name} ${p + 1}쪽: 카드 ${onPage}장 (한 쪽 최대 ${PAGE}장)`);
               if (items.some((it) => it.dir === d.key && it.ring === 2)) errors.push(`${t.id} ${d.name} ${p + 1}쪽: 펼친 방향에 두 단계 카드가 남음`);
+              if (lines.length !== items.filter((it) => it.ring).length) errors.push(`${t.id} ${d.name} ${p + 1}쪽: 카드와 관계선 수가 다름`);
               seen += onPage;
             }
             if (seen !== n) errors.push(`${t.id} ${d.name}: 펼쳐 본 카드 ${seen}장, 예상 ${n}장`);
@@ -1051,6 +1244,17 @@
         farCards += ring2.length;
         if (ring2.length) farTerms++;
         if (!farHost && ring2.some((it) => it.dir === "front")) farHost = t.id;
+        // 관계선 (M3.3): 카드마다 선이 하나씩 있고, 종류와 화살표 자리가 데이터의 관계와 맞는지
+        const ringCards = items.filter((it) => it.ring);
+        if (lines.length !== ringCards.length) errors.push(`${t.id}: 카드 ${ringCards.length}장, 관계선 ${lines.length}개`);
+        for (const it of ringCards) {
+          const ls = lines.filter((l) => l.it === it);
+          if (ls.length !== 1) { errors.push(`${t.id}: ${it.id} 카드의 관계선 ${ls.length}개`); continue; }
+          if (!relOK(it.ring === 2 ? it.via : t.id, it.id, it.dir, it.kind, it.head))
+            errors.push(`${t.id}: ${it.id} 관계선(${it.kind}, 화살표 ${it.head})이 데이터의 관계와 맞지 않음`);
+          else if (!markOK(ls[0])) errors.push(`${t.id}: ${it.id} 관계선의 class나 화살표가 종류와 맞지 않음`);
+          lineKinds[it.kind]++;
+        }
         if (!hud.textContent.includes(plainOf(t.html.name))) errors.push(`${t.id}: 아래 설명에 이름이 없음`);
         const mr = mapRects.get(t.id);
         if (!mr || !mr.classList.contains("cur")) errors.push(`${t.id}: 2D 지도에 지금 위치가 표시되지 않음`);
@@ -1159,13 +1363,57 @@
       if (cur !== fi.id) errors.push(`펼친 두 단계 카드를 한 번 더 눌러도 이동하지 않음 (${fi.id})`);
       farPick = smaller && closer && cur === fi.id ? "통과" : "실패";
     }
+    // 관계선 모양, 자리, 그려지는 animation (M3.3)
+    // - 도착한 바로 뒤에는 선이 아직 자라는 중이고(움직임 줄이기 설정이면 이미 다 그려짐), 잠시 뒤에는 모두 다 그려지는지
+    // - 다 그려진 선의 끝이 카드 상자(browser가 실제로 그린 자리) 테두리 바로 바깥에 닿는지. 바로 이웃 선은 「현재 내 위치」 상자 위 끝에서,
+    //   두 단계 선은 거쳐 가는 카드 테두리에서 나가는지
+    // - 선 색, 점선, 화살표 색이 2D 계층도 범례와 같은지
+    let lineOk = "통과", shownLines = 0;
+    const lineBad = (msg) => { lineOk = "실패"; errors.push("관계선: " + msg); };
+    instantTo(farHost || D.terms[0].id);
+    paint();
+    const growing0 = lines.some((l) => l.k < 1);
+    if (reduce ? growing0 : !growing0) lineBad(reduce ? "움직임 줄이기 설정인데 도착 animation이 있음" : "도착한 바로 뒤에 자라는 선이 없음");
+    await sleep(reduce ? 50 : LINE_MS + 1400);
+    paint();
+    if (!lines.every((l) => l.k === 1)) lineBad("잠시 뒤에도 다 그려지지 않은 선이 있음");
+    const hb = hud.getBoundingClientRect();
+    const gapTo = (r, x, y) => Math.hypot(Math.max(r.left - x, 0, x - r.right), Math.max(r.top - y, 0, y - r.bottom));
+    const inBox = (r, x, y) => x > r.left && x < r.right && y > r.top && y < r.bottom;
+    for (const l of lines) {
+      if (!l.shown) continue;
+      shownLines++;
+      const [x0, y0, x1, y1] = l.seg, r = l.it.el.getBoundingClientRect();
+      if (inBox(r, x1, y1) || gapTo(r, x1, y1) > 4) lineBad(`${l.it.id} 선 끝이 카드 테두리에 닿지 않음`);
+      if (l.from) {
+        const rf = l.from.el.getBoundingClientRect();
+        if (inBox(rf, x0, y0) || gapTo(rf, x0, y0) > 4) lineBad(`${l.it.id} 선이 거쳐 가는 카드 테두리에서 나가지 않음`);
+      } else if (Math.abs(y0 - (hb.top - 3)) > 1 || x0 < hb.left || x0 > hb.right) lineBad(`${l.it.id} 선이 「현재 내 위치」 상자 위 끝에서 나가지 않음`);
+    }
+    if (!shownLines) lineBad("화면에 보이는 선이 없음");
+    // 2D 계층도 범례 값: 포함과 구성 #e0e0e0 실선, 관련 흰 점선(5 4), 혼동 주의 #ff9800 점선(5 4), 구성 화살표 #e0e0e0, 관련 화살표 흰색.
+    // 형제(둥근 점선)와 정의(빨간 물결선, 밑줄과 같은 #f44336)는 1인칭 보기에서 정함
+    const LOOK = { inc: ["rgb(224, 224, 224)", "none"], comp: ["rgb(224, 224, 224)", "none"], rel: ["rgb(255, 255, 255)", "5px, 4px"],
+      warn: ["rgb(255, 152, 0)", "5px, 4px"], sib: ["rgb(224, 224, 224)", "0px, 6px"], def: ["rgb(244, 67, 54)", "none"] };
+    for (const [kind, [stroke, dash]] of Object.entries(LOOK)) {
+      const probe = document.createElementNS(NS, "path");
+      probe.setAttribute("class", "ln " + kind);
+      linkG.appendChild(probe);
+      const cs = getComputedStyle(probe);
+      if (cs.stroke !== stroke || cs.strokeDasharray !== dash) lineBad(`${kind} 선이 ${cs.stroke}, ${cs.strokeDasharray} (예상 ${stroke}, ${dash})`);
+      probe.remove();
+    }
+    for (const [id, fill] of [["ah", "rgb(224, 224, 224)"], ["ahr", "rgb(255, 255, 255)"]]) {
+      const got = getComputedStyle($(id).querySelector("path")).fill;
+      if (got !== fill) lineBad(`화살표 ${id} 색 ${got} (예상 ${fill})`);
+    }
     // 자리와 세 축 (M3.2): 여섯 방향 어디를 보든 카드와 이름표가 자기 자리(공간의 점을 화면에 투영한 곳)에 그려지는지,
     // 1~6 키로 보는 시점에서 그 방향의 축 끝 이름이 화면 가운데 가까이 보이고 축 끝을 지나는 두 원의 점선이 화면 가운데를 지나는지,
     // 시점을 돌려도 축 끝 이름이 공간에 고정된 자리에 그려지는지
     instantTo(D.terms[0].id);
     const cx = innerWidth / 2, cy = innerHeight / 2, lim = 0.25 * Math.min(innerWidth, innerHeight);
     const mid = (el) => { const b = el.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; };
-    const proj = (p) => { const c = camSpace(p); return [cx + P * c[0] / -c[2], cy + P * c[1] / -c[2]]; };
+    const proj = (p) => project(p);
     const off = (el) => { const [x, y] = mid(el); return Math.hypot(x - cx, y - cy); };
     const CROSS = { front: ["h", "v1"], back: ["h", "v1"], right: ["h", "v2"], left: ["h", "v2"], up: ["v1", "v2"], down: ["v1", "v2"] };
     let worst = 0, axisBad = 0;
@@ -1189,7 +1437,7 @@
     yaw = 45; pitch = 0;
     paint();
     for (const [key, ax] of [["front", cx - P], ["right", cx + P]]) {
-      const l = axisLabels.find((x) => x.dir === key), b = l.el.getBoundingClientRect(), s = P / -camSpace(l.p)[2];
+      const l = axisLabels.find((x) => x.dir === key), b = l.el.getBoundingClientRect(), s = project(l.p)[2];
       const ex = ax + AXL_SIDE * AX_R * s, ey = cy + AXL_DROP * AX_R * s;
       if (l.hide || Math.abs(b.left - ex) > 3 || Math.abs(b.top + b.height / 2 - ey) > 3) {
         axisBad++;
@@ -1217,7 +1465,7 @@
     }
     const result = { hierarchy: D.name, terms: D.terms.length, cards, crowded: crowded.length,
       motion: reduce ? "줄임" : "켜짐", search: `${searchOk}/${D.terms.length}`, hud: hudToggle, map: mapOk, pick, flight, back, listPick,
-      far: farCards, farTerms, farPick, place: placeOk, axis, switch: switchOk, errors };
+      far: farCards, farTerms, farPick, lines: lineOk, lineKinds, shownLines, place: placeOk, axis, switch: switchOk, errors };
     const pre = document.createElement("pre");
     pre.id = "selftest";
     pre.hidden = true;
@@ -1227,7 +1475,7 @@
       `두 단계 카드 ${farCards}장 (용어 ${farTerms}개에서)\n` +
       `찾기 ${result.search}, 아래 상자 토글 ${hudToggle}, 2D 지도 ${mapOk}, ` +
       `한 번 눌러 정의 보기 ${pick}, 한 번 더 눌러 날아가기 ${flight}, 지나온 길로 돌아가기 ${back}, ` +
-      `접힌 카드 목록에서 고르기 ${listPick}, 두 단계 카드 고르기 ${farPick}, 자리 ${placeOk}, 세 축 ${axis}, 계층도 바꾸기 ${switchOk}, ` +
+      `접힌 카드 목록에서 고르기 ${listPick}, 두 단계 카드 고르기 ${farPick}, 관계선 ${lineOk}, 자리 ${placeOk}, 세 축 ${axis}, 계층도 바꾸기 ${switchOk}, ` +
       `움직임 ${result.motion}\n오류 ${errors.length}개` +
       (errors.length ? "\n\n" + errors.slice(0, 20).join("\n") : ""));
   }
@@ -1236,6 +1484,7 @@
   (async () => {
     makeStars();
     makeAxes();
+    measureScreen();
     const q = new URLSearchParams(location.search);
     try {
       INDEX = await getJSON("data/index.json");
