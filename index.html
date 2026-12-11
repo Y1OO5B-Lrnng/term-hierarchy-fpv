@@ -5,7 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>용어 계층도 1인칭 보기</title>
 <style>
-  /* M1 정지 화면: 우주에 떠 있는 무중력 상태에서 용어 하나를 가운데 두고 여섯 방향의 이웃 용어를 봄.
+  /* 우주에 떠 있는 무중력 상태에서 용어 하나를 가운데 두고 여섯 방향의 이웃 용어를 봄.
+     M1 정지 화면, M2 떠서 날아가는 이동, 지나온 길, 검색 순간 이동.
      term-hierarchy와 같은 규칙: HTML 파일 하나, 외부 library 없음. 3D는 CSS 3D transform만 씀 */
   :root {
     /* term-hierarchy 설명 박스와 같은 색 (Jupyter 다크 테마) */
@@ -48,7 +49,7 @@
   #scene { position: fixed; inset: 0; perspective: 900px; overflow: hidden; cursor: grab; touch-action: none; user-select: none; }
   #scene.drag { cursor: grabbing; }
   #world { position: absolute; left: 50%; top: 50%; width: 0; height: 0; transform-style: preserve-3d; }
-  /* 용어를 바꿀 때 잠깐 어두워짐. #world에 투명도를 걸면 3D가 납작해지므로 바깥 #scene에 검 */
+  /* 순간 이동할 때 잠깐 어두워짐. #world에 투명도를 걸면 3D가 납작해지므로 바깥 #scene에 검 */
   #scene { transition: opacity .16s; }
   #scene.fade { opacity: 0; }
   .star { position: absolute; left: 0; top: 0; border-radius: 50%; background: #fff; pointer-events: none; }
@@ -69,15 +70,34 @@
   .card.warn button { border-color: rgba(255, 152, 0, .75); }
   .card.warn .cap { color: var(--jp-warn-color1); }
   .card.more button { color: var(--label); font-size: 13px; }
+  /* 날아가 도착할 때 잠깐 번쩍이는 빛 */
+  #warp { position: fixed; inset: 0; z-index: 5; pointer-events: none; opacity: 0;
+          background: radial-gradient(circle at 50% 50%, rgba(220, 232, 255, .9), rgba(130, 160, 255, .35) 35%, transparent 70%); }
+  #warp.flash { animation: warp .34s ease-out; }
+  @keyframes warp { 0% { opacity: 0; } 30% { opacity: .9; } 100% { opacity: 0; } }
 
-  /* ---------- 위 막대, 아래 설명, 목록 보기 ---------- */
+  /* ---------- 위 막대, 찾기, 지나온 길, 아래 설명, 목록 보기 ---------- */
   #bar { position: fixed; left: 0; right: 0; top: 0; z-index: 10; display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center;
          padding: 10px 16px 18px; font-size: 13px; background: linear-gradient(rgba(2, 3, 10, .9), rgba(2, 3, 10, 0)); }
   #bar h1 { margin: 0; font-size: 15px; font-weight: 600; }
   #bar select, #bar button { font: inherit; color: var(--text); background: rgba(20, 26, 48, .9); border: 1px solid rgba(255, 255, 255, .22);
                              border-radius: 6px; padding: 2px 8px; }
+  #bar button[disabled] { opacity: .4; }
   #facing { color: var(--label); }
   .help { color: var(--dim); font-size: 12px; }
+  .find { position: relative; }
+  #q { font: inherit; width: 190px; color: var(--text); background: rgba(20, 26, 48, .9); border: 1px solid rgba(255, 255, 255, .22);
+       border-radius: 6px; padding: 2px 8px; }
+  #q:focus { outline: 1px solid rgba(160, 190, 255, .8); }
+  #sugg { position: absolute; left: 0; top: calc(100% + 4px); z-index: 12; width: 300px; max-height: 320px; overflow: auto; margin: 0; padding: 4px;
+          list-style: none; background: rgba(8, 10, 22, .97); border: 1px solid rgba(255, 255, 255, .2); border-radius: 8px; }
+  #sugg li { padding: 3px 8px; border-radius: 4px; cursor: pointer; }
+  #sugg li[aria-selected="true"], #sugg li:hover { background: rgba(120, 150, 255, .25); }
+  #trail { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 4px; min-height: 18px; font-size: 12px; color: var(--dim); }
+  #trail button { font: inherit; font-size: 12px; color: var(--label); background: none; border: 0; padding: 0 4px; border-radius: 4px; cursor: pointer; }
+  #trail button:hover, #trail button:focus-visible { background: rgba(120, 150, 255, .2); outline: none; }
+  #trail b { color: var(--text); font-weight: 600; padding: 0 4px; }
+  #trail .sep { opacity: .6; }
   #hud { position: fixed; left: 50%; bottom: 14px; z-index: 10; transform: translateX(-50%); width: min(760px, calc(100vw - 28px)); max-height: 38vh;
          overflow: auto; padding: 10px 14px; border-radius: 10px; background: rgba(8, 10, 22, .76); border: 1px solid rgba(255, 255, 255, .14);
          -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); box-shadow: 0 8px 28px rgba(0, 0, 0, .6); }
@@ -87,7 +107,7 @@
   #hud .chips button { font: inherit; font-size: 12px; color: var(--label); background: rgba(20, 26, 48, .9); border: 1px solid rgba(190, 205, 255, .25);
                        border-radius: 999px; padding: 1px 10px; cursor: pointer; }
   #hud .chips button[disabled] { opacity: .4; cursor: default; }
-  #list { position: fixed; right: 12px; top: 56px; bottom: 12px; z-index: 11; width: min(340px, calc(100vw - 24px)); overflow: auto;
+  #list { position: fixed; right: 12px; top: 84px; bottom: 12px; z-index: 11; width: min(340px, calc(100vw - 24px)); overflow: auto;
           padding: 8px 14px; border-radius: 10px; background: rgba(8, 10, 22, .94); border: 1px solid rgba(255, 255, 255, .16); }
   #list[hidden], #msg[hidden] { display: none; }
   #list h2 { margin: 10px 0 2px; font-size: 13px; font-weight: 600; color: var(--label); }
@@ -132,18 +152,24 @@
   @media (prefers-reduced-motion: reduce) {
     .card > .float { animation: none; }
     #scene { transition: none; }
+    #warp.flash { animation: none; }
   }
 </style>
 </head>
 <body>
 <div id="scene" aria-label="3D 용어 공간. drag나 화살표 키로 둘러봄"><div id="world"></div></div>
+<div id="warp" aria-hidden="true"></div>
 
 <header id="bar">
   <h1>용어 계층도 1인칭 보기</h1>
   <label>계층도 <select id="pick"></select></label>
+  <span class="find"><input id="q" type="search" placeholder="용어 찾기 ( / )" autocomplete="off" spellcheck="false" role="combobox"
+    aria-label="용어 찾기" aria-autocomplete="list" aria-controls="sugg" aria-expanded="false"><ul id="sugg" role="listbox" hidden></ul></span>
+  <button id="backBtn" type="button" disabled>뒤로</button>
   <span id="facing" aria-live="polite"></span>
   <button id="listBtn" type="button" aria-expanded="false" aria-controls="list">목록 보기</button>
-  <span class="help">drag나 화살표 키: 둘러보기 / 1 앞, 2 오른쪽, 3 뒤, 4 왼쪽, 5 위, 6 아래 / 카드 누르기: 그 용어로 이동</span>
+  <span class="help">drag나 화살표 키: 둘러보기 / 1 앞, 2 오른쪽, 3 뒤, 4 왼쪽, 5 위, 6 아래 / 카드 누르기: 날아가기 / 「/」: 찾기 / Backspace: 뒤로</span>
+  <nav id="trail" aria-label="지나온 길"></nav>
 </header>
 
 <section id="hud" aria-live="polite"></section>
@@ -177,13 +203,22 @@
   /* ---------- 상태 ---------- */
   const $ = (id) => document.getElementById(id);
   const scene = $("scene"), world = $("world"), hud = $("hud"), list = $("list"), pick = $("pick"), facing = $("facing");
-  let INDEX = [], D = null, byId = {}, usedBy = {}, cur = null, nb = null, expanded = {};
-  let yaw = 0, pitch = 0, anim = null, items = [], stars = [];
+  const qEl = $("q"), sugg = $("sugg"), trailEl = $("trail"), backBtn = $("backBtn"), warp = $("warp");
+  let INDEX = [], D = null, byId = {}, usedBy = {}, cur = null, nb = null, expanded = {}, searchIndex = [];
+  let yaw = 0, pitch = 0, cam = [0, 0, 0], anim = null, items = [], stars = [];
+  let flying = false, trail = [], found = [], pickIdx = -1;
 
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const tick = (s) => esc(s).replace(/`([^`]+)`/g, '<code class="ic">$1</code>');
   const plainOf = (html) => { const d = document.createElement("div"); d.innerHTML = html; return d.textContent; };
   const secName = (t) => (D.sections[t.section - 1] || {}).t || "";
+  const DEG = Math.PI / 180;
+  const wrap180 = (d) => ((d % 360) + 540) % 360 - 180;
+  const easeInOut = (k) => (k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2);
+  const easeOut = (k) => 1 - Math.pow(1 - k, 3);
+  const easeIn = (k) => k * k * k;
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const waitIdle = async () => { while (flying) await sleep(30); };
 
   function showMsg(text) { $("msg").firstElementChild.textContent = text; $("msg").hidden = false; }
 
@@ -212,10 +247,11 @@
   }
 
   /* ---------- 3D 계산 ----------
-     world에 translateZ(P) rotateX(pitch) rotateY(yaw)를 걸어 눈을 원점에 둠 (yaw +: 오른쪽으로 돎, pitch +: 위를 봄).
+     world에 translateZ(P) rotateX(pitch) rotateY(yaw) translate3d(-cam)을 걸어 눈을 cam 위치에 둠
+     (yaw +: 오른쪽으로 돎, pitch +: 위를 봄, cam: 공간 안에서 눈의 위치. 날아갈 때만 원점을 벗어남).
      카드는 위치로 옮긴 뒤 world의 회전을 거꾸로 걸어 늘 화면과 나란히 나를 향함 (billboard) */
-  const DEG = Math.PI / 180;
-  function camSpace([x, y, z]) {
+  function camSpace(p) {
+    const x = p[0] - cam[0], y = p[1] - cam[1], z = p[2] - cam[2];
     const a = yaw * DEG, b = pitch * DEG;
     const x1 = x * Math.cos(a) + z * Math.sin(a), z1 = -x * Math.sin(a) + z * Math.cos(a);
     return [x1, y * Math.cos(b) - z1 * Math.sin(b), y * Math.sin(b) + z1 * Math.cos(b)];
@@ -228,10 +264,13 @@
     if (dir.key === "down") return [f, [Math.cos(a), 0, Math.sin(a)], [-Math.sin(a), 0, Math.cos(a)]];
     return [f, [-f[2], 0, f[0]], [0, 1, 0]];
   }
-  function place(item) {
+  function posOf(item) {
     const [f, u, v] = frame(DIR[item.dir]);
-    const p = norm([0, 1, 2].map((i) => f[i] + u[i] * item.a + v[i] * item.b)).map((c) => c * R);
-    const behind = camSpace(p)[2] > -R * 0.25;
+    return norm([0, 1, 2].map((i) => f[i] + u[i] * item.a + v[i] * item.b)).map((c) => c * R);
+  }
+  function place(item) {
+    const p = posOf(item);
+    const behind = camSpace(p)[2] > -R * 0.12;          // 눈 뒤나 눈에 너무 가까운 카드는 숨김
     item.el.style.visibility = behind ? "hidden" : "visible";
     if (!behind) item.el.style.transform =
       `translate3d(${p[0].toFixed(1)}px, ${p[1].toFixed(1)}px, ${p[2].toFixed(1)}px) rotateY(${-yaw}deg) rotateX(${-pitch}deg) translate(-50%, -50%)`;
@@ -242,7 +281,8 @@
     queued = true;
     requestAnimationFrame(() => {
       queued = false;
-      world.style.transform = `translateZ(${P}px) rotateX(${pitch}deg) rotateY(${yaw}deg)`;
+      world.style.transform = `translateZ(${P}px) rotateX(${pitch}deg) rotateY(${yaw}deg) ` +
+        `translate3d(${(-cam[0]).toFixed(1)}px, ${(-cam[1]).toFixed(1)}px, ${(-cam[2]).toFixed(1)}px)`;
       items.forEach(place);
       for (const s of stars) s.el.style.visibility = camSpace(s.p)[2] > -STAR_R * 0.1 ? "hidden" : "visible";
       facing.textContent = "보는 방향: " + facingName();
@@ -251,7 +291,7 @@
   function facingName() {
     if (pitch > 45) return DIR.up.name;
     if (pitch < -45) return DIR.down.name;
-    const y = ((yaw % 360) + 540) % 360 - 180;
+    const y = wrap180(yaw);
     const d = Math.abs(y) <= 45 ? DIR.front : y > 45 && y <= 135 ? DIR.right : y < -45 && y >= -135 ? DIR.left : DIR.back;
     return `${d.name} (${d.what})`;
   }
@@ -291,12 +331,13 @@
     const sec = secName(t), dir = DIR[dirKey];
     el.innerHTML = `<div class="float"><button type="button">` +
       `<span class="nm">${t.html.name}</span><span class="cap">${tick(n.cap)}${sec ? ", " + esc(sec) : ""}</span></button></div>`;
+    const item = { el, dir: dirKey, a, b, id: n.id };
     const btn = el.querySelector("button");
     btn.setAttribute("aria-label", `${dir.name}, ${plainOf(tick(n.cap))}: ${plainOf(t.html.name)}`);
-    btn.addEventListener("click", () => { if (!dragged) go(n.id); });
-    btn.addEventListener("focus", () => { if (facingDir() !== dirKey) face(dirKey); });
+    btn.addEventListener("click", () => { if (!dragged) flyTo(n.id, item); });
+    btn.addEventListener("focus", () => { if (!flying && facingDir() !== dirKey) face(dirKey); });
     world.appendChild(el);
-    items.push({ el, dir: dirKey, a, b });
+    items.push(item);
   }
   // 「더 보기」, 「다음 쪽」, 「접기」 카드. act는 expanded를 바꾸는 함수
   function addNav(dirKey, a, b, text, act) {
@@ -304,7 +345,7 @@
     el.className = "card more";
     el.innerHTML = `<div class="float"><button type="button">${esc(text)}</button></div>`;
     el.querySelector("button").addEventListener("click", () => {
-      if (dragged) return;
+      if (dragged || flying) return;
       act();
       build();
     });
@@ -345,7 +386,7 @@
     render();
   }
 
-  /* ---------- 아래 설명과 목록 보기 ---------- */
+  /* ---------- 아래 설명, 목록 보기, 지나온 길 ---------- */
   function fillHud() {
     const t = byId[cur];
     hud.innerHTML = `<div class="here">떠 있는 자리: ${esc(D.title)}, ${esc(secName(t))}</div>` +
@@ -359,21 +400,115 @@
         ` <span class="pa">${tick(n.cap)}</span></button>`).join("")
       : `<div class="none">없음</div>`)).join("");
   }
+  // 최근 8곳만 보이고, 앞 칸을 누르면 browser 방문 기록을 그만큼 되돌림
+  function fillTrail() {
+    const n = trail.length, from = Math.max(0, n - 8);
+    backBtn.disabled = n < 2;
+    if (n < 2) { trailEl.innerHTML = ""; return; }
+    trailEl.innerHTML = "<span>지나온 길:</span>" + (from ? '<span class="sep">…</span>' : "") +
+      trail.slice(from).map((s, j) => {
+        const i = from + j, label = esc(s.name) + (s.h !== D.name ? ` <span class="pa">(${esc(s.h)})</span>` : "");
+        return (j ? '<span class="sep" aria-hidden="true">→</span>' : "") + (i === n - 1
+          ? `<b aria-current="location">${label}</b>`
+          : `<button type="button" data-back="${n - 1 - i}">${label}</button>`);
+      }).join("");
+  }
 
-  /* ---------- 이동과 시점 ---------- */
-  // instant: 자체 검사처럼 화면을 바로 바꿔야 할 때
-  function go(id, instant) {
-    if (!byId[id]) return;
-    cur = id;
-    nb = neighbors(id);
-    expanded = {};
-    if (anim) { cancelAnimationFrame(anim); anim = null; }
-    const swap = () => { yaw = 0; pitch = 0; build(); fillHud(); fillList(); };
-    if (instant || reduce || !items.length) swap();
-    else { scene.classList.add("fade"); setTimeout(() => { swap(); scene.classList.remove("fade"); }, 160); }
+  /* ---------- 방문 기록 ----------
+     how: "push" 새로 간 곳 (지나온 길과 browser 방문 기록에 더함), "replace" 이 용어 하나로 지나온 길을 새로 시작,
+          "none" 기록은 그대로 (browser 뒤로 가기로 돌아온 경우, 자체 검사) */
+  const entry = (id) => ({ h: D.name, t: id, name: plainOf(byId[id].html.name) });
+  function urlOf(id) {
     const q = new URLSearchParams(location.search);
     q.set("h", D.name); q.set("t", id); q.delete("yaw"); q.delete("pitch");
-    history.replaceState(null, "", "?" + q.toString());
+    return "?" + q.toString();
+  }
+  function record(id, how) {
+    if (how === "push") {
+      const last = trail[trail.length - 1];
+      if (!last || last.h !== D.name || last.t !== id) {
+        trail = [...trail, entry(id)].slice(-200);
+        history.pushState({ h: D.name, t: id, trail }, "", urlOf(id));
+      }
+    } else if (how === "replace") {
+      trail = [entry(id)];
+      history.replaceState({ h: D.name, t: id, trail }, "", urlOf(id));
+    }
+    fillTrail();
+  }
+
+  /* ---------- 이동 ---------- */
+  function setTerm(id) { cur = id; nb = neighbors(id); expanded = {}; build(); fillHud(); fillList(); }
+  function stopAnim() { if (anim) cancelAnimationFrame(anim); anim = null; }
+  function instantTo(id) { stopAnim(); yaw = 0; pitch = 0; cam = [0, 0, 0]; setTerm(id); }
+  // 눈의 위치를 from에서 to로 옮김
+  function glide(from, to, dur, ease) {
+    return new Promise((done) => {
+      const t0 = performance.now();
+      const step = (now) => {
+        const k = Math.min(1, (now - t0) / dur), e = ease(k);
+        cam = from.map((c, i) => c + (to[i] - c) * e);
+        render();
+        if (k < 1) anim = requestAnimationFrame(step);
+        else { anim = null; done(); }
+      };
+      anim = requestAnimationFrame(step);
+    });
+  }
+  // 순간 이동 (검색, 지나온 길, 뒤로 가기): 잠깐 어두워졌다가 앞쪽을 보며 뒤에서 미끄러져 들어옴
+  function jump(id, how = "push") {
+    if (!byId[id] || flying) return Promise.resolve();
+    stopAnim();
+    record(id, how);
+    if (reduce) { yaw = 0; pitch = 0; cam = [0, 0, 0]; setTerm(id); return Promise.resolve(); }
+    flying = true;
+    scene.classList.add("fade");
+    return sleep(160).then(() => {
+      const start = [0, 0, R * 0.5];
+      yaw = 0; pitch = 0; cam = start;
+      setTerm(id);
+      scene.classList.remove("fade");
+      return glide(start, [0, 0, 0], 420, easeOut);
+    }).then(() => { flying = false; });
+  }
+  // 카드를 누르면: 그 카드 쪽으로 돌면서 날아가고, 카드가 커지다가 빛이 번쩍한 뒤 새 용어 자리에 미끄러져 도착함.
+  // 무중력이라 날아온 방향을 계속 바라봄: 위로 날면 새 용어의 상위 범주가, 뒤로 날면 선행 개념이 이어서 보임.
+  // 움직임 줄이기 설정이면 날지 않고 바로 바뀜
+  function flyTo(id, item) {
+    if (!byId[id] || flying) return Promise.resolve();
+    if (reduce || !item) return jump(id);
+    stopAnim();
+    flying = true;
+    const p = posOf(item);
+    const ty = yaw + wrap180(Math.atan2(p[0], -p[2]) / DEG - yaw);
+    const tp = Math.max(-89, Math.min(89, Math.atan2(-p[1], Math.hypot(p[0], p[2])) / DEG));
+    const y0 = yaw, p0 = pitch, t0 = performance.now(), dur = 950;
+    return new Promise((done) => {
+      const step = (now) => {
+        const k = Math.min(1, (now - t0) / dur);
+        const turn = easeOut(Math.min(1, k / 0.45)), fwd = easeIn(Math.max(0, (k - 0.15) / 0.85));
+        yaw = y0 + (ty - y0) * turn;
+        pitch = p0 + (tp - p0) * turn;
+        cam = p.map((c) => c * 0.86 * fwd);
+        render();
+        if (k < 1) { anim = requestAnimationFrame(step); return; }
+        anim = null;
+        warp.classList.remove("flash");
+        void warp.offsetWidth;                        // animation을 처음부터 다시 돌림
+        warp.classList.add("flash");
+        const start = norm(p).map((c) => -c * R * 0.5);
+        cam = start;
+        record(id, "push");
+        setTerm(id);
+        glide(start, [0, 0, 0], 480, easeOut).then(() => { flying = false; done(); });
+      };
+      anim = requestAnimationFrame(step);
+    });
+  }
+  // 설명과 목록의 용어: 그 카드가 공간에 있으면 날아가고, 없으면 순간 이동
+  function goTo(id) {
+    const item = items.find((it) => it.id === id);
+    return item ? flyTo(id, item) : jump(id);
   }
   function facingDir() {
     const name = facingName().split(" ")[0];
@@ -381,14 +516,15 @@
   }
   // 한 방향을 바라보도록 돎. 움직임 줄이기 설정이면 바로 바뀜
   function face(key) {
+    if (flying) return;
     const d = DIR[key];
-    const ty = d.yaw === null ? yaw : yaw + ((((d.yaw - yaw) % 360) + 540) % 360 - 180);
+    const ty = d.yaw === null ? yaw : yaw + wrap180(d.yaw - yaw);
     const tp = d.pitch;
-    if (anim) cancelAnimationFrame(anim);
+    stopAnim();
     if (reduce) { yaw = ty; pitch = tp; render(); return; }
     const y0 = yaw, p0 = pitch, t0 = performance.now(), dur = 420;
     const step = (now) => {
-      const k = Math.min(1, (now - t0) / dur), e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+      const k = Math.min(1, (now - t0) / dur), e = easeInOut(k);
       yaw = y0 + (ty - y0) * e; pitch = p0 + (tp - p0) * e;
       render();
       anim = k < 1 ? requestAnimationFrame(step) : null;
@@ -396,14 +532,15 @@
     anim = requestAnimationFrame(step);
   }
 
+  /* ---------- 조작 ---------- */
   // drag: 공간을 잡아 끄는 방식 (오른쪽으로 끌면 공간이 오른쪽으로 돎). 4px 넘게 움직여야 drag로 봄
   let down = null, dragged = false;
   scene.addEventListener("pointerdown", (e) => { down = { x: e.clientX, y: e.clientY, id: e.pointerId }; dragged = false; });
   scene.addEventListener("pointermove", (e) => {
-    if (!down || e.pointerId !== down.id) return;
+    if (!down || e.pointerId !== down.id || flying) return;
     const dx = e.clientX - down.x, dy = e.clientY - down.y;
     if (!dragged && Math.hypot(dx, dy) < 4) return;
-    if (!dragged) { dragged = true; scene.classList.add("drag"); scene.setPointerCapture(e.pointerId); if (anim) cancelAnimationFrame(anim); }
+    if (!dragged) { dragged = true; scene.classList.add("drag"); scene.setPointerCapture(e.pointerId); stopAnim(); }
     yaw -= dx * DRAG;
     pitch = Math.max(-89, Math.min(89, pitch + dy * DRAG));
     down.x = e.clientX; down.y = e.clientY;
@@ -414,31 +551,99 @@
   scene.addEventListener("pointercancel", endDrag);
 
   document.addEventListener("keydown", (e) => {
-    if (e.target.closest && e.target.closest("select")) return;
-    const k = e.key, num = "123456".indexOf(k);
-    if (num >= 0) { face(DIRS[num].key); e.preventDefault(); return; }
+    const tag = e.target.tagName;
+    if (tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA") return;
+    const k = e.key;
+    if (k === "/") { qEl.focus(); e.preventDefault(); return; }
+    if (k === "Backspace") { if (trail.length > 1 && !flying) history.back(); e.preventDefault(); return; }
+    if ((k === "Enter" || k === " ") && e.target.matches && e.target.matches(".lk[data-go]")) { goTo(e.target.dataset.go); e.preventDefault(); return; }
+    if (flying) return;
+    const num = "123456".indexOf(k);
+    if (k.length === 1 && num >= 0) { face(DIRS[num].key); e.preventDefault(); return; }
     const turn = { ArrowLeft: [-15, 0], ArrowRight: [15, 0], ArrowUp: [0, 15], ArrowDown: [0, -15] }[k];
     if (turn) {
-      if (anim) cancelAnimationFrame(anim);
+      stopAnim();
       yaw += turn[0];
       pitch = Math.max(-89, Math.min(89, pitch + turn[1]));
       render();
       e.preventDefault();
     }
-    if ((k === "Enter" || k === " ") && e.target.matches && e.target.matches(".lk[data-go]")) { go(e.target.dataset.go); e.preventDefault(); }
   });
 
   // 설명과 목록 안의 밑줄 친 용어, 방향 버튼
   for (const box of [hud, list]) box.addEventListener("click", (e) => {
     const lk = e.target.closest("[data-go]"), fc = e.target.closest("[data-face]");
-    if (lk) go(lk.dataset.go);
+    if (lk) goTo(lk.dataset.go);
     else if (fc && !fc.disabled) face(fc.dataset.face);
   });
   $("listBtn").addEventListener("click", () => {
     list.hidden = !list.hidden;
     $("listBtn").setAttribute("aria-expanded", String(!list.hidden));
   });
-  pick.addEventListener("change", () => load(pick.value));
+  pick.addEventListener("change", async () => { await waitIdle(); load(pick.value, null, "push"); });
+  backBtn.addEventListener("click", () => { if (trail.length > 1 && !flying) history.back(); });
+  trailEl.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-back]");
+    if (b && !flying) history.go(-Number(b.dataset.back));
+  });
+  // browser의 뒤로, 앞으로 가기와 지나온 길의 칸 누르기는 모두 여기로 옴
+  window.addEventListener("popstate", async (e) => {
+    const s = e.state;
+    if (!s || !s.t || !INDEX.some((h) => h.name === s.h)) return;
+    await waitIdle();
+    trail = Array.isArray(s.trail) ? s.trail : [];
+    if (!D || s.h !== D.name) await load(s.h, s.t, "none");
+    else await jump(s.t, "none");
+    fillTrail();
+  });
+
+  /* ---------- 찾기 (검색 순간 이동) ----------
+     원어, 한국 대응어, 별칭, 화면 이름에서 찾음. 같으면 3점, 앞이 같으면 2점, 낱말 첫머리가 같으면 1.5점, 들어 있기만 하면 1점.
+     낱말은 띄어쓰기, 밑줄, 괄호, camelCase 경계로 나눔 (RecursiveCharacterTextSplitter → recursive, character, text, splitter) */
+  const normKey = (s) => String(s || "").toLowerCase().replace(/[\s`()]/g, "");
+  const wordsOf = (s) => String(s || "").replace(/([a-z0-9])([A-Z])/g, "$1 $2").toLowerCase().split(/[\s_\-()`.,/:|]+/).filter(Boolean);
+  function search(text) {
+    const q = normKey(text);
+    if (!q) return [];
+    const scored = [];
+    for (const e of searchIndex) {
+      let s = 0;
+      for (const key of e.keys) s = Math.max(s, key === q ? 3 : key.startsWith(q) ? 2 : key.includes(q) ? 1 : 0);
+      if (s < 1.5 && e.words.some((w) => w.startsWith(q))) s = 1.5;
+      if (s) scored.push([s, e]);
+    }
+    scored.sort((a, b) => b[0] - a[0] || a[1].label.length - b[1].label.length);
+    return scored.slice(0, 8).map((x) => x[1]);
+  }
+  function showSugg() {
+    found = search(qEl.value);
+    pickIdx = found.length ? 0 : -1;
+    sugg.innerHTML = found.map((e, i) => `<li role="option" id="sg${i}" data-id="${esc(e.id)}" aria-selected="${i === pickIdx}">` +
+      `${esc(e.label)} <span class="pa">${esc(secName(byId[e.id]))}</span></li>`).join("");
+    sugg.hidden = !found.length;
+    qEl.setAttribute("aria-expanded", String(!sugg.hidden));
+    if (pickIdx >= 0) qEl.setAttribute("aria-activedescendant", "sg" + pickIdx); else qEl.removeAttribute("aria-activedescendant");
+  }
+  function moveSugg(d) {
+    if (!found.length) return;
+    pickIdx = (pickIdx + d + found.length) % found.length;
+    [...sugg.children].forEach((li, i) => li.setAttribute("aria-selected", String(i === pickIdx)));
+    qEl.setAttribute("aria-activedescendant", "sg" + pickIdx);
+  }
+  function closeSugg() { sugg.hidden = true; qEl.setAttribute("aria-expanded", "false"); }
+  function choose(id) { qEl.value = ""; closeSugg(); qEl.blur(); jump(id); }
+  qEl.addEventListener("input", showSugg);
+  qEl.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowDown") { moveSugg(1); e.preventDefault(); }
+    else if (e.key === "ArrowUp") { moveSugg(-1); e.preventDefault(); }
+    else if (e.key === "Enter") { if (found[pickIdx]) choose(found[pickIdx].id); e.preventDefault(); }
+    else if (e.key === "Escape") { qEl.value = ""; closeSugg(); qEl.blur(); }
+  });
+  sugg.addEventListener("mousedown", (e) => {
+    const li = e.target.closest("li[data-id]");
+    if (li) { e.preventDefault(); choose(li.dataset.id); }
+  });
+  qEl.addEventListener("blur", () => setTimeout(closeSugg, 100));
 
   /* ---------- 데이터 읽기 ---------- */
   async function getJSON(path) {
@@ -446,25 +651,38 @@
     if (!res.ok) throw new Error(`${path}: HTTP ${res.status}`);
     return res.json();
   }
-  async function load(name, startId) {
+  async function load(name, startId, how) {
     const data = await getJSON(`data/${name}.json`);
     data.name = name;
     D = data;
     byId = Object.fromEntries(D.terms.map((t) => [t.id, t]));
     usedBy = {};
     for (const t of D.terms) for (const p of t.links.def) (usedBy[p] = usedBy[p] || []).push(t.id);
+    searchIndex = D.terms.map((t) => {
+      const names = [t.term.en, t.term.ko, ...(t.term.al || []), plainOf(t.html.name)].filter(Boolean);
+      return { id: t.id, label: plainOf(t.html.name), keys: names.map(normKey), words: names.flatMap(wordsOf) };
+    });
     pick.value = name;
     document.title = `${D.title} 1인칭 보기`;
-    go(byId[startId] ? startId : D.terms[0].id);
+    const id = byId[startId] ? startId : D.terms[0].id;
+    stopAnim();
+    yaw = 0; pitch = 0; cam = [0, 0, 0];
+    record(id, how);
+    setTerm(id);
   }
 
-  /* ---------- 자체 검사: ?selftest=1 이면 모든 용어를 차례로 열어 봄 (M1 완료 기준) ---------- */
-  function selftest() {
+  /* ---------- 자체 검사: ?selftest=1 이면 모든 용어를 차례로 열어 보고 (M1), 찾기, 날아가기, 지나온 길을 확인함 (M2) ---------- */
+  const waitFor = async (cond, ms = 5000) => {
+    const t0 = performance.now();
+    while (!cond() && performance.now() - t0 < ms) await sleep(30);
+    return cond();
+  };
+  async function selftest() {
     const errors = [], crowded = [];
     let cards = 0;
     for (const t of D.terms) {
       try {
-        go(t.id, true);
+        instantTo(t.id);
         for (const d of DIRS) {
           const n = nb[d.key].length, want = Math.min(n, SHOW) + (n > SHOW ? 1 : 0);
           const got = items.filter((it) => it.dir === d.key && it.el.classList.contains("card")).length;
@@ -489,25 +707,49 @@
         errors.push(`${t.id}: ${err.message}`);
       }
     }
-    // 카드를 눌러 이동하는지 한 번 확인
-    go(D.terms[0].id, true);
-    const first = items.find((it) => it.el.classList.contains("card") && !it.el.classList.contains("more"));
-    let clicked = "카드 없음";
-    if (first) {
-      const before = cur;
-      dragged = false;
-      first.el.querySelector("button").click();
-      clicked = cur !== before ? "통과" : "실패";
-      if (cur === before) errors.push("카드를 눌러도 이동하지 않음");
+    // 찾기: 모든 용어가 자기 화면 이름으로 찾아지는지
+    let searchOk = 0;
+    for (const t of D.terms) {
+      const label = plainOf(t.html.name);
+      if (search(label).some((e) => e.id === t.id)) searchOk++;
+      else errors.push(`찾기: 「${label}」로 ${t.id}를 찾지 못함`);
     }
-    const result = { hierarchy: D.name, terms: D.terms.length, cards, crowded: crowded.length, click: clicked, errors };
+    // 카드를 두 번 눌러 날아간 뒤, 지나온 길의 첫 칸으로 돌아오는지
+    const A = D.terms[0].id;
+    instantTo(A);
+    record(A, "replace");
+    const firstCard = () => items.find((it) => it.id && byId[it.id]);
+    let flight = "카드 없음", back = "건너뜀";
+    const c1 = firstCard();
+    if (c1) {
+      dragged = false;
+      c1.el.querySelector("button").click();
+      if (reduce && cur !== c1.id) errors.push("움직임 줄이기 설정인데 바로 바뀌지 않음");
+      await waitIdle();
+      flight = cur === c1.id ? "통과" : "실패";
+      if (cur !== c1.id) errors.push("카드를 눌러도 이동하지 않음");
+      if (Math.hypot(...cam) > 1) errors.push("도착한 뒤 눈 위치가 원점으로 돌아오지 않음");
+      const c2 = firstCard();
+      if (c2) { c2.el.querySelector("button").click(); await waitIdle(); }
+      const want = c2 ? 3 : 2;
+      if (trail.length !== want) errors.push(`지나온 길 ${trail.length}칸, 예상 ${want}칸`);
+      const btn = trailEl.querySelector("[data-back]");
+      if (btn) {
+        btn.click();
+        const ok = await waitFor(() => !flying && cur === A && trail.length === 1);
+        back = ok ? "통과" : "실패";
+        if (!ok) errors.push(`지나온 길의 첫 칸을 눌러도 돌아가지 않음 (지금 ${cur}, ${trail.length}칸)`);
+      }
+    }
+    const result = { hierarchy: D.name, terms: D.terms.length, cards, crowded: crowded.length,
+      motion: reduce ? "줄임" : "켜짐", search: `${searchOk}/${D.terms.length}`, flight, back, errors };
     const pre = document.createElement("pre");
     pre.id = "selftest";
     pre.hidden = true;
     pre.textContent = JSON.stringify(result);
     document.body.appendChild(pre);
-    showMsg(`자체 검사 (${D.title})\n용어 ${result.terms}개를 모두 열어 봄\n` +
-      `오류 ${errors.length}개, 카드 누르기 ${clicked}, 「더 보기」가 붙은 방향 ${crowded.length}곳` +
+    showMsg(`자체 검사 (${D.title})\n용어 ${result.terms}개를 모두 열어 봄. 「더 보기」가 붙은 방향 ${crowded.length}곳\n` +
+      `찾기 ${result.search}, 날아가기 ${flight}, 지나온 길로 돌아가기 ${back}, 움직임 ${result.motion}\n오류 ${errors.length}개` +
       (errors.length ? "\n\n" + errors.slice(0, 20).join("\n") : ""));
   }
 
@@ -525,7 +767,7 @@
     pick.innerHTML = INDEX.map((h) => `<option value="${esc(h.name)}">${esc(h.title)}</option>`).join("");
     const want = q.get("h"), name = INDEX.some((h) => h.name === want) ? want : (INDEX.find((h) => h.name === "llm-app") || INDEX[0]).name;
     try {
-      await load(name, q.get("t"));
+      await load(name, q.get("t"), "replace");
     } catch (err) {
       showMsg(`계층도를 읽지 못했습니다: ${err.message}`);
       return;
@@ -538,7 +780,10 @@
   })();
 
   // 검사와 디버깅용
-  window.fpv = { go, face, neighbors: (id) => neighbors(id), state: () => ({ hierarchy: D && D.name, term: cur, yaw, pitch }) };
+  window.fpv = {
+    go: goTo, jump, face, search, neighbors: (id) => neighbors(id),
+    state: () => ({ hierarchy: D && D.name, term: cur, yaw, pitch, cam: cam.slice(), flying, trail: trail.map((s) => s.t) })
+  };
 })();
 </script>
 </body>
