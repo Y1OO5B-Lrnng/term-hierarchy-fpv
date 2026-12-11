@@ -1,8 +1,8 @@
 # term-hierarchy-fpv
 
-[term-hierarchy](https://github.com/Y1OO5B-Lrnng/term-hierarchy)의 용어 계층도를 1인칭 시점 FPV(First-Person View)로 걸어 다니며 보는 실험 저장소.
+[term-hierarchy](https://github.com/Y1OO5B-Lrnng/term-hierarchy)의 용어 계층도를 1인칭 시점 FPV(First-Person View)로, 우주에 떠 있는 무중력 상태에서 둘러보는 실험 저장소.
 
-- 상태: M0 데이터까지 완료 (2026-12-11). 1인칭 화면(M1)부터는 아직 없음
+- 상태: M1 정지 화면까지 완료 (2026-12-11). 떠서 날아가는 이동(M2)부터는 아직 없음
 - 지금 계층도는 모든 용어를 한 장에 펼친 조감도(exocentric view)임. 이 저장소는 용어 하나에 서서 이웃 용어만 보는 자기 중심 시점(egocentric view)을 만들고, 그 방식이 정말 더 잘 기억되는지 잰 뒤 term-hierarchy에 넣을지 정함
 
 ## 따로 저장소를 두는 이유
@@ -33,14 +33,29 @@
 
 `data/index.json`에는 계층도 목록과 개수가 있음.
 
-## 실행 방법 (M0)
+## 실행 방법
 
-Node 18 이상만 있으면 됨. 외부 package는 쓰지 않음.
+### 1인칭 화면 보기 (M1)
+
+`index.html`은 `data/`의 JSON을 읽으므로 web server로 열어야 함. 파일을 더블클릭해 열면 browser가 JSON 읽기를 막음.
+
+```sh
+git clone https://github.com/Y1OO5B-Lrnng/term-hierarchy-fpv
+cd term-hierarchy-fpv
+python -m http.server 8000              # 또는 VS Code의 Live Server로 index.html을 엶
+# browser에서 http://localhost:8000/ 을 엶
+```
+
+- 조작: drag나 화살표 키로 둘러봄. 1 앞, 2 오른쪽, 3 뒤, 4 왼쪽, 5 위, 6 아래 키로 그 방향을 봄. 카드나 아래 설명의 밑줄 친 용어를 누르면 그 용어로 이동함. 「목록 보기」는 같은 내용을 글 목록으로 보여 줌
+- 주소 뒤에 붙이는 조건: `?h=oop`(계층도), `&t=embedding`(시작 용어), `&yaw=90&pitch=0`(시작 시점), `&selftest=1`(자체 검사)
+- GitHub Pages는 아직 꺼져 있음. 저장소 Settings의 Pages에서 Branch를 `main`, 폴더를 `/ (root)`로 고르면 `https://y1oo5b-lrnng.github.io/term-hierarchy-fpv/`에서 열림
+
+### 데이터 다시 뽑기 (M0)
+
+Node 18 이상만 있으면 됨. 외부 package는 쓰지 않음. term-hierarchy를 이 저장소 옆 폴더에 clone해 둠.
 
 ```sh
 git clone https://github.com/Y1OO5B-Lrnng/term-hierarchy
-git clone https://github.com/Y1OO5B-Lrnng/term-hierarchy-fpv
-cd term-hierarchy-fpv
 node tools/extract.mjs                  # 옆 폴더 ../term-hierarchy를 읽음
 node tools/extract.mjs ../다른/경로      # term-hierarchy가 다른 곳에 있을 때
 ```
@@ -51,11 +66,11 @@ node tools/extract.mjs ../다른/경로      # term-hierarchy가 다른 곳에 �
 
 ## 방향 문법
 
-용어 하나에 서 있을 때, 관계의 종류마다 방향을 하나씩 정함. 위치에 뜻이 있어야 3D가 장식이 되지 않기 때문.
+용어 하나에 떠 있을 때, 관계의 종류마다 방향을 하나씩 정함. 위치에 뜻이 있어야 3D가 장식이 되지 않기 때문.
 
 | 방향 | 놓는 용어 | 데이터 |
 |---|---|---|
-| 서 있는 자리 | 지금 용어. 화면 아래에 # 정의와 ※ 문장 | `T` |
+| 떠 있는 자리 | 지금 용어. 화면 아래에 # 정의와 ※ 문장 | `T` |
 | 위 | 상위 범주, 나를 구성 요소로 가진 전체 | `INC` 상위, `COMP` 전체 |
 | 아래 | 나의 구성 요소나 수단 | `COMP` 구성 요소 |
 | 왼쪽 | 형제 (상위 범주가 같은 용어) | `INC` |
@@ -65,14 +80,14 @@ node tools/extract.mjs ../다른/경로      # term-hierarchy가 다른 곳에 �
 
 배치 규칙
 - 한 용어가 여러 방향에 걸리면 위, 아래, 왼쪽, 오른쪽, 뒤, 앞 순서로 먼저 걸린 방향에만 둠
-- 한 방향에 6개 이상이면 5개만 보이고 나머지는 「더 보기」로 펼침
+- 한 방향에 6개 이상이면 5개만 보이고 나머지는 「더 보기」로 펼침. 펼치면 한 쪽에 13개씩 보이고 「다음 쪽」으로 넘김 (2026-12-11 M1에서 더함. 한 방향에 38개까지 몰리는 경우가 있어 한꺼번에 펼치면 화면에 다 들어오지 않음)
 - 두 용어가 서로의 # 정의에 나오면 순환 정의로 보고, 정의 점검 목록에 올림
 
 2026-12-11에 두 번째 턴 설계에서 바꾼 점
 - 「나를 구성 요소로 가진 전체」를 둘 방향이 없어서 위에 넣음
 - 「하위 범주」를 둘 방향이 없어서 앞에 넣음. 하위 범주는 대개 지금 용어를 정의에 쓰므로 다음 개념과 겹침
 
-`llm-app.html` 데이터로 계산한 예: embedding에 서 있을 때
+`llm-app.html` 데이터로 계산한 예: embedding에 떠 있을 때
 
 | 방향 | 용어 |
 |---|---|
@@ -92,8 +107,9 @@ M0의 밑줄 데이터로 계산한 140개 전체의 특징
 
 ## 화면과 조작
 
+- 공간: 우주에 떠 있는 무중력 상태 (2026-12-11 사용자 요청으로 「걸어 다니기」에서 바꿈). 바닥과 중력이 없어 위와 아래도 앞뒤와 똑같이 둘러봄. 별은 공간에 고정되어 시점을 돌리면 함께 돌고, 용어 카드는 제자리에서 천천히 떠다님
 - 보이는 범위: 이웃 용어는 선명하게, 두 단계 떨어진 용어는 흐리게, 그 너머는 숨김
-- 이동: 용어를 누르면 0.5초 동안 걸어가듯 이동함. 지나온 길은 화면 위에 이어 붙여 되돌아갈 수 있게 함. 검색은 순간 이동
+- 이동: 용어를 누르면 그 용어 쪽으로 떠서 미끄러지듯 날아감(M2). M1에서는 화면이 잠깐 어두워졌다가 바로 바뀜. 지나온 길은 화면 위에 이어 붙여 되돌아갈 수 있게 함. 검색은 순간 이동
 - minimap: 화면 구석에 지금의 2D 계층도를 작게 두고 현재 위치를 표시함. 1인칭에서 잃기 쉬운 「지금 어디쯤인지」를 보완함
 - 글자: 용어 카드가 늘 나를 향하게 돌림(billboard). 기울어진 글자를 피함
 - 시점 돌리기: drag와 화살표 키. Pointer Lock은 sandbox가 걸린 iframe에서 막히므로 쓰지 않음 (claude.ai 아티팩트도 iframe임)
@@ -127,8 +143,8 @@ M0의 밑줄 데이터로 계산한 140개 전체의 특징
 | 단계 | 할 일 | 끝났다고 볼 기준 |
 |---|---|---|
 | M0 데이터 (완료) | `tools/extract.mjs`로 계층도 4개를 JSON으로 뽑음 | 용어 수가 원본과 같고, `INC`, `COMP`, `REL`이 가리키는 id가 모두 있음 |
-| M1 정지 화면 | 한 용어에 서서 여섯 방향의 이웃을 보여 주고, 누르면 그 용어로 바뀜 | `llm-app.html`의 140개 용어 모두에서 오류 없이 열림 |
-| M2 이동 | 걸어가는 animation, 지나온 길, 검색 순간 이동 | 움직임 줄이기 설정에서 animation이 꺼짐 |
+| M1 정지 화면 (완료) | 한 용어에 떠서 여섯 방향의 이웃을 보여 주고, 누르면 그 용어로 바뀜 | `llm-app.html`의 140개 용어 모두에서 오류 없이 열림 |
+| M2 이동 | 떠서 날아가는 이동 animation, 지나온 길, 검색 순간 이동 | 움직임 줄이기 설정에서 animation이 꺼짐 |
 | M3 minimap | 2D 계층도를 작게 두고 현재 위치를 표시 | minimap을 눌러도 그 용어로 이동함 |
 | M4 아티팩트판 | JSON을 넣은 HTML 파일 하나 | claude.ai 아티팩트에서 drag와 키보드로 돌아감 |
 | M5 효과 측정 | 위 실험 | 결과 카드 |
@@ -138,6 +154,11 @@ M0 결과 (2026-12-11, term-hierarchy commit `922fcd4` 기준)
 - 4개 계층도 모두 검사 네 가지를 통과함
 - 페이지 전체를 headless Edge로 실행해 얻은 밑줄과도 대조함: 밑줄 1,556개 중 불일치 0개, 페이지 JavaScript 오류 0개. 이 대조는 Windows에서 한 번 한 것이고, 대조 script는 저장소에 넣지 않음
 
+M1 결과 (2026-12-11)
+- `?selftest=1`로 4개 계층도의 용어 459개를 모두 열어 봄: 오류 0개. 방향마다 카드 수가 맞는지, 「더 보기」로 펼친 쪽을 모두 넘겼을 때 카드가 빠짐없이 나오는지, 카드를 누르면 그 용어로 이동하는지 확인함
+- 「더 보기」가 붙는 방향: `llm-app.html` 7곳, `oop.html` 8곳, `network.html` 14곳, `web-api-backend.html` 20곳
+- headless Edge로 찍은 화면에서 카드 배치, 별, 아래 설명, 「더 보기」를 눈으로 확인함
+
 ## 폴더 구조
 
 ```
@@ -146,7 +167,7 @@ term-hierarchy-fpv/
 ├── tools/
 │   └── extract.mjs  # term-hierarchy HTML에서 데이터를 뽑는 script (M0)
 ├── data/            # 계층도별 JSON과 index.json (M0)
-├── index.html       # 1인칭 보기, GitHub Pages판 (M1부터, 예정)
+├── index.html       # 1인칭 보기, GitHub Pages판 (M1)
 ├── dist/            # claude.ai 아티팩트판 HTML (M4, 예정)
 └── results/         # 효과 측정 결과 카드 (M5, 예정)
 ```
@@ -154,7 +175,7 @@ term-hierarchy-fpv/
 ## 알려진 위험
 
 - 위치에 뜻이 없는 3D는 장식일 뿐이고 평면보다 읽기 나쁨. 방향 문법이 이 위험을 막는 장치임
-- 이웃이 많은 용어는 한 방향에 몰림. 5개 제한과 「더 보기」로 막음
+- 이웃이 많은 용어는 한 방향에 몰림. 가장 많은 곳은 `web-api-backend.html`의 request 앞쪽 38개. 5개 제한, 「더 보기」, 한 쪽 13개씩 넘기기로 막음. 1400×900 화면에서 펼친 쪽이 위아래 막대에 가리지 않는 것을 확인함. 이보다 작은 화면에서는 가릴 수 있음
 - 자동 밑줄 규칙이 term-hierarchy와 어긋나는 위험은 M0에서 페이지 자신의 코드를 실행하는 방식으로 막음. 대신 페이지 script의 구조(전체를 감싼 함수, 「선 범례」 주석, `defHTML()` 같은 함수 이름)가 바뀌면 `extract.mjs`가 오류로 멈춤. 그때 `extract.mjs`를 맞춰 고침
 - term-hierarchy 데이터가 바뀌면 JSON을 다시 뽑아야 함. 원본 commit hash로 어긋남을 찾음
 

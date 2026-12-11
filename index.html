@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>용어 계층도 1인칭 보기</title>
+<style>
+  /* M1 정지 화면: 우주에 떠 있는 무중력 상태에서 용어 하나를 가운데 두고 여섯 방향의 이웃 용어를 봄.
+     term-hierarchy와 같은 규칙: HTML 파일 하나, 외부 library 없음. 3D는 CSS 3D transform만 씀 */
+  :root {
+    /* term-hierarchy 설명 박스와 같은 색 (Jupyter 다크 테마) */
+    --jp-ui-font-color2: rgba(255, 255, 255, .7);
+    --jp-error-color1: #f44336;
+    --jp-error-wash: rgba(244, 67, 54, .15);
+    --jp-warn-color1: #ff9800;
+    --jp-ui-font-family: system-ui, -apple-system, blinkmacsystemfont, "Segoe UI", helvetica, arial, "Malgun Gothic", sans-serif;
+    --jp-code-font-family: menlo, consolas, "DejaVu Sans Mono", "D2Coding", "Malgun Gothic", monospace;
+    --cm-keyword: #79c0ff;
+    --cm-def: #d2a8ff;
+    --cm-property: #d2a8ff;
+    --cm-operator: #e6edf3;
+    --cm-meta: #d2a8ff;
+    --cm-number: #79c0ff;
+    --cm-string: #a5d6ff;
+    --cm-comment: #aeb6bf;
+    --cm-bracket: #e6edf3;
+    --text: #ffffff;
+    /* 우주 공간 */
+    --space0: #02030a;
+    --space1: #0a1030;
+    --space2: #1c1240;
+    --card: rgba(14, 18, 34, .82);
+    --card-edge: rgba(150, 180, 255, .30);
+    --card-glow: rgba(110, 150, 255, .28);
+    --label: rgba(190, 205, 255, .78);
+    --dim: rgba(255, 255, 255, .55);
+  }
+  html, body { height: 100%; margin: 0; overflow: hidden; }
+  body {
+    background:
+      radial-gradient(ellipse 70% 55% at 25% 20%, var(--space2), transparent 70%),
+      radial-gradient(ellipse 80% 70% at 75% 85%, var(--space1), transparent 70%),
+      var(--space0);
+    color: var(--text); font-family: var(--jp-ui-font-family); font-size: 14px; line-height: 1.6;
+  }
+
+  /* ---------- 3D 공간 ---------- */
+  #scene { position: fixed; inset: 0; perspective: 900px; overflow: hidden; cursor: grab; touch-action: none; user-select: none; }
+  #scene.drag { cursor: grabbing; }
+  #world { position: absolute; left: 50%; top: 50%; width: 0; height: 0; transform-style: preserve-3d; }
+  /* 용어를 바꿀 때 잠깐 어두워짐. #world에 투명도를 걸면 3D가 납작해지므로 바깥 #scene에 검 */
+  #scene { transition: opacity .16s; }
+  #scene.fade { opacity: 0; }
+  .star { position: absolute; left: 0; top: 0; border-radius: 50%; background: #fff; pointer-events: none; }
+  .lbl { position: absolute; left: 0; top: 0; white-space: nowrap; font-size: 12px; color: var(--label); padding: 2px 10px;
+         border: 1px solid rgba(190, 205, 255, .25); border-radius: 999px; background: rgba(10, 14, 30, .55); pointer-events: none; }
+  .lbl.empty { opacity: .45; }
+  /* #world의 폭이 0이라, 폭을 정하지 않으면 카드가 내용의 최소 폭(한두 글자)으로 줄어듦 */
+  .card { position: absolute; left: 0; top: 0; width: max-content; max-width: 260px; }
+  /* 무중력: 카드가 제자리에서 천천히 떠다님 (움직임 줄이기 설정이면 멈춤) */
+  .card > .float { animation: bob var(--bob, 7s) ease-in-out var(--delay, 0s) infinite alternate; }
+  @keyframes bob { from { transform: translate3d(0, -6px, 0); } to { transform: translate3d(0, 6px, 0); } }
+  .card button { display: block; width: 100%; padding: 8px 12px; text-align: left; font: inherit; color: var(--text); background: var(--card);
+                 border: 1px solid var(--card-edge); border-radius: 10px; cursor: pointer;
+                 box-shadow: 0 0 18px var(--card-glow), 0 6px 18px rgba(0, 0, 0, .5); }
+  .card button:hover, .card button:focus-visible { border-color: rgba(200, 220, 255, .8); box-shadow: 0 0 26px rgba(140, 180, 255, .55); outline: none; }
+  .card .nm { display: block; font-size: 15px; line-height: 1.35; overflow-wrap: anywhere; }
+  .card .cap { display: block; margin-top: 3px; font-size: 11px; line-height: 1.4; color: var(--dim); }
+  .card.warn button { border-color: rgba(255, 152, 0, .75); }
+  .card.warn .cap { color: var(--jp-warn-color1); }
+  .card.more button { color: var(--label); font-size: 13px; }
+
+  /* ---------- 위 막대, 아래 설명, 목록 보기 ---------- */
+  #bar { position: fixed; left: 0; right: 0; top: 0; z-index: 10; display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center;
+         padding: 10px 16px 18px; font-size: 13px; background: linear-gradient(rgba(2, 3, 10, .9), rgba(2, 3, 10, 0)); }
+  #bar h1 { margin: 0; font-size: 15px; font-weight: 600; }
+  #bar select, #bar button { font: inherit; color: var(--text); background: rgba(20, 26, 48, .9); border: 1px solid rgba(255, 255, 255, .22);
+                             border-radius: 6px; padding: 2px 8px; }
+  #facing { color: var(--label); }
+  .help { color: var(--dim); font-size: 12px; }
+  #hud { position: fixed; left: 50%; bottom: 14px; z-index: 10; transform: translateX(-50%); width: min(760px, calc(100vw - 28px)); max-height: 38vh;
+         overflow: auto; padding: 10px 14px; border-radius: 10px; background: rgba(8, 10, 22, .76); border: 1px solid rgba(255, 255, 255, .14);
+         -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); box-shadow: 0 8px 28px rgba(0, 0, 0, .6); }
+  #hud .here { font-size: 12px; color: var(--label); }
+  #hud .big { font-size: 20px; }
+  #hud .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  #hud .chips button { font: inherit; font-size: 12px; color: var(--label); background: rgba(20, 26, 48, .9); border: 1px solid rgba(190, 205, 255, .25);
+                       border-radius: 999px; padding: 1px 10px; cursor: pointer; }
+  #hud .chips button[disabled] { opacity: .4; cursor: default; }
+  #list { position: fixed; right: 12px; top: 56px; bottom: 12px; z-index: 11; width: min(340px, calc(100vw - 24px)); overflow: auto;
+          padding: 8px 14px; border-radius: 10px; background: rgba(8, 10, 22, .94); border: 1px solid rgba(255, 255, 255, .16); }
+  #list[hidden], #msg[hidden] { display: none; }
+  #list h2 { margin: 10px 0 2px; font-size: 13px; font-weight: 600; color: var(--label); }
+  #list button { display: block; width: 100%; text-align: left; font: inherit; color: var(--text); background: none; border: 0; padding: 2px 6px;
+                 border-radius: 4px; cursor: pointer; }
+  #list button:hover, #list button:focus-visible { background: rgba(120, 150, 255, .2); outline: none; }
+  #list .none { color: var(--dim); font-size: 12px; padding: 0 6px; }
+  #msg { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; padding: 24px; }
+  #msg > div { max-width: 620px; padding: 16px 20px; border-radius: 10px; background: rgba(8, 10, 22, .94); border: 1px solid rgba(255, 255, 255, .2);
+               white-space: pre-wrap; }
+
+  /* ---------- term-hierarchy와 같은 글자 표시 (이름, # 정의, ※ 문장, 코드 색, 밑줄) ---------- */
+  .cm-keyword { color: var(--cm-keyword); font-weight: 700; }
+  .cm-def { color: var(--cm-def); }
+  .cm-property { color: var(--cm-property); }
+  .cm-operator { color: var(--cm-operator); font-weight: 700; }
+  .cm-meta { color: var(--cm-meta); }
+  .cm-number { color: var(--cm-number); }
+  .cm-string { color: var(--cm-string); }
+  .cm-comment { color: var(--cm-comment); font-style: italic; }
+  .cm-bracket { color: var(--cm-bracket); }
+  .k-plain { color: var(--text); }
+  .cname { font-family: var(--jp-code-font-family); }
+  .pa, .en { font-family: var(--jp-ui-font-family); font-size: 12px; font-weight: 400; color: inherit; }
+  .mt { font-family: var(--jp-ui-font-family); font-size: 11px; font-weight: 400; color: var(--jp-warn-color1); margin-left: 4px; }
+  .bt { color: var(--text); font-weight: 400; }
+  .def, .nt { font-family: var(--jp-ui-font-family); color: var(--cm-comment); overflow-wrap: anywhere; }
+  .def { font-size: 13.5px; line-height: 1.8; font-weight: 600; }
+  .nt { font-size: 13px; line-height: 1.7; margin-top: 3px; }
+  .nt:not(.py) { color: var(--jp-ui-font-color2); }
+  .py { font-style: italic; color: var(--jp-warn-color1); }
+  .py .ic { font-style: normal; }
+  .hash { font-family: var(--jp-code-font-family); font-style: italic; margin-right: 2px; }
+  .mark { font-style: normal; margin-right: 6px; }
+  .ic { font-family: var(--jp-code-font-family); font-size: .94em; font-style: normal; color: var(--text); }
+  .lk { cursor: pointer; text-decoration-line: underline; text-decoration-style: wavy; text-decoration-color: var(--jp-error-color1);
+        text-decoration-thickness: 1.5px; text-underline-offset: 4px; text-decoration-skip-ink: none; }
+  .def .lk, .nt .lk { color: var(--text); }
+  .lk:hover, .lk:focus-visible { background: var(--jp-error-wash); outline: none; }
+  .gl { font-family: var(--jp-ui-font-family); font-size: 11px; margin-right: 3px; white-space: nowrap; color: var(--jp-error-color1); font-style: normal; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .card > .float { animation: none; }
+    #scene { transition: none; }
+  }
+</style>
+</head>
+<body>
+<div id="scene" aria-label="3D 용어 공간. drag나 화살표 키로 둘러봄"><div id="world"></div></div>
+
+<header id="bar">
+  <h1>용어 계층도 1인칭 보기</h1>
+  <label>계층도 <select id="pick"></select></label>
+  <span id="facing" aria-live="polite"></span>
+  <button id="listBtn" type="button" aria-expanded="false" aria-controls="list">목록 보기</button>
+  <span class="help">drag나 화살표 키: 둘러보기 / 1 앞, 2 오른쪽, 3 뒤, 4 왼쪽, 5 위, 6 아래 / 카드 누르기: 그 용어로 이동</span>
+</header>
+
+<section id="hud" aria-live="polite"></section>
+<nav id="list" hidden aria-label="여섯 방향의 이웃 용어 목록"></nav>
+<div id="msg" hidden><div></div></div>
+
+<script>
+(() => {
+  "use strict";
+
+  /* ---------- 설정 ---------- */
+  const P = 900;                      // CSS perspective. 눈과 화면 사이 거리(px)
+  const R = 900;                      // 눈에서 카드까지 거리. P와 같으면 정면 카드가 원래 크기로 보임
+  const STAR_R = 2600, STARS = 520;   // 별이 놓이는 구의 반지름과 개수
+  const SHOW = 5;                     // 한 방향에 처음 보여 줄 카드 수 (나머지는 「더 보기」)
+  const PAGE = 13;                    // 「더 보기」로 펼쳤을 때 한 쪽에 보여 줄 카드 수 (5열 3줄에서 2칸은 「다음 쪽」, 「접기」)
+  const DRAG = 0.15;                  // drag 1px당 회전 각도
+  const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  // 방향: vec은 CSS 좌표(x 오른쪽, y 아래, z 화면 밖)에서 내가 볼 때의 방향. 키 1~6 순서
+  const DIRS = [
+    { key: "front", name: "앞", what: "다음 개념", vec: [0, 0, -1], yaw: 0, pitch: 0 },
+    { key: "right", name: "오른쪽", what: "관련", vec: [1, 0, 0], yaw: 90, pitch: 0 },
+    { key: "back", name: "뒤", what: "선행 개념", vec: [0, 0, 1], yaw: 180, pitch: 0 },
+    { key: "left", name: "왼쪽", what: "형제", vec: [-1, 0, 0], yaw: -90, pitch: 0 },
+    { key: "up", name: "위", what: "상위 범주, 전체", vec: [0, -1, 0], yaw: null, pitch: 80 },
+    { key: "down", name: "아래", what: "구성 요소", vec: [0, 1, 0], yaw: null, pitch: -80 }
+  ];
+  const DIR = Object.fromEntries(DIRS.map((d) => [d.key, d]));
+
+  /* ---------- 상태 ---------- */
+  const $ = (id) => document.getElementById(id);
+  const scene = $("scene"), world = $("world"), hud = $("hud"), list = $("list"), pick = $("pick"), facing = $("facing");
+  let INDEX = [], D = null, byId = {}, usedBy = {}, cur = null, nb = null, expanded = {};
+  let yaw = 0, pitch = 0, anim = null, items = [], stars = [];
+
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const tick = (s) => esc(s).replace(/`([^`]+)`/g, '<code class="ic">$1</code>');
+  const plainOf = (html) => { const d = document.createElement("div"); d.innerHTML = html; return d.textContent; };
+  const secName = (t) => (D.sections[t.section - 1] || {}).t || "";
+
+  function showMsg(text) { $("msg").firstElementChild.textContent = text; $("msg").hidden = false; }
+
+  /* ---------- 방향 문법 (README의 「방향 문법」, 「배치 규칙」) ----------
+     위 > 아래 > 왼쪽 > 오른쪽 > 뒤 > 앞 순서로, 먼저 걸린 방향에만 둠 */
+  function neighbors(id) {
+    const used = new Set([id]);
+    const take = (pairs) => {
+      const out = [];
+      for (const [nid, cap, warn] of pairs) {
+        if (used.has(nid) || !byId[nid]) continue;
+        used.add(nid);
+        out.push({ id: nid, cap, warn: !!warn });
+      }
+      return out;
+    };
+    const parents = D.inc.filter((r) => r[1] === id).map((r) => r[0]);
+    return {
+      up: take([...parents.map((p) => [p, "상위 범주"]), ...D.comp.filter((r) => r[0] === id).map((r) => [r[1], "전체"])]),
+      down: take(D.comp.filter((r) => r[1] === id).map((r) => [r[0], "구성 요소나 수단"])),
+      left: take(D.inc.filter((r) => parents.includes(r[0])).map((r) => [r[1], "형제"])),
+      right: take(D.rel.filter((r) => r[0] === id || r[1] === id).map((r) => [r[0] === id ? r[1] : r[0], r[2] || "관련", r[3]])),
+      back: take(byId[id].links.def.map((x) => [x, "정의에 나옴"])),
+      front: take([...D.inc.filter((r) => r[0] === id).map((r) => [r[1], "하위 범주"]), ...(usedBy[id] || []).map((x) => [x, "정의에 씀"])])
+    };
+  }
+
+  /* ---------- 3D 계산 ----------
+     world에 translateZ(P) rotateX(pitch) rotateY(yaw)를 걸어 눈을 원점에 둠 (yaw +: 오른쪽으로 돎, pitch +: 위를 봄).
+     카드는 위치로 옮긴 뒤 world의 회전을 거꾸로 걸어 늘 화면과 나란히 나를 향함 (billboard) */
+  const DEG = Math.PI / 180;
+  function camSpace([x, y, z]) {
+    const a = yaw * DEG, b = pitch * DEG;
+    const x1 = x * Math.cos(a) + z * Math.sin(a), z1 = -x * Math.sin(a) + z * Math.cos(a);
+    return [x1, y * Math.cos(b) - z1 * Math.sin(b), y * Math.sin(b) + z1 * Math.cos(b)];
+  }
+  const norm = (v) => { const l = Math.hypot(...v) || 1; return v.map((c) => c / l); };
+  // 방향마다 화면 오른쪽(u)과 화면 아래(v). 위와 아래는 지금 yaw에 맞춰 돌려서 카드 줄이 화면과 나란하게 함
+  function frame(dir) {
+    const f = dir.vec, a = yaw * DEG;
+    if (dir.key === "up") return [f, [Math.cos(a), 0, Math.sin(a)], [Math.sin(a), 0, -Math.cos(a)]];
+    if (dir.key === "down") return [f, [Math.cos(a), 0, Math.sin(a)], [-Math.sin(a), 0, Math.cos(a)]];
+    return [f, [-f[2], 0, f[0]], [0, 1, 0]];
+  }
+  function place(item) {
+    const [f, u, v] = frame(DIR[item.dir]);
+    const p = norm([0, 1, 2].map((i) => f[i] + u[i] * item.a + v[i] * item.b)).map((c) => c * R);
+    const behind = camSpace(p)[2] > -R * 0.25;
+    item.el.style.visibility = behind ? "hidden" : "visible";
+    if (!behind) item.el.style.transform =
+      `translate3d(${p[0].toFixed(1)}px, ${p[1].toFixed(1)}px, ${p[2].toFixed(1)}px) rotateY(${-yaw}deg) rotateX(${-pitch}deg) translate(-50%, -50%)`;
+  }
+  let queued = false;
+  function render() {
+    if (queued) return;
+    queued = true;
+    requestAnimationFrame(() => {
+      queued = false;
+      world.style.transform = `translateZ(${P}px) rotateX(${pitch}deg) rotateY(${yaw}deg)`;
+      items.forEach(place);
+      for (const s of stars) s.el.style.visibility = camSpace(s.p)[2] > -STAR_R * 0.1 ? "hidden" : "visible";
+      facing.textContent = "보는 방향: " + facingName();
+    });
+  }
+  function facingName() {
+    if (pitch > 45) return DIR.up.name;
+    if (pitch < -45) return DIR.down.name;
+    const y = ((yaw % 360) + 540) % 360 - 180;
+    const d = Math.abs(y) <= 45 ? DIR.front : y > 45 && y <= 135 ? DIR.right : y < -45 && y >= -135 ? DIR.left : DIR.back;
+    return `${d.name} (${d.what})`;
+  }
+
+  /* ---------- 별: 공간에 고정되어 시점을 돌리면 함께 돎 (같은 seed라 늘 같은 자리) ---------- */
+  function makeStars() {
+    let seed = 20261211;
+    const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
+    for (let i = 0; i < STARS; i++) {
+      const z = rnd() * 2 - 1, t = rnd() * Math.PI * 2, r = Math.sqrt(1 - z * z);
+      const p = [r * Math.cos(t) * STAR_R, z * STAR_R, r * Math.sin(t) * STAR_R];
+      const el = document.createElement("i");
+      // 별은 멀리 있어 원근으로 약 1/3 크기로 보이므로 크게 만들고 빛을 두름
+      const size = (2.5 + rnd() * 4.5).toFixed(1), tint = rnd(), glow = rnd() < 0.12 ? 14 : 6;
+      el.className = "star";
+      el.style.cssText = `width:${size}px;height:${size}px;opacity:${(0.45 + rnd() * 0.55).toFixed(2)};` +
+        `background:${tint < 0.15 ? "#ffd9a0" : tint < 0.35 ? "#a8c8ff" : "#ffffff"};box-shadow:0 0 ${glow}px rgba(200,220,255,.7);` +
+        `transform:translate3d(${p[0].toFixed(0)}px,${p[1].toFixed(0)}px,${p[2].toFixed(0)}px)`;
+      world.appendChild(el);
+      stars.push({ el, p });
+    }
+  }
+
+  /* ---------- 카드 만들기 ---------- */
+  function addLabel(dirKey, a, b, text, empty) {
+    const el = document.createElement("div");
+    el.className = "lbl" + (empty ? " empty" : "");
+    el.textContent = text;
+    world.appendChild(el);
+    items.push({ el, dir: dirKey, a, b });
+  }
+  function addCard(dirKey, a, b, n, i) {
+    const t = byId[n.id], el = document.createElement("div");
+    el.className = "card" + (n.warn ? " warn" : "");
+    el.style.setProperty("--bob", (6 + (i % 4)) + "s");
+    el.style.setProperty("--delay", (-1.3 * i) + "s");
+    const sec = secName(t), dir = DIR[dirKey];
+    el.innerHTML = `<div class="float"><button type="button">` +
+      `<span class="nm">${t.html.name}</span><span class="cap">${tick(n.cap)}${sec ? ", " + esc(sec) : ""}</span></button></div>`;
+    const btn = el.querySelector("button");
+    btn.setAttribute("aria-label", `${dir.name}, ${plainOf(tick(n.cap))}: ${plainOf(t.html.name)}`);
+    btn.addEventListener("click", () => { if (!dragged) go(n.id); });
+    btn.addEventListener("focus", () => { if (facingDir() !== dirKey) face(dirKey); });
+    world.appendChild(el);
+    items.push({ el, dir: dirKey, a, b });
+  }
+  // 「더 보기」, 「다음 쪽」, 「접기」 카드. act는 expanded를 바꾸는 함수
+  function addNav(dirKey, a, b, text, act) {
+    const el = document.createElement("div");
+    el.className = "card more";
+    el.innerHTML = `<div class="float"><button type="button">${esc(text)}</button></div>`;
+    el.querySelector("button").addEventListener("click", () => {
+      if (dragged) return;
+      act();
+      build();
+    });
+    world.appendChild(el);
+    items.push({ el, dir: dirKey, a, b });
+  }
+  // 한 방향의 카드를 화면에 나란한 격자로 놓음. a, b는 방향 벡터에 더하는 화면 오른쪽, 아래 성분.
+  // 접힌 상태: 5장과 「더 보기」를 3열로. 펼친 상태: 한 쪽에 PAGE장과 「다음 쪽」, 「접기」를 5열 3줄로
+  // (한 방향에 38장까지 몰리는 경우가 있어 한꺼번에 펼치면 화면 위아래 막대에 가려짐)
+  function build() {
+    items.forEach((it) => it.el.remove());
+    items = [];
+    for (const dir of DIRS) {
+      const all = nb[dir.key], page = expanded[dir.key], open = page !== undefined;
+      const pages = Math.ceil(all.length / PAGE);
+      let shown = all;
+      const navs = [];
+      if (all.length > SHOW && !open) {
+        shown = all.slice(0, SHOW);
+        navs.push([`더 보기 (+${all.length - SHOW})`, () => { expanded[dir.key] = 0; }]);
+      } else if (open) {
+        shown = all.slice(page * PAGE, (page + 1) * PAGE);
+        if (pages > 1) navs.push([`다음 쪽 (${(page + 1) % pages + 1}/${pages})`, () => { expanded[dir.key] = (page + 1) % pages; }]);
+        navs.push(["접기", () => { delete expanded[dir.key]; }]);
+      }
+      const slots = shown.length + navs.length;
+      const cols = open ? 5 : 3, rows = Math.max(1, Math.ceil(slots / cols));
+      const SX = open ? 0.29 : 0.34, SY = 0.15, top = -rows * SY / 2;
+      const count = all.length ? ` ${all.length}` + (open && pages > 1 ? ` (${page + 1}/${pages}쪽)` : "") : " 없음";
+      addLabel(dir.key, 0, top - 0.06, `${dir.name}: ${dir.what}${count}`, !all.length);
+      const at = (k) => {
+        const row = Math.floor(k / cols), inRow = Math.min(cols, slots - row * cols);
+        return [((k % cols) - (inRow - 1) / 2) * SX, top + SY / 2 + row * SY];
+      };
+      shown.forEach((n, k) => addCard(dir.key, ...at(k), n, k));
+      navs.forEach(([text, act], k) => addNav(dir.key, ...at(shown.length + k), text, act));
+    }
+    render();
+  }
+
+  /* ---------- 아래 설명과 목록 보기 ---------- */
+  function fillHud() {
+    const t = byId[cur];
+    hud.innerHTML = `<div class="here">떠 있는 자리: ${esc(D.title)}, ${esc(secName(t))}</div>` +
+      `<div class="big">${t.html.name}</div>${t.html.def}${t.html.notes}` +
+      `<div class="chips">${DIRS.map((d) => `<button type="button" data-face="${d.key}"${nb[d.key].length ? "" : " disabled"}>` +
+        `${d.name} ${nb[d.key].length}</button>`).join("")}</div>`;
+  }
+  function fillList() {
+    list.innerHTML = DIRS.map((d) => `<h2>${d.name}: ${d.what}</h2>` + (nb[d.key].length
+      ? nb[d.key].map((n) => `<button type="button" data-go="${esc(n.id)}">${byId[n.id].html.name}` +
+        ` <span class="pa">${tick(n.cap)}</span></button>`).join("")
+      : `<div class="none">없음</div>`)).join("");
+  }
+
+  /* ---------- 이동과 시점 ---------- */
+  // instant: 자체 검사처럼 화면을 바로 바꿔야 할 때
+  function go(id, instant) {
+    if (!byId[id]) return;
+    cur = id;
+    nb = neighbors(id);
+    expanded = {};
+    if (anim) { cancelAnimationFrame(anim); anim = null; }
+    const swap = () => { yaw = 0; pitch = 0; build(); fillHud(); fillList(); };
+    if (instant || reduce || !items.length) swap();
+    else { scene.classList.add("fade"); setTimeout(() => { swap(); scene.classList.remove("fade"); }, 160); }
+    const q = new URLSearchParams(location.search);
+    q.set("h", D.name); q.set("t", id); q.delete("yaw"); q.delete("pitch");
+    history.replaceState(null, "", "?" + q.toString());
+  }
+  function facingDir() {
+    const name = facingName().split(" ")[0];
+    return (DIRS.find((d) => d.name === name) || DIR.front).key;
+  }
+  // 한 방향을 바라보도록 돎. 움직임 줄이기 설정이면 바로 바뀜
+  function face(key) {
+    const d = DIR[key];
+    const ty = d.yaw === null ? yaw : yaw + ((((d.yaw - yaw) % 360) + 540) % 360 - 180);
+    const tp = d.pitch;
+    if (anim) cancelAnimationFrame(anim);
+    if (reduce) { yaw = ty; pitch = tp; render(); return; }
+    const y0 = yaw, p0 = pitch, t0 = performance.now(), dur = 420;
+    const step = (now) => {
+      const k = Math.min(1, (now - t0) / dur), e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+      yaw = y0 + (ty - y0) * e; pitch = p0 + (tp - p0) * e;
+      render();
+      anim = k < 1 ? requestAnimationFrame(step) : null;
+    };
+    anim = requestAnimationFrame(step);
+  }
+
+  // drag: 공간을 잡아 끄는 방식 (오른쪽으로 끌면 공간이 오른쪽으로 돎). 4px 넘게 움직여야 drag로 봄
+  let down = null, dragged = false;
+  scene.addEventListener("pointerdown", (e) => { down = { x: e.clientX, y: e.clientY, id: e.pointerId }; dragged = false; });
+  scene.addEventListener("pointermove", (e) => {
+    if (!down || e.pointerId !== down.id) return;
+    const dx = e.clientX - down.x, dy = e.clientY - down.y;
+    if (!dragged && Math.hypot(dx, dy) < 4) return;
+    if (!dragged) { dragged = true; scene.classList.add("drag"); scene.setPointerCapture(e.pointerId); if (anim) cancelAnimationFrame(anim); }
+    yaw -= dx * DRAG;
+    pitch = Math.max(-89, Math.min(89, pitch + dy * DRAG));
+    down.x = e.clientX; down.y = e.clientY;
+    render();
+  });
+  const endDrag = () => { down = null; scene.classList.remove("drag"); setTimeout(() => { dragged = false; }, 0); };
+  scene.addEventListener("pointerup", endDrag);
+  scene.addEventListener("pointercancel", endDrag);
+
+  document.addEventListener("keydown", (e) => {
+    if (e.target.closest && e.target.closest("select")) return;
+    const k = e.key, num = "123456".indexOf(k);
+    if (num >= 0) { face(DIRS[num].key); e.preventDefault(); return; }
+    const turn = { ArrowLeft: [-15, 0], ArrowRight: [15, 0], ArrowUp: [0, 15], ArrowDown: [0, -15] }[k];
+    if (turn) {
+      if (anim) cancelAnimationFrame(anim);
+      yaw += turn[0];
+      pitch = Math.max(-89, Math.min(89, pitch + turn[1]));
+      render();
+      e.preventDefault();
+    }
+    if ((k === "Enter" || k === " ") && e.target.matches && e.target.matches(".lk[data-go]")) { go(e.target.dataset.go); e.preventDefault(); }
+  });
+
+  // 설명과 목록 안의 밑줄 친 용어, 방향 버튼
+  for (const box of [hud, list]) box.addEventListener("click", (e) => {
+    const lk = e.target.closest("[data-go]"), fc = e.target.closest("[data-face]");
+    if (lk) go(lk.dataset.go);
+    else if (fc && !fc.disabled) face(fc.dataset.face);
+  });
+  $("listBtn").addEventListener("click", () => {
+    list.hidden = !list.hidden;
+    $("listBtn").setAttribute("aria-expanded", String(!list.hidden));
+  });
+  pick.addEventListener("change", () => load(pick.value));
+
+  /* ---------- 데이터 읽기 ---------- */
+  async function getJSON(path) {
+    const res = await fetch(path, { cache: "no-cache" });
+    if (!res.ok) throw new Error(`${path}: HTTP ${res.status}`);
+    return res.json();
+  }
+  async function load(name, startId) {
+    const data = await getJSON(`data/${name}.json`);
+    data.name = name;
+    D = data;
+    byId = Object.fromEntries(D.terms.map((t) => [t.id, t]));
+    usedBy = {};
+    for (const t of D.terms) for (const p of t.links.def) (usedBy[p] = usedBy[p] || []).push(t.id);
+    pick.value = name;
+    document.title = `${D.title} 1인칭 보기`;
+    go(byId[startId] ? startId : D.terms[0].id);
+  }
+
+  /* ---------- 자체 검사: ?selftest=1 이면 모든 용어를 차례로 열어 봄 (M1 완료 기준) ---------- */
+  function selftest() {
+    const errors = [], crowded = [];
+    let cards = 0;
+    for (const t of D.terms) {
+      try {
+        go(t.id, true);
+        for (const d of DIRS) {
+          const n = nb[d.key].length, want = Math.min(n, SHOW) + (n > SHOW ? 1 : 0);
+          const got = items.filter((it) => it.dir === d.key && it.el.classList.contains("card")).length;
+          if (got !== want) errors.push(`${t.id} ${d.name}: 카드 ${got}, 예상 ${want}`);
+          if (n > SHOW) {
+            // 「더 보기」로 펼쳐 쪽을 모두 넘기며, 쪽마다 PAGE장 이하이고 합이 n장인지 확인
+            crowded.push(`${t.id} ${d.name} ${n}`);
+            let seen = 0;
+            for (let p = 0; p < Math.ceil(n / PAGE); p++) {
+              expanded[d.key] = p; build();
+              const onPage = items.filter((it) => it.dir === d.key && it.el.classList.contains("card") && !it.el.classList.contains("more")).length;
+              if (onPage > PAGE) errors.push(`${t.id} ${d.name} ${p + 1}쪽: 카드 ${onPage}장 (한 쪽 최대 ${PAGE}장)`);
+              seen += onPage;
+            }
+            if (seen !== n) errors.push(`${t.id} ${d.name}: 펼쳐 본 카드 ${seen}장, 예상 ${n}장`);
+            delete expanded[d.key]; build();
+          }
+          cards += Math.min(n, SHOW);
+        }
+        if (!hud.textContent.includes(plainOf(t.html.name))) errors.push(`${t.id}: 아래 설명에 이름이 없음`);
+      } catch (err) {
+        errors.push(`${t.id}: ${err.message}`);
+      }
+    }
+    // 카드를 눌러 이동하는지 한 번 확인
+    go(D.terms[0].id, true);
+    const first = items.find((it) => it.el.classList.contains("card") && !it.el.classList.contains("more"));
+    let clicked = "카드 없음";
+    if (first) {
+      const before = cur;
+      dragged = false;
+      first.el.querySelector("button").click();
+      clicked = cur !== before ? "통과" : "실패";
+      if (cur === before) errors.push("카드를 눌러도 이동하지 않음");
+    }
+    const result = { hierarchy: D.name, terms: D.terms.length, cards, crowded: crowded.length, click: clicked, errors };
+    const pre = document.createElement("pre");
+    pre.id = "selftest";
+    pre.hidden = true;
+    pre.textContent = JSON.stringify(result);
+    document.body.appendChild(pre);
+    showMsg(`자체 검사 (${D.title})\n용어 ${result.terms}개를 모두 열어 봄\n` +
+      `오류 ${errors.length}개, 카드 누르기 ${clicked}, 「더 보기」가 붙은 방향 ${crowded.length}곳` +
+      (errors.length ? "\n\n" + errors.slice(0, 20).join("\n") : ""));
+  }
+
+  /* ---------- 시작 ---------- */
+  (async () => {
+    makeStars();
+    const q = new URLSearchParams(location.search);
+    try {
+      INDEX = await getJSON("data/index.json");
+    } catch (err) {
+      showMsg("data/ 폴더의 JSON을 읽지 못했습니다.\n\n파일을 더블클릭해 열면 browser가 JSON 읽기를 막습니다. " +
+        "VS Code의 Live Server로 열거나, 이 폴더에서 python -m http.server를 실행한 뒤 http://localhost:8000/ 으로 여세요.\n\n" + err.message);
+      return;
+    }
+    pick.innerHTML = INDEX.map((h) => `<option value="${esc(h.name)}">${esc(h.title)}</option>`).join("");
+    const want = q.get("h"), name = INDEX.some((h) => h.name === want) ? want : (INDEX.find((h) => h.name === "llm-app") || INDEX[0]).name;
+    try {
+      await load(name, q.get("t"));
+    } catch (err) {
+      showMsg(`계층도를 읽지 못했습니다: ${err.message}`);
+      return;
+    }
+    // 공유용 시작 시점 (?yaw=90&pitch=0)
+    if (q.has("yaw")) yaw = Number(q.get("yaw")) || 0;
+    if (q.has("pitch")) pitch = Math.max(-89, Math.min(89, Number(q.get("pitch")) || 0));
+    render();
+    if (q.get("selftest") === "1") selftest();
+  })();
+
+  // 검사와 디버깅용
+  window.fpv = { go, face, neighbors: (id) => neighbors(id), state: () => ({ hierarchy: D && D.name, term: cur, yaw, pitch }) };
+})();
+</script>
+</body>
+</html>
