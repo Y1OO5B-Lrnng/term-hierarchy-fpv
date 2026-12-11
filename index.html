@@ -6,7 +6,7 @@
 <title>용어 계층도 1인칭 보기</title>
 <style>
   /* 우주에 떠 있는 무중력 상태에서 용어 하나를 가운데 두고 여섯 방향의 이웃 용어를 봄.
-     M1 정지 화면, M2 떠서 날아가는 이동, 지나온 길, 검색 순간 이동.
+     M1 정지 화면, M2 떠서 날아가는 이동, 지나온 길, 검색 순간 이동, M3 2D 지도, M3.1 거리감, M3.2 세 축의 선.
      term-hierarchy와 같은 규칙: HTML 파일 하나, 외부 library 없음. 3D는 CSS 3D transform만 씀 */
   :root {
     /* term-hierarchy 설명 박스와 같은 색 (Jupyter 다크 테마) */
@@ -56,21 +56,46 @@
   .lbl { position: absolute; left: 0; top: 0; white-space: nowrap; font-size: 12px; color: var(--label); padding: 2px 10px;
          border: 1px solid rgba(190, 205, 255, .25); border-radius: 999px; background: rgba(10, 14, 30, .55); pointer-events: none; }
   .lbl.empty { opacity: .45; }
+  /* 공간에 놓는 요소는 transform-origin을 왼쪽 위로 둠. 기본값(가운데)이면 회전이 낀 transform이 요소를 (회전 - 1) × (폭/2, 높이/2)만큼
+     옮겨서, 앞 이외의 방향을 볼 때 카드가 자기 자리에서 최대 127px 어긋났음 (M3.2에서 찾아 고침) */
+  .lbl, .card, .axd, .axl { transform-origin: 0 0; }
   /* #world의 폭이 0이라, 폭을 정하지 않으면 카드가 내용의 최소 폭(한두 글자)으로 줄어듦 */
   .card { position: absolute; left: 0; top: 0; width: max-content; max-width: 260px; }
   /* 무중력: 카드가 제자리에서 천천히 떠다님 (움직임 줄이기 설정이면 멈춤) */
   .card > .float { animation: bob var(--bob, 7s) ease-in-out var(--delay, 0s) infinite alternate; }
   @keyframes bob { from { transform: translate3d(0, -6px, 0); } to { transform: translate3d(0, 6px, 0); } }
-  /* 카드 글자는 가운데 정렬 (2026-12-11 사용자 요청). 아래 설명, 목록 보기, 검색 후보처럼 줄글로 읽는 곳은 왼쪽 정렬 */
-  .card button { display: block; width: 100%; padding: 8px 12px; text-align: center; font: inherit; color: var(--text); background: var(--card);
-                 border: 1px solid var(--card-edge); border-radius: 10px; cursor: pointer;
-                 box-shadow: 0 0 18px var(--card-glow), 0 6px 18px rgba(0, 0, 0, .5); }
-  .card button:hover, .card button:focus-visible { border-color: rgba(200, 220, 255, .8); box-shadow: 0 0 26px rgba(140, 180, 255, .55); outline: none; }
+  /* 카드: 처음에는 용어 이름만 보이고, 누르면 정의가 펼쳐지고(open), 한 번 더 누르면 그 용어로 날아감 (2026-12-11 사용자 요청).
+     정의 칸 안의 밑줄 용어도 누를 수 있어야 하므로, 정의 칸은 이름 버튼 밖에 둠.
+     카드의 이름과 안내는 가운데 정렬. 펼친 정의, 아래 설명, 목록 보기, 검색 후보처럼 줄글로 읽는 곳은 왼쪽 정렬 */
+  .card > .float { background: var(--card); border: 1px solid var(--card-edge); border-radius: 10px;
+                   box-shadow: 0 0 18px var(--card-glow), 0 6px 18px rgba(0, 0, 0, .5); }
+  .card:hover > .float, .card.open > .float { border-color: rgba(200, 220, 255, .8); box-shadow: 0 0 26px rgba(140, 180, 255, .55); }
+  .card.warn > .float { border-color: rgba(255, 152, 0, .75); }
+  .card.open { max-width: 340px; }
+  .card button { display: block; width: 100%; padding: 8px 12px; text-align: center; font: inherit; color: var(--text); background: none;
+                 border: 0; border-radius: 10px; cursor: pointer; }
+  .card button:focus-visible { outline: 2px solid rgba(200, 220, 255, .85); outline-offset: -2px; }
   .card .nm { display: block; font-size: 15px; line-height: 1.35; overflow-wrap: anywhere; }
-  .card .cap { display: block; margin-top: 3px; font-size: 11px; line-height: 1.4; color: var(--dim); }
-  .card.warn button { border-color: rgba(255, 152, 0, .75); }
-  .card.warn .cap { color: var(--jp-warn-color1); }
+  .card .hint { display: none; margin-top: 2px; font-size: 11px; color: var(--label); }
+  .card .detail { display: none; padding: 2px 12px 10px; text-align: left; border-top: 1px solid rgba(190, 205, 255, .18); }
+  .card.open .hint, .card.open .detail { display: block; }
+  .card .detail .cap { margin: 6px 0 2px; font-size: 11px; line-height: 1.4; color: var(--dim); text-align: center; }
+  .card.warn .detail .cap { color: var(--jp-warn-color1); }
+  .card .detail .def { font-size: 13px; line-height: 1.7; }
   .card.more button { color: var(--label); font-size: 13px; }
+  /* 두 단계 이웃 카드 (M3.1): 바로 이웃보다 1.75배 멀리 있어 작게 보이고, 흐리게 둠. 가리키거나 펼치면 또렷해짐 */
+  .card.far > .float { opacity: .5; }
+  .card.far:hover > .float, .card.far:focus-within > .float, .card.far.open > .float { opacity: 1; }
+  /* 접혀 있을 때만 이름을 크게 씀: 멀어서 화면에서는 19px × (R / R2) ≈ 11px로 보임. 15px 그대로면 8.5px라 읽기 어려웠음 */
+  .card.far:not(.open) { max-width: 340px; }
+  .card.far:not(.open) .nm { font-size: 19px; }
+  /* 세 축 (M3.2): 나를 둘러싼 큰 원 세 개를 점선으로. 수평 원은 파랑, 위아래를 지나는 수직 원 둘은 보라. 축 끝 이름도 같은 색 */
+  .axd { position: absolute; left: 0; top: 0; height: 5px; border-radius: 3px; pointer-events: none; }
+  .axd.h { background: rgba(110, 160, 255, .42); box-shadow: 0 0 10px rgba(110, 160, 255, .45); }
+  .axd.v { background: rgba(190, 140, 255, .42); box-shadow: 0 0 10px rgba(190, 140, 255, .45); }
+  .axl { position: absolute; left: 0; top: 0; white-space: nowrap; font-size: 48px; font-weight: 600; letter-spacing: .1em; pointer-events: none;
+         color: rgba(150, 185, 255, .4); text-shadow: 0 0 14px rgba(110, 160, 255, .5); }
+  .axl.v { color: rgba(205, 165, 255, .4); text-shadow: 0 0 14px rgba(190, 140, 255, .5); }
   /* 날아가 도착할 때 잠깐 번쩍이는 빛 */
   #warp { position: fixed; inset: 0; z-index: 5; pointer-events: none; opacity: 0;
           background: radial-gradient(circle at 50% 50%, rgba(220, 232, 255, .9), rgba(130, 160, 255, .35) 35%, transparent 70%); }
@@ -99,11 +124,42 @@
   #trail button:hover, #trail button:focus-visible { background: rgba(120, 150, 255, .2); outline: none; }
   #trail b { color: var(--text); font-weight: 600; padding: 0 4px; }
   #trail .sep { opacity: .6; }
-  #hud { position: fixed; left: 50%; bottom: 14px; z-index: 10; transform: translateX(-50%); width: min(760px, calc(100vw - 28px)); max-height: 38vh;
-         overflow: auto; padding: 10px 14px; border-radius: 10px; background: rgba(8, 10, 22, .76); border: 1px solid rgba(255, 255, 255, .14);
+  /* 아래 상자: 평소에는 「현재 내 위치: 키워드명」만 보이는 토글. 누르면 계층도와 구획, # 정의, ※ 문장, 방향 버튼이 펼쳐짐 (2026-12-11 사용자 요청) */
+  #hud { position: fixed; left: 50%; bottom: 14px; z-index: 10; transform: translateX(-50%); width: auto; max-width: min(760px, calc(100vw - 28px));
+         max-height: 38vh; overflow: auto; padding: 6px 14px; border-radius: 10px; background: rgba(8, 10, 22, .76); border: 1px solid rgba(255, 255, 255, .14);
          -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); box-shadow: 0 8px 28px rgba(0, 0, 0, .6); }
-  #hud .here { font-size: 12px; color: var(--label); }
-  #hud .big { font-size: 20px; }
+  #hud.open { width: min(760px, calc(100vw - 28px)); padding: 8px 14px 10px; }
+  #hud .where { display: block; width: 100%; font: inherit; color: var(--text); background: none; border: 0; padding: 2px 4px; text-align: center; cursor: pointer; }
+  #hud .where:focus-visible { outline: 2px solid rgba(200, 220, 255, .8); border-radius: 6px; }
+  #hud .where .lab { margin-right: 6px; font-size: 13px; color: var(--label); }
+  #hud .where .nm { font-size: 18px; }
+  #hud .where .tg { margin-left: 10px; font-size: 12px; color: var(--label); }
+  #hud .here { margin-top: 6px; font-size: 12px; color: var(--label); }
+  /* 2D 지도 (M3): 왼쪽 아래. term-hierarchy 2D 계층도의 배치를 작게 그리고 지금 위치를 표시 */
+  #map { position: fixed; left: 12px; bottom: 12px; z-index: 10; width: 232px; padding: 6px 8px 8px; border-radius: 10px; background: rgba(8, 10, 22, .78);
+         border: 1px solid rgba(255, 255, 255, .14); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
+  #map .head { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 12px; color: var(--label); }
+  #map .head button { font: inherit; font-size: 11px; color: var(--label); background: none; border: 1px solid rgba(190, 205, 255, .25);
+                      border-radius: 6px; padding: 0 6px; cursor: pointer; }
+  #map svg { display: block; width: 100%; height: auto; max-height: 40vh; margin-top: 4px; cursor: pointer; }
+  #map.closed svg, #map.closed .info, #map.closed .legend { display: none; }
+  #map .sec { fill: rgba(120, 150, 255, .06); stroke: rgba(190, 205, 255, .16); stroke-width: .6; }
+  #map .secn { fill: rgba(190, 205, 255, .6); font-size: 5px; font-family: var(--jp-ui-font-family); }
+  /* 막대 색: 지금 흰색, 바로 이웃 밝은 파랑, 두 단계 이웃 옅은 파랑 (M3.1), 지나온 곳 청록. 지나온 곳은 M3에서 중간 밝기 파랑이었는데
+     두 단계 이웃과 구별되지 않아 청록으로 바꿈 */
+  #map .t { fill: rgba(190, 205, 255, .22); }
+  #map .t.seen, #map .legend .seen { fill: rgba(110, 220, 190, .65); background: rgba(110, 220, 190, .65); }
+  #map .t.far, #map .legend .far { fill: rgba(140, 180, 255, .5); background: rgba(140, 180, 255, .5); }
+  #map .t.nb, #map .legend .nb { fill: rgba(140, 180, 255, .95); background: rgba(140, 180, 255, .95); }
+  #map .t.cur, #map .legend .cur { fill: #ffffff; background: #ffffff; }
+  #map .legend { display: flex; flex-wrap: wrap; gap: 0 8px; margin-top: 2px; font-size: 10px; line-height: 1.5; color: var(--dim); }
+  #map .legend i { display: inline-block; width: 9px; height: 4px; margin-right: 3px; border-radius: 1px; vertical-align: middle; }
+  #map .t.pick { stroke: var(--jp-warn-color1); stroke-width: 1.2; }
+  #map .info { margin: 6px 0 2px; max-height: 150px; overflow: auto; font-size: 12px; }
+  #map .info[hidden] { display: none; }
+  #map .info .nm { text-align: center; font-size: 14px; }
+  #map .info .hint { margin-top: 2px; text-align: center; font-size: 11px; color: var(--label); }
+  #map .info .def { font-size: 12px; line-height: 1.6; }
   #hud .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
   #hud .chips button { font: inherit; font-size: 12px; color: var(--label); background: rgba(20, 26, 48, .9); border: 1px solid rgba(190, 205, 255, .25);
                        border-radius: 999px; padding: 1px 10px; cursor: pointer; }
@@ -116,6 +172,8 @@
                  border-radius: 4px; cursor: pointer; }
   #list button:hover, #list button:focus-visible { background: rgba(120, 150, 255, .2); outline: none; }
   #list .none { color: var(--dim); font-size: 12px; padding: 0 6px; }
+  #list .two { margin: 4px 6px 0; font-size: 11px; color: var(--dim); }
+  #list button.far { font-size: 13px; color: var(--jp-ui-font-color2); }
   #msg { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; padding: 24px; }
   #msg > div { max-width: 620px; padding: 16px 20px; border-radius: 10px; background: rgba(8, 10, 22, .94); border: 1px solid rgba(255, 255, 255, .2);
                white-space: pre-wrap; }
@@ -169,11 +227,18 @@
   <button id="backBtn" type="button" disabled>뒤로</button>
   <span id="facing" aria-live="polite"></span>
   <button id="listBtn" type="button" aria-expanded="false" aria-controls="list">목록 보기</button>
-  <span class="help">drag나 화살표 키: 둘러보기 / 1 앞, 2 오른쪽, 3 뒤, 4 왼쪽, 5 위, 6 아래 / 카드 누르기: 날아가기 / 「/」: 찾기 / Backspace: 뒤로</span>
+  <span class="help">drag나 화살표 키: 둘러보기 / 1 앞, 2 오른쪽, 3 뒤, 4 왼쪽, 5 위, 6 아래 / 카드 누르기: 정의 보기, 한 번 더: 날아가기 / 「/」: 찾기 / Backspace: 뒤로 / Esc: 정의 접기</span>
   <nav id="trail" aria-label="지나온 길"></nav>
 </header>
 
 <section id="hud" aria-live="polite"></section>
+<aside id="map" aria-label="2D 지도">
+  <div class="head"><span id="mapTitle">2D 지도</span><button id="mapBtn" type="button" aria-expanded="true">접기</button></div>
+  <div class="legend" aria-hidden="true"><span><i class="cur"></i>지금</span><span><i class="nb"></i>이웃</span><span><i class="far"></i>두 단계</span><span><i class="seen"></i>지나온 곳</span></div>
+  <!-- 정의 칸은 지도 위에 둠: 상자가 화면 아래에 붙어 있어서, 아래에 두면 정의가 나타날 때 지도가 위로 밀려 같은 자리를 다시 누를 수 없음 -->
+  <div id="mapInfo" class="info" hidden></div>
+  <svg id="mapSvg" aria-hidden="true"></svg>
+</aside>
 <nav id="list" hidden aria-label="여섯 방향의 이웃 용어 목록"></nav>
 <div id="msg" hidden><div></div></div>
 
@@ -188,6 +253,13 @@
   const SHOW = 5;                     // 한 방향에 처음 보여 줄 카드 수 (나머지는 「더 보기」)
   const PAGE = 13;                    // 「더 보기」로 펼쳤을 때 한 쪽에 보여 줄 카드 수 (5열 3줄에서 2칸은 「다음 쪽」, 「접기」)
   const DRAG = 0.15;                  // drag 1px당 회전 각도
+  const R2 = R * 1.75;                // 두 단계 이웃 카드까지 거리 (M3.1). 멀어서 작게 보이고, 날아갈 때 바로 이웃 카드보다 천천히 다가옴
+  const R_WARN = R * 0.85;            // 혼동 주의 카드까지 거리. 헷갈리기 쉬운 짝은 같은 방향의 다른 카드보다 조금 가까이
+  const FAR = 6;                      // 한 방향에 보여 줄 두 단계 이웃 카드 수
+  const AX_R = R * 2.2;               // 세 축의 원 반지름 (M3.2). 카드보다 멀고 별보다 가까움
+  const AX_N = 48;                    // 원 하나의 점선 수. 7.5도마다 하나라 축 끝 여섯 곳에 점선 가운데가 옴
+  const AXL_DROP = 0.14;              // 축 끝 이름을 축 끝에서 화면 아래로 내리는 양. 카드 배치와 같은 단위(화면 거리 / P)라 126px
+  const AXL_SIDE = 0.02;              // 축 끝 이름을 세로 선의 오른쪽으로 비키는 양(18px). 선이 글자를 가로지르지 않게 함
   const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   // 방향: vec은 CSS 좌표(x 오른쪽, y 아래, z 화면 밖)에서 내가 볼 때의 방향. 키 1~6 순서
@@ -196,8 +268,10 @@
     { key: "right", name: "오른쪽", what: "관련", vec: [1, 0, 0], yaw: 90, pitch: 0 },
     { key: "back", name: "뒤", what: "선행 개념", vec: [0, 0, 1], yaw: 180, pitch: 0 },
     { key: "left", name: "왼쪽", what: "형제", vec: [-1, 0, 0], yaw: -90, pitch: 0 },
-    { key: "up", name: "위", what: "상위 범주, 전체", vec: [0, -1, 0], yaw: null, pitch: 80 },
-    { key: "down", name: "아래", what: "구성 요소", vec: [0, 1, 0], yaw: null, pitch: -80 }
+    // 위, 아래는 89도까지 올려다(내려다)봄. M1의 80도는 무리 가운데가 화면 가운데에서 159px 벗어나서, 위를 볼 때 무리 이름표와
+    // 두 단계 카드 줄(M3.1)이 위 막대에 가렸음
+    { key: "up", name: "위", what: "상위 범주, 전체", vec: [0, -1, 0], yaw: null, pitch: 89 },
+    { key: "down", name: "아래", what: "구성 요소", vec: [0, 1, 0], yaw: null, pitch: -89 }
   ];
   const DIR = Object.fromEntries(DIRS.map((d) => [d.key, d]));
 
@@ -205,9 +279,16 @@
   const $ = (id) => document.getElementById(id);
   const scene = $("scene"), world = $("world"), hud = $("hud"), list = $("list"), pick = $("pick"), facing = $("facing");
   const qEl = $("q"), sugg = $("sugg"), trailEl = $("trail"), backBtn = $("backBtn"), warp = $("warp");
+  const mapEl = $("map"), mapSvg = $("mapSvg"), mapInfo = $("mapInfo"), mapTitle = $("mapTitle"), mapBtn = $("mapBtn");
   let INDEX = [], D = null, byId = {}, usedBy = {}, cur = null, nb = null, expanded = {}, searchIndex = [];
   let yaw = 0, pitch = 0, cam = [0, 0, 0], anim = null, items = [], stars = [];
   let flying = false, trail = [], found = [], pickIdx = -1;
+  let selected = null;                // 정의를 펼쳐 둔 카드의 용어 id. 한 번에 하나만 펼침
+  let hudOpen = false;                // 아래 상자를 펼쳤는지
+  let mapRects = new Map(), mapSel = null, mapOpen = true;   // 2D 지도의 막대, 정의를 보여 준 용어, 지도를 펼쳤는지
+  let far = {};                       // 방향마다 두 단계 이웃 [{ id, cap, warn, via }] (M3.1)
+  const nbCache = new Map();          // 용어마다 neighbors() 결과. 계층도를 바꾸면 비움
+  const axisDashes = [], axisLabels = [];   // 세 축의 점선과 축 끝 이름 (M3.2). 계층도와 상관없어 처음 한 번 만듦
 
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const tick = (s) => esc(s).replace(/`([^`]+)`/g, '<code class="ic">$1</code>');
@@ -246,6 +327,23 @@
       front: take([...D.inc.filter((r) => r[0] === id).map((r) => [r[1], "하위 범주"]), ...(usedBy[id] || []).map((x) => [x, "정의에 씀"])])
     };
   }
+  const nbOf = (id) => { if (!nbCache.has(id)) nbCache.set(id, neighbors(id)); return nbCache.get(id); };
+  /* 두 단계 이웃 (M3.1): 같은 방향으로 한 번 더 간 용어 (앞의 앞, 위의 위 ...).
+     지금 용어와 바로 이웃(「더 보기」에 접힌 카드 포함)은 빼고, 여러 방향에 걸리면 방향 문법과 같은 순서로 먼저 걸린 방향에만 둠.
+     접힌 상태에서 보이는 카드(앞 SHOW장)를 거쳐 가는 용어만, 카드마다 돌아가며 하나씩 골라 FAR장까지 */
+  function farNeighbors(id, near) {
+    const used = new Set([id, ...DIRS.flatMap((d) => near[d.key].map((n) => n.id))]);
+    const out = {};
+    for (const key of ["up", "down", "left", "right", "back", "front"]) {
+      const lists = near[key].slice(0, SHOW).map((v) => nbOf(v.id)[key].map((n) => ({ ...n, via: v.id })));
+      const picked = [];
+      for (let k = 0; picked.length < FAR && lists.some((l) => k < l.length); k++)
+        for (const l of lists)
+          if (l[k] && !used.has(l[k].id) && picked.length < FAR) { used.add(l[k].id); picked.push(l[k]); }
+      out[key] = picked;
+    }
+    return out;
+  }
 
   /* ---------- 3D 계산 ----------
      world에 translateZ(P) rotateX(pitch) rotateY(yaw) translate3d(-cam)을 걸어 눈을 cam 위치에 둠
@@ -265,9 +363,12 @@
     if (dir.key === "down") return [f, [Math.cos(a), 0, Math.sin(a)], [-Math.sin(a), 0, Math.cos(a)]];
     return [f, [-f[2], 0, f[0]], [0, 1, 0]];
   }
+  // 카드까지 거리 (M3.1): 바로 이웃 R, 혼동 주의 R_WARN, 두 단계 이웃 R2 (item.r. 이름표는 R).
+  // 정의를 펼친 카드는 조금 앞으로 다가와 이웃 카드보다 앞에 보임. 두 단계 카드도 글을 읽을 수 있게 바로 이웃 거리 안으로 옴
   function posOf(item) {
     const [f, u, v] = frame(DIR[item.dir]);
-    return norm([0, 1, 2].map((i) => f[i] + u[i] * item.a + v[i] * item.b)).map((c) => c * R);
+    const r = item.id && item.id === selected ? Math.min(item.r || R, R) * 0.9 : item.r || R;
+    return norm([0, 1, 2].map((i) => f[i] + u[i] * item.a + v[i] * item.b)).map((c) => c * r);
   }
   function place(item) {
     const p = posOf(item);
@@ -276,18 +377,35 @@
     if (!behind) item.el.style.transform =
       `translate3d(${p[0].toFixed(1)}px, ${p[1].toFixed(1)}px, ${p[2].toFixed(1)}px) rotateY(${-yaw}deg) rotateX(${-pitch}deg) translate(-50%, -50%)`;
   }
+  // 별과 축 점선은 자리가 고정이라 transform은 처음 한 번만 쓰고, 눈 뒤로 넘어가는지가 바뀔 때만 visibility를 고침
+  function cull(list, lim) {
+    for (const s of list) {
+      const hide = camSpace(s.p)[2] > lim;
+      if (hide !== s.hide) { s.hide = hide; s.el.style.visibility = hide ? "hidden" : "visible"; }
+    }
+  }
+  // 축 끝 이름 (M3.2): 축 끝(공간에 고정된 점)에 billboard로 세우고, 화면에서 AXL_DROP만큼 내리고 AXL_SIDE만큼 오른쪽으로 비켜
+  // 그 방향의 카드 무리 밑, 세로 선의 오른쪽에 오게 함 (이름의 왼쪽 끝이 그 자리)
+  function placeAxisLabel(l) {
+    cull([l], -AX_R * 0.12);
+    if (!l.hide) l.el.style.transform = `translate3d(${l.p[0]}px, ${l.p[1]}px, ${l.p[2]}px) rotateY(${-yaw}deg) rotateX(${-pitch}deg) ` +
+      `translate(0, -50%) translate(${(AXL_SIDE * AX_R).toFixed(1)}px, ${(AXL_DROP * AX_R).toFixed(1)}px)`;
+  }
+  // 한 번 그리기. 보통은 render()로 다음 화면 그리기 때 한 번만 부르고, 자체 검사는 바로 부름
+  function paint() {
+    world.style.transform = `translateZ(${P}px) rotateX(${pitch}deg) rotateY(${yaw}deg) ` +
+      `translate3d(${(-cam[0]).toFixed(1)}px, ${(-cam[1]).toFixed(1)}px, ${(-cam[2]).toFixed(1)}px)`;
+    items.forEach(place);
+    axisLabels.forEach(placeAxisLabel);
+    cull(stars, -STAR_R * 0.1);
+    cull(axisDashes, -AX_R * 0.1);
+    facing.textContent = "보는 방향: " + facingName();
+  }
   let queued = false;
   function render() {
     if (queued) return;
     queued = true;
-    requestAnimationFrame(() => {
-      queued = false;
-      world.style.transform = `translateZ(${P}px) rotateX(${pitch}deg) rotateY(${yaw}deg) ` +
-        `translate3d(${(-cam[0]).toFixed(1)}px, ${(-cam[1]).toFixed(1)}px, ${(-cam[2]).toFixed(1)}px)`;
-      items.forEach(place);
-      for (const s of stars) s.el.style.visibility = camSpace(s.p)[2] > -STAR_R * 0.1 ? "hidden" : "visible";
-      facing.textContent = "보는 방향: " + facingName();
-    });
+    requestAnimationFrame(() => { queued = false; paint(); });
   }
   function facingName() {
     if (pitch > 45) return DIR.up.name;
@@ -316,6 +434,39 @@
     }
   }
 
+  /* ---------- 세 축 (M3.2): 나를 둘러싼 큰 원 세 개를 점선으로 그림 ----------
+     수평 원(앞, 오른쪽, 뒤, 왼쪽), 앞뒤를 지나는 수직 원(앞, 위, 뒤, 아래), 좌우를 지나는 수직 원(오른쪽, 위, 왼쪽, 아래).
+     나를 지나는 직선으로 그리면 보는 방향과 겹쳐 점으로 뭉개지므로 원으로 그림. 눈이 원의 중심에 있어 원은 화면에서 곧은 선으로 보이고,
+     어느 방향을 보든 두 선이 십자로 만나는 곳이 그 방향의 축 끝임.
+     점선 하나하나를 구의 접평면(눈을 향하는 면)에 눕혀 두어서 billboard 없이도 늘 보이고, transform은 처음 한 번만 씀 */
+  const CIRCLES = [
+    { key: "h", cls: "h", at: (t) => [Math.sin(t), 0, -Math.cos(t)], tan: (t) => [Math.cos(t), 0, Math.sin(t)] },
+    { key: "v1", cls: "v", at: (t) => [0, -Math.sin(t), -Math.cos(t)], tan: (t) => [0, -Math.cos(t), Math.sin(t)] },
+    { key: "v2", cls: "v", at: (t) => [Math.cos(t), -Math.sin(t), 0], tan: (t) => [-Math.sin(t), -Math.cos(t), 0] }
+  ];
+  function makeAxes() {
+    const step = 2 * Math.PI / AX_N, len = 2 * AX_R * Math.sin(step * 0.3);   // 점선 길이는 한 칸(7.5도)의 60%
+    for (const c of CIRCLES) for (let k = 0; k < AX_N; k++) {
+      const d = c.at(k * step), tg = c.tan(k * step), n = d.map((x) => -x);   // 원을 따라가는 방향, 눈(원점)을 향하는 방향
+      const b = [n[1] * tg[2] - n[2] * tg[1], n[2] * tg[0] - n[0] * tg[2], n[0] * tg[1] - n[1] * tg[0]];
+      const p = d.map((x) => x * AX_R);
+      const el = document.createElement("i");
+      el.className = "axd " + c.cls;
+      el.style.width = len.toFixed(1) + "px";
+      el.style.transform = `matrix3d(${[...tg, 0, ...b, 0, ...n, 0, ...p, 1].map((x) => +x.toFixed(4)).join(", ")}) translate(-50%, -50%)`;
+      world.appendChild(el);
+      axisDashes.push({ el, p, circle: c.key });
+    }
+    for (const d of DIRS) {
+      const el = document.createElement("div");
+      el.className = "axl" + (d.key === "up" || d.key === "down" ? " v" : "");
+      el.textContent = d.name;
+      el.setAttribute("aria-hidden", "true");
+      world.appendChild(el);
+      axisLabels.push({ el, dir: d.key, p: d.vec.map((x) => x * AX_R) });
+    }
+  }
+
   /* ---------- 카드 만들기 ---------- */
   function addLabel(dirKey, a, b, text, empty) {
     const el = document.createElement("div");
@@ -324,18 +475,22 @@
     world.appendChild(el);
     items.push({ el, dir: dirKey, a, b });
   }
-  function addCard(dirKey, a, b, n, i) {
-    const t = byId[n.id], el = document.createElement("div");
-    el.className = "card" + (n.warn ? " warn" : "");
+  // 용어 카드: 이름 버튼과 펼쳐지는 정의 칸(관계 설명, 구획, # 정의).
+  // ring 2는 두 단계 이웃 카드 (M3.1): 더 멀리(R2) 놓여 작고 흐리게 보이고, 정의 칸에 거쳐 가는 바로 이웃 용어를 적음
+  function addCard(dirKey, a, b, n, i, ring = 1) {
+    const t = byId[n.id], el = document.createElement("div"), open = selected === n.id;
+    el.className = "card" + (ring === 2 ? " far" : "") + (n.warn ? " warn" : "") + (open ? " open" : "");
     el.style.setProperty("--bob", (6 + (i % 4)) + "s");
     el.style.setProperty("--delay", (-1.3 * i) + "s");
-    const sec = secName(t), dir = DIR[dirKey];
-    el.innerHTML = `<div class="float"><button type="button">` +
-      `<span class="nm">${t.html.name}</span><span class="cap">${tick(n.cap)}${sec ? ", " + esc(sec) : ""}</span></button></div>`;
-    const item = { el, dir: dirKey, a, b, id: n.id };
+    const sec = secName(t), dir = DIR[dirKey], via = ring === 2 ? plainOf(byId[n.via].html.name) : "";
+    const cap = (ring === 2 ? `두 단계: ${esc(via)} → ${esc(plainOf(t.html.name))} (${tick(n.cap)})` : tick(n.cap)) + (sec ? ", " + esc(sec) : "");
+    el.innerHTML = `<div class="float"><button type="button" aria-expanded="${open}">` +
+      `<span class="nm">${t.html.name}</span><span class="hint">한 번 더 누르면 이동</span></button>` +
+      `<div class="detail"><div class="cap">${cap}</div>${t.html.def}</div></div>`;
+    const item = { el, dir: dirKey, a, b, id: n.id, ring, r: ring === 2 ? R2 : n.warn ? R_WARN : R, via: n.via, warn: n.warn };
     const btn = el.querySelector("button");
-    btn.setAttribute("aria-label", `${dir.name}, ${plainOf(tick(n.cap))}: ${plainOf(t.html.name)}`);
-    btn.addEventListener("click", () => { if (!dragged) flyTo(n.id, item); });
+    btn.setAttribute("aria-label", `${dir.name}${ring === 2 ? `, 두 단계 (${via} 거쳐)` : ""}, ${plainOf(tick(n.cap))}: ${plainOf(t.html.name)}`);
+    btn.addEventListener("click", () => { if (!dragged) pickCard(n.id, item); });
     btn.addEventListener("focus", () => { if (!flying && facingDir() !== dirKey) face(dirKey); });
     world.appendChild(el);
     items.push(item);
@@ -375,7 +530,10 @@
       const slots = shown.length + navs.length;
       const cols = open ? 5 : 3, rows = Math.max(1, Math.ceil(slots / cols));
       const SX = open ? 0.29 : 0.34, SY = 0.15, top = -rows * SY / 2;
-      const count = all.length ? ` ${all.length}` + (open && pages > 1 ? ` (${page + 1}/${pages}쪽)` : "") : " 없음";
+      // 두 단계 이웃 (M3.1): 무리 이름표 위에 한 줄로, 더 멀리(R2) 둠. 「더 보기」로 펼친 방향은 카드가 많아 두지 않음
+      const fr = open ? [] : far[dir.key] || [];
+      const count = (all.length ? ` ${all.length}` + (open && pages > 1 ? ` (${page + 1}/${pages}쪽)` : "") : " 없음") +
+        (fr.length ? ` / 두 단계 ${fr.length}` : "");
       addLabel(dir.key, 0, top - 0.06, `${dir.name}: ${dir.what}${count}`, !all.length);
       const at = (k) => {
         const row = Math.floor(k / cols), inRow = Math.min(cols, slots - row * cols);
@@ -383,28 +541,38 @@
       };
       shown.forEach((n, k) => addCard(dir.key, ...at(k), n, k));
       navs.forEach(([text, act], k) => addNav(dir.key, ...at(shown.length + k), text, act));
+      fr.forEach((n, k) => addCard(dir.key, (k - (fr.length - 1) / 2) * 0.2, top - 0.135, n, k + 1, 2));
     }
     render();
   }
 
   /* ---------- 아래 설명, 목록 보기, 지나온 길 ---------- */
+  // 아래 상자: 평소에는 「현재 내 위치: 키워드명」만. 누르면 펼치고 다시 누르면 접음. 펼침 상태는 다른 용어로 가도 유지
   function fillHud() {
     const t = byId[cur];
-    hud.innerHTML = `<div class="here">떠 있는 자리: ${esc(D.title)}, ${esc(secName(t))}</div>` +
-      `<div class="big">${t.html.name}</div>${t.html.def}${t.html.notes}` +
+    hud.classList.toggle("open", hudOpen);
+    hud.innerHTML = `<button type="button" class="where" aria-expanded="${hudOpen}" aria-controls="hudMore">` +
+      `<span class="lab">현재 내 위치:</span><span class="nm">${t.html.name}</span>` +
+      `<span class="tg" aria-hidden="true">${hudOpen ? "접기 ▴" : "정의 ▾"}</span></button>` +
+      `<div id="hudMore"${hudOpen ? "" : " hidden"}><div class="here">${esc(D.title)}, ${esc(secName(t))}</div>${t.html.def}${t.html.notes}` +
       `<div class="chips">${DIRS.map((d) => `<button type="button" data-face="${d.key}"${nb[d.key].length ? "" : " disabled"}>` +
-        `${d.name} ${nb[d.key].length}</button>`).join("")}</div>`;
+        `${d.name} ${nb[d.key].length}</button>`).join("")}</div></div>`;
   }
+  // 공간에 있는 카드를 글 목록으로. 두 단계 이웃(M3.1)은 방향마다 바로 이웃 밑에 거쳐 가는 용어와 함께 적음
   function fillList() {
     list.innerHTML = DIRS.map((d) => `<h2>${d.name}: ${d.what}</h2>` + (nb[d.key].length
       ? nb[d.key].map((n) => `<button type="button" data-go="${esc(n.id)}">${byId[n.id].html.name}` +
         ` <span class="pa">${tick(n.cap)}</span></button>`).join("")
-      : `<div class="none">없음</div>`)).join("");
+      : `<div class="none">없음</div>`) + ((far[d.key] || []).length
+      ? `<div class="two">두 단계</div>` + far[d.key].map((n) => `<button type="button" class="far" data-go="${esc(n.id)}">` +
+        `${byId[n.id].html.name} <span class="pa">${esc(plainOf(byId[n.via].html.name))} 거쳐</span></button>`).join("")
+      : "")).join("");
   }
   // 최근 8곳만 보이고, 앞 칸을 누르면 browser 방문 기록을 그만큼 되돌림
   function fillTrail() {
     const n = trail.length, from = Math.max(0, n - 8);
     backBtn.disabled = n < 2;
+    updateMap();
     if (n < 2) { trailEl.innerHTML = ""; return; }
     trailEl.innerHTML = "<span>지나온 길:</span>" + (from ? '<span class="sep">…</span>' : "") +
       trail.slice(from).map((s, j) => {
@@ -413,6 +581,98 @@
           ? `<b aria-current="location">${label}</b>`
           : `<button type="button" data-back="${n - 1 - i}">${label}</button>`);
       }).join("");
+  }
+
+  /* ---------- 2D 지도 (M3) ----------
+     term-hierarchy 2D 계층도처럼 구획 판을 LAYOUT대로 세우고, 그 안에 용어를 행(r), 열(col), 들여쓰기(ind)대로 놓은 축소판.
+     용어 하나가 막대 하나: 지금 용어는 흰색, 이웃은 밝은 파랑, 지나온 곳은 중간 밝기.
+     카드와 같은 두 단계: 처음 누르면 지도 아래에 이름과 # 정의를 보이고, 한 번 더 누르면 그 용어로 이동함 */
+  const MAP = { CW: 30, IW: 4, RH: 3, HEAD: 7, GAP: 4, PAD: 3 };   // 열 너비, 들여쓰기 한 단계, 행 높이, 구획 번호 자리, 구획 사이, 판 여백
+  function buildMap() {
+    const { CW, IW, RH, HEAD, GAP, PAD } = MAP;
+    const maxCol = Math.max(...D.terms.map((t) => t.term.col || 1));
+    const PW = maxCol * CW + 2 * IW + PAD * 2;                      // 판 하나의 너비
+    const span = new Map();                                          // 구획마다 그 안 용어들의 행 범위
+    for (const t of D.terms) {
+      const s = span.get(t.section) || { min: Infinity, max: -Infinity };
+      s.min = Math.min(s.min, t.term.r); s.max = Math.max(s.max, t.term.r);
+      span.set(t.section, s);
+    }
+    const layout = D.layout || [D.sections.map((_, i) => i + 1)];
+    const pos = new Map(), boxes = [];
+    let H = 0;
+    layout.forEach((secs, pc) => {
+      let y = 0;
+      for (const sn of secs) {
+        const s = span.get(sn);
+        if (!s) continue;
+        const h = HEAD + (s.max - s.min + 1) * RH + 2;
+        boxes.push({ sn, x: pc * PW + 1, y, w: PW - 2, h });
+        for (const t of D.terms) if (t.section === sn) {
+          const x = pc * PW + PAD + ((t.term.col || 1) - 1) * CW + (t.term.ind || 0) * IW;
+          let ty = y + HEAD + (t.term.r - s.min) * RH;
+          while ([...pos.values()].some(([px, py]) => px === x && py === ty)) ty += 1.2;   // 같은 행과 열을 쓰는 칸은 조금 비켜 놓아 둘 다 누를 수 있게 함
+          pos.set(t.id, [x, ty]);
+        }
+        y += h + GAP;
+      }
+      H = Math.max(H, y - GAP);
+    });
+    mapSvg.setAttribute("viewBox", `0 0 ${layout.length * PW} ${H}`);
+    mapSvg.innerHTML = boxes.map((b) => `<rect class="sec" x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" rx="2"/>` +
+      `<text class="secn" x="${b.x + 2}" y="${b.y + 5.5}">${b.sn}</text>`).join("") +
+      D.terms.map((t) => {
+        const [x, y] = pos.get(t.id);
+        return `<rect class="t" data-id="${esc(t.id)}" x="${x}" y="${y}" width="${CW - 6}" height="${RH - 0.8}" rx="0.8">` +
+          `<title>${esc(plainOf(t.html.name))}</title></rect>`;
+      }).join("");
+    mapRects = new Map([...mapSvg.querySelectorAll("rect.t")].map((r) => [r.dataset.id, r]));
+    mapSel = null;
+    mapInfo.hidden = true;
+  }
+  function updateMap() {
+    if (!D || !nb || !byId[cur] || !mapRects.size) return;
+    const near = new Set(DIRS.flatMap((d) => nb[d.key].map((n) => n.id)));
+    const two = new Set(DIRS.flatMap((d) => (far[d.key] || []).map((n) => n.id)));   // 지금 용어와 바로 이웃은 이미 빠져 있음
+    const seen = new Set(trail.filter((s) => s.h === D.name).map((s) => s.t));
+    for (const [id, r] of mapRects) {
+      r.classList.toggle("cur", id === cur);
+      r.classList.toggle("nb", id !== cur && near.has(id));
+      r.classList.toggle("far", two.has(id));
+      r.classList.toggle("seen", id !== cur && !near.has(id) && !two.has(id) && seen.has(id));
+      r.classList.toggle("pick", id === mapSel);
+    }
+    mapTitle.textContent = `2D 지도: ${secName(byId[cur])}`;
+  }
+  // 지도에서 용어 고르기: 처음이면 이름과 정의를 보이고, 이미 보이는 용어를 다시 고르면 그 용어로 이동
+  function mapPick(id) {
+    if (flying || !byId[id]) return;
+    if (mapSel === id) {
+      mapSel = null;
+      mapInfo.hidden = true;
+      updateMap();
+      if (id !== cur) goTo(id);
+      return;
+    }
+    mapSel = id;
+    const t = byId[id];
+    mapInfo.innerHTML = `<div class="nm">${t.html.name} <span class="pa">${esc(secName(t))}</span></div>` +
+      `<div class="hint">${id === cur ? "지금 있는 곳" : "한 번 더 누르면 이동"}</div>${t.html.def}`;
+    mapInfo.hidden = false;
+    updateMap();
+  }
+  // 막대가 작아서, 누른 자리에서 가장 가까운 막대를 고름 (지도 좌표로 6 안쪽)
+  function mapHit(clientX, clientY) {
+    const m = mapSvg.getScreenCTM();
+    if (!m) return null;
+    const pt = new DOMPoint(clientX, clientY).matrixTransform(m.inverse());
+    let best = null, bd = Infinity;
+    for (const [id, r] of mapRects) {
+      const x = +r.getAttribute("x"), y = +r.getAttribute("y"), w = +r.getAttribute("width"), h = +r.getAttribute("height");
+      const d = Math.hypot(Math.max(x - pt.x, 0, pt.x - x - w), 2 * Math.max(y - pt.y, 0, pt.y - y - h));
+      if (d < bd) { bd = d; best = id; }
+    }
+    return bd <= 6 ? best : null;
   }
 
   /* ---------- 방문 기록 ----------
@@ -439,7 +699,10 @@
   }
 
   /* ---------- 이동 ---------- */
-  function setTerm(id) { cur = id; nb = neighbors(id); expanded = {}; build(); fillHud(); fillList(); }
+  function setTerm(id) {
+    cur = id; nb = nbOf(id); far = farNeighbors(id, nb); expanded = {}; selected = null; mapSel = null;
+    build(); fillHud(); fillList(); mapInfo.hidden = true; updateMap();
+  }
   function stopAnim() { if (anim) cancelAnimationFrame(anim); anim = null; }
   function instantTo(id) { stopAnim(); yaw = 0; pitch = 0; cam = [0, 0, 0]; setTerm(id); }
   // 눈의 위치를 from에서 to로 옮김
@@ -506,10 +769,49 @@
       anim = requestAnimationFrame(step);
     });
   }
-  // 설명과 목록의 용어: 그 카드가 공간에 있으면 날아가고, 없으면 순간 이동
+  // 바로 이동 (검사와 디버깅용 window.fpv.go): 그 카드가 공간에 있으면 날아가고, 없으면 순간 이동
   function goTo(id) {
     const item = items.find((it) => it.id === id);
     return item ? flyTo(id, item) : jump(id);
+  }
+
+  /* ---------- 카드 고르기: 처음 누르면 정의를 펼치고, 펼친 카드를 한 번 더 누르면 날아감 ---------- */
+  function select(id) {
+    selected = id;
+    for (const it of items) {
+      if (!it.id) continue;
+      const open = it.id === id;
+      it.el.classList.toggle("open", open);
+      it.el.querySelector("button").setAttribute("aria-expanded", String(open));
+    }
+    render();
+  }
+  const deselect = () => { if (selected !== null) select(null); };
+  function pickCard(id, item) {
+    if (flying) return;
+    if (selected === id) flyTo(id, item);
+    else select(id);
+  }
+  // 목록 보기와 아래 설명의 밑줄 용어: 공간에 그 카드가 있으면 그쪽으로 돌아 정의를 펼치고, 한 번 더 누르면 날아감.
+  // 「더 보기」로 접혀 있으면 그 카드가 든 쪽을 펼쳐서 보여 줌. 두 단계 카드가 「더 보기」를 펼친 방향이라 숨어 있으면 그 방향을 접음.
+  // 공간에 카드가 없는 용어(※ 문장에만 나온 용어)는 바로 순간 이동
+  function selectOrGo(id) {
+    if (flying || !byId[id]) return;
+    let item = items.find((it) => it.id === id);
+    if (!item) {
+      const d = DIRS.find((x) => nb[x.key].some((n) => n.id === id));
+      const f = DIRS.find((x) => (far[x.key] || []).some((n) => n.id === id));
+      if (d) expanded[d.key] = Math.floor(nb[d.key].findIndex((n) => n.id === id) / PAGE);
+      else if (f) delete expanded[f.key];
+      if (d || f) {
+        build();
+        item = items.find((it) => it.id === id);
+      }
+    }
+    if (!item) { jump(id); return; }
+    if (selected === id) { flyTo(id, item); return; }
+    select(id);
+    if (facingDir() !== item.dir) face(item.dir);
   }
   function facingDir() {
     const name = facingName().split(" ")[0];
@@ -557,7 +859,8 @@
     const k = e.key;
     if (k === "/") { qEl.focus(); e.preventDefault(); return; }
     if (k === "Backspace") { if (trail.length > 1 && !flying) history.back(); e.preventDefault(); return; }
-    if ((k === "Enter" || k === " ") && e.target.matches && e.target.matches(".lk[data-go]")) { goTo(e.target.dataset.go); e.preventDefault(); return; }
+    if ((k === "Enter" || k === " ") && e.target.matches && e.target.matches(".lk[data-go]")) { selectOrGo(e.target.dataset.go); e.preventDefault(); return; }
+    if (k === "Escape") { deselect(); return; }
     if (flying) return;
     const num = "123456".indexOf(k);
     if (k.length === 1 && num >= 0) { face(DIRS[num].key); e.preventDefault(); return; }
@@ -571,11 +874,32 @@
     }
   });
 
-  // 설명과 목록 안의 밑줄 친 용어, 방향 버튼
-  for (const box of [hud, list]) box.addEventListener("click", (e) => {
+  // 아래 상자의 「현재 내 위치」 단추(펼치기, 접기), 설명과 목록과 지도 정의 칸의 밑줄 친 용어
+  // (처음 누르면 공간의 카드를 펼치고, 한 번 더 누르면 날아감), 방향 버튼
+  for (const box of [hud, list, mapInfo]) box.addEventListener("click", (e) => {
+    if (e.target.closest(".where")) {
+      hudOpen = !hudOpen;
+      fillHud();
+      hud.querySelector(".where").focus();                // 다시 그린 뒤에도 키보드 초점을 단추에 둠
+      return;
+    }
     const lk = e.target.closest("[data-go]"), fc = e.target.closest("[data-face]");
-    if (lk) goTo(lk.dataset.go);
+    if (lk) selectOrGo(lk.dataset.go);
     else if (fc && !fc.disabled) face(fc.dataset.face);
+  });
+  mapSvg.addEventListener("click", (e) => { const id = mapHit(e.clientX, e.clientY); if (id) mapPick(id); });
+  mapBtn.addEventListener("click", () => {
+    mapOpen = !mapOpen;
+    mapEl.classList.toggle("closed", !mapOpen);
+    mapBtn.textContent = mapOpen ? "접기" : "펴기";
+    mapBtn.setAttribute("aria-expanded", String(mapOpen));
+  });
+  // 공간 안: 펼친 정의 칸의 밑줄 용어는 목록과 같게 처리하고, 빈 공간을 누르면 펼친 정의를 접음
+  scene.addEventListener("click", (e) => {
+    if (dragged) return;
+    const lk = e.target.closest(".lk[data-go]");
+    if (lk) { selectOrGo(lk.dataset.go); return; }
+    if (!e.target.closest(".card")) deselect();
   });
   $("listBtn").addEventListener("click", () => {
     list.hidden = !list.hidden;
@@ -656,6 +980,9 @@
     const data = await getJSON(`data/${name}.json`);
     data.name = name;
     D = data;
+    // 앞 계층도의 용어가 남아 있으면 지나온 길을 고칠 때 2D 지도가 새 계층도에서 그 용어를 찾다가 멈췄음 (M3.2 때 찾아 고침)
+    cur = null; nb = null; far = {};
+    nbCache.clear();
     byId = Object.fromEntries(D.terms.map((t) => [t.id, t]));
     usedBy = {};
     for (const t of D.terms) for (const p of t.links.def) (usedBy[p] = usedBy[p] || []).push(t.id);
@@ -665,6 +992,7 @@
     });
     pick.value = name;
     document.title = `${D.title} 1인칭 보기`;
+    buildMap();
     const id = byId[startId] ? startId : D.terms[0].id;
     stopAnim();
     yaw = 0; pitch = 0; cam = [0, 0, 0];
@@ -680,22 +1008,25 @@
   };
   async function selftest() {
     const errors = [], crowded = [];
-    let cards = 0;
+    let cards = 0, firstCrowd = null, farCards = 0, farTerms = 0, farHost = null;
+    const dist = (it) => Math.hypot(...posOf(it));
     for (const t of D.terms) {
       try {
         instantTo(t.id);
         for (const d of DIRS) {
           const n = nb[d.key].length, want = Math.min(n, SHOW) + (n > SHOW ? 1 : 0);
-          const got = items.filter((it) => it.dir === d.key && it.el.classList.contains("card")).length;
+          const got = items.filter((it) => it.dir === d.key && it.el.classList.contains("card") && it.ring !== 2).length;
           if (got !== want) errors.push(`${t.id} ${d.name}: 카드 ${got}, 예상 ${want}`);
           if (n > SHOW) {
             // 「더 보기」로 펼쳐 쪽을 모두 넘기며, 쪽마다 PAGE장 이하이고 합이 n장인지 확인
             crowded.push(`${t.id} ${d.name} ${n}`);
+            if (!firstCrowd) firstCrowd = { term: t.id, dir: d.key };
             let seen = 0;
             for (let p = 0; p < Math.ceil(n / PAGE); p++) {
               expanded[d.key] = p; build();
-              const onPage = items.filter((it) => it.dir === d.key && it.el.classList.contains("card") && !it.el.classList.contains("more")).length;
+              const onPage = items.filter((it) => it.dir === d.key && it.ring === 1).length;
               if (onPage > PAGE) errors.push(`${t.id} ${d.name} ${p + 1}쪽: 카드 ${onPage}장 (한 쪽 최대 ${PAGE}장)`);
+              if (items.some((it) => it.dir === d.key && it.ring === 2)) errors.push(`${t.id} ${d.name} ${p + 1}쪽: 펼친 방향에 두 단계 카드가 남음`);
               seen += onPage;
             }
             if (seen !== n) errors.push(`${t.id} ${d.name}: 펼쳐 본 카드 ${seen}장, 예상 ${n}장`);
@@ -703,7 +1034,26 @@
           }
           cards += Math.min(n, SHOW);
         }
+        // 거리감 (M3.1): 두 단계 카드는 모든 바로 이웃 카드보다 멀리, 혼동 주의 카드는 다른 바로 이웃 카드보다 가까이 놓이는지.
+        // 두 단계 카드가 지금 용어나 바로 이웃이 아니고, 보이는 바로 이웃 카드 하나를 거쳐 같은 방향으로 한 번 더 간 용어인지
+        const ring1 = items.filter((it) => it.ring === 1), ring2 = items.filter((it) => it.ring === 2);
+        const nearMax = Math.max(0, ...ring1.map(dist));
+        const nearIds = new Set(DIRS.flatMap((d) => nb[d.key].map((n) => n.id)));
+        for (const it of ring1) if (it.warn !== (dist(it) < R - 1)) errors.push(`${t.id}: ${it.id} 거리 ${dist(it).toFixed(0)} (혼동 주의 ${it.warn})`);
+        for (const it of ring2) {
+          if (dist(it) <= nearMax) errors.push(`${t.id}: 두 단계 ${it.id}가 바로 이웃보다 멀지 않음`);
+          if (it.id === t.id || nearIds.has(it.id)) errors.push(`${t.id}: 두 단계 ${it.id}가 지금 용어이거나 바로 이웃임`);
+          if (!ring1.some((v) => v.id === it.via && v.dir === it.dir) || !nbOf(it.via)[it.dir].some((n) => n.id === it.id))
+            errors.push(`${t.id}: 두 단계 ${it.id}가 ${it.via}를 거쳐 ${DIR[it.dir].name} 방향으로 한 번 더 간 용어가 아님`);
+        }
+        if (new Set(ring2.map((it) => it.id)).size !== ring2.length) errors.push(`${t.id}: 두 단계 카드가 겹침`);
+        for (const d of DIRS) if (ring2.filter((it) => it.dir === d.key).length > FAR) errors.push(`${t.id} ${d.name}: 두 단계 카드가 ${FAR}장보다 많음`);
+        farCards += ring2.length;
+        if (ring2.length) farTerms++;
+        if (!farHost && ring2.some((it) => it.dir === "front")) farHost = t.id;
         if (!hud.textContent.includes(plainOf(t.html.name))) errors.push(`${t.id}: 아래 설명에 이름이 없음`);
+        const mr = mapRects.get(t.id);
+        if (!mr || !mr.classList.contains("cur")) errors.push(`${t.id}: 2D 지도에 지금 위치가 표시되지 않음`);
       } catch (err) {
         errors.push(`${t.id}: ${err.message}`);
       }
@@ -715,23 +1065,59 @@
       if (search(label).some((e) => e.id === t.id)) searchOk++;
       else errors.push(`찾기: 「${label}」로 ${t.id}를 찾지 못함`);
     }
-    // 카드를 두 번 눌러 날아간 뒤, 지나온 길의 첫 칸으로 돌아오는지
+    // 아래 상자 토글: 평소에는 「현재 내 위치: 키워드명」만 보이고, 누르면 펼치고 다시 누르면 접음
+    instantTo(D.terms[0].id);
+    const more = () => document.getElementById("hudMore");
+    const shut0 = more().hidden && hud.querySelector(".where").textContent.includes("현재 내 위치");
+    hud.querySelector(".where").click();
+    const open1 = !more().hidden && hud.classList.contains("open");
+    hud.querySelector(".where").click();
+    const hudToggle = shut0 && open1 && more().hidden ? "통과" : "실패";
+    if (hudToggle !== "통과") errors.push("아래 상자가 「현재 내 위치」만 보이다가, 누르면 펼치고 다시 누르면 접혀야 함");
+    // 2D 지도 (M3): 용어마다 막대가 하나씩 있고, 실제 화면 좌표로 한 번 누르면 이름과 정의, 한 번 더 누르면 그 용어로 이동
+    let mapOk = "실패";
+    if (mapRects.size !== D.terms.length) errors.push(`2D 지도 막대 ${mapRects.size}개, 용어 ${D.terms.length}개`);
+    const far = [...D.terms].reverse().find((t) => t.id !== cur);
+    if (far) {
+      const box = mapRects.get(far.id).getBoundingClientRect();
+      const tap = () => mapSvg.dispatchEvent(new MouseEvent("click", { bubbles: true, clientX: box.left + box.width / 2, clientY: box.top + box.height / 2 }));
+      tap();
+      const shown = mapSel === far.id && !mapInfo.hidden && cur !== far.id;
+      tap();
+      await waitIdle();
+      mapOk = shown && cur === far.id ? "통과" : "실패";
+      if (mapOk !== "통과") errors.push(`2D 지도에서 한 번 누르면 정의, 한 번 더 누르면 이동해야 함 (${far.id})`);
+    }
+    // 카드 고르기: 처음 누르면 이동하지 않고 정의만 펼침. 빈 공간이나 Esc로 접힘. 펼친 카드를 한 번 더 누르면 날아감.
+    // 두 번 날아간 뒤 지나온 길의 첫 칸으로 돌아오는지
     const A = D.terms[0].id;
     instantTo(A);
     record(A, "replace");
-    const firstCard = () => items.find((it) => it.id && byId[it.id]);
-    let flight = "카드 없음", back = "건너뜀";
+    const firstCard = () => items.find((it) => it.ring === 1);
+    let pick = "카드 없음", flight = "카드 없음", back = "건너뜀", listPick = "건너뜀";
     const c1 = firstCard();
     if (c1) {
       dragged = false;
-      c1.el.querySelector("button").click();
+      const b1 = c1.el.querySelector("button");
+      b1.click();
+      const opened = selected === c1.id && cur === A && c1.el.classList.contains("open") && !!c1.el.querySelector(".detail .def");
+      pick = opened ? "통과" : "실패";
+      if (!opened) errors.push("카드를 한 번 누르면 이동하지 않고 정의만 펼쳐야 함");
+      scene.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+      if (selected !== null) errors.push("빈 공간을 눌러도 정의가 접히지 않음");
+      b1.click();
+      document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+      if (selected !== null) errors.push("Esc를 눌러도 정의가 접히지 않음");
+      b1.click();
+      b1.click();
       if (reduce && cur !== c1.id) errors.push("움직임 줄이기 설정인데 바로 바뀌지 않음");
       await waitIdle();
       flight = cur === c1.id ? "통과" : "실패";
-      if (cur !== c1.id) errors.push("카드를 눌러도 이동하지 않음");
+      if (cur !== c1.id) errors.push("펼친 카드를 한 번 더 눌러도 이동하지 않음");
       if (Math.hypot(...cam) > 1) errors.push("도착한 뒤 눈 위치가 원점으로 돌아오지 않음");
+      if (selected !== null) errors.push("도착한 뒤에도 정의가 펼쳐져 있음");
       const c2 = firstCard();
-      if (c2) { c2.el.querySelector("button").click(); await waitIdle(); }
+      if (c2) { const b2 = c2.el.querySelector("button"); b2.click(); b2.click(); await waitIdle(); }
       const want = c2 ? 3 : 2;
       if (trail.length !== want) errors.push(`지나온 길 ${trail.length}칸, 예상 ${want}칸`);
       const btn = trailEl.querySelector("[data-back]");
@@ -742,21 +1128,114 @@
         if (!ok) errors.push(`지나온 길의 첫 칸을 눌러도 돌아가지 않음 (지금 ${cur}, ${trail.length}칸)`);
       }
     }
+    // 목록 보기의 용어 누르기: 「더 보기」에 접혀 있는 카드도 그쪽을 펼쳐 정의를 보여 주는지
+    if (firstCrowd) {
+      instantTo(firstCrowd.term);
+      const hidden = nb[firstCrowd.dir][SHOW].id;          // 접힌 상태에서는 보이지 않는 여섯째 카드
+      selectOrGo(hidden);
+      const it = items.find((x) => x.id === hidden);
+      listPick = it && selected === hidden && cur === firstCrowd.term && it.el.classList.contains("open") ? "통과" : "실패";
+      if (listPick !== "통과") errors.push(`「더 보기」에 접힌 ${hidden}를 목록에서 눌러도 펼쳐지지 않음`);
+      stopAnim();
+      deselect();
+    }
+    // 두 단계 카드 고르기 (M3.1): 화면에서 바로 이웃 카드보다 작게 보이고, 한 번 누르면 바로 이웃 거리 안으로 다가와 정의를 펼치고,
+    // 한 번 더 누르면 그 용어로 날아가는지
+    let farPick = "건너뜀";
+    if (farHost) {
+      instantTo(farHost);
+      paint();
+      const fi = items.find((it) => it.ring === 2 && it.dir === "front"), ni = items.find((it) => it.ring === 1 && it.dir === "front");
+      const scale = (it) => it.el.getBoundingClientRect().height / it.el.offsetHeight;
+      const smaller = scale(fi) < scale(ni) * 0.8;
+      if (!smaller) errors.push(`두 단계 카드가 바로 이웃 카드보다 작게 보이지 않음 (${scale(fi).toFixed(2)}배, ${scale(ni).toFixed(2)}배)`);
+      dragged = false;
+      const fb = fi.el.querySelector("button");
+      fb.click();
+      const closer = selected === fi.id && cur === farHost && fi.el.classList.contains("open") && dist(fi) < R;
+      if (!closer) errors.push("두 단계 카드를 한 번 누르면 이동하지 않고 정의를 펼치며 바로 이웃 거리 안으로 다가와야 함");
+      fb.click();
+      await waitIdle();
+      if (cur !== fi.id) errors.push(`펼친 두 단계 카드를 한 번 더 눌러도 이동하지 않음 (${fi.id})`);
+      farPick = smaller && closer && cur === fi.id ? "통과" : "실패";
+    }
+    // 자리와 세 축 (M3.2): 여섯 방향 어디를 보든 카드와 이름표가 자기 자리(공간의 점을 화면에 투영한 곳)에 그려지는지,
+    // 1~6 키로 보는 시점에서 그 방향의 축 끝 이름이 화면 가운데 가까이 보이고 축 끝을 지나는 두 원의 점선이 화면 가운데를 지나는지,
+    // 시점을 돌려도 축 끝 이름이 공간에 고정된 자리에 그려지는지
+    instantTo(D.terms[0].id);
+    const cx = innerWidth / 2, cy = innerHeight / 2, lim = 0.25 * Math.min(innerWidth, innerHeight);
+    const mid = (el) => { const b = el.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; };
+    const proj = (p) => { const c = camSpace(p); return [cx + P * c[0] / -c[2], cy + P * c[1] / -c[2]]; };
+    const off = (el) => { const [x, y] = mid(el); return Math.hypot(x - cx, y - cy); };
+    const CROSS = { front: ["h", "v1"], back: ["h", "v1"], right: ["h", "v2"], left: ["h", "v2"], up: ["v1", "v2"], down: ["v1", "v2"] };
+    let worst = 0, axisBad = 0;
+    for (const d of DIRS) {
+      yaw = d.yaw === null ? 0 : d.yaw;
+      pitch = d.pitch;
+      paint();
+      for (const it of items) {
+        if (it.el.style.visibility === "hidden") continue;
+        const [x, y] = mid(it.el), [px, py] = proj(posOf(it));
+        if (px >= 0 && px <= innerWidth && py >= 0 && py <= innerHeight) worst = Math.max(worst, Math.hypot(x - px, y - py));
+      }
+      const lab = axisLabels.find((l) => l.dir === d.key);
+      if (lab.hide || off(lab.el) > lim) { axisBad++; errors.push(`${d.name} 방향을 볼 때 축 끝 이름이 화면 가운데 가까이 없음`); }
+      for (const c of CROSS[d.key])
+        if (!axisDashes.some((s) => s.circle === c && !s.hide && off(s.el) < lim)) { axisBad++; errors.push(`${d.name} 방향을 볼 때 ${c} 원의 점선이 화면 가운데를 지나지 않음`); }
+    }
+    if (worst > 2) errors.push(`카드나 이름표가 자기 자리에서 최대 ${worst.toFixed(0)}px 어긋남`);
+    // 앞과 오른쪽 사이(yaw 45)를 보면 「앞」 축 끝은 가운데에서 왼쪽으로, 「오른쪽」 축 끝은 오른쪽으로 P × tan 45° = 900px 떨어진 곳에 투영됨.
+    // 이름의 왼쪽 끝과 세로 가운데가 거기서 AXL_SIDE, AXL_DROP만큼(그 깊이의 원근 배율을 곱해) 비킨 자리에 있는지 잼
+    yaw = 45; pitch = 0;
+    paint();
+    for (const [key, ax] of [["front", cx - P], ["right", cx + P]]) {
+      const l = axisLabels.find((x) => x.dir === key), b = l.el.getBoundingClientRect(), s = P / -camSpace(l.p)[2];
+      const ex = ax + AXL_SIDE * AX_R * s, ey = cy + AXL_DROP * AX_R * s;
+      if (l.hide || Math.abs(b.left - ex) > 3 || Math.abs(b.top + b.height / 2 - ey) > 3) {
+        axisBad++;
+        errors.push(`앞과 오른쪽 사이를 볼 때 「${DIR[key].name}」 이름이 공간에 고정된 자리에 없음 (${b.left.toFixed(0)}, ${(b.top + b.height / 2).toFixed(0)}, 예상 ${ex.toFixed(0)}, ${ey.toFixed(0)})`);
+      }
+    }
+    yaw = 0; pitch = 0;
+    paint();
+    const placeOk = worst <= 2 ? "통과" : "실패", axis = axisBad ? "실패" : "통과";
+    // 계층도 바꾸기: 다른 계층도를 열었다가 돌아와도 지금 용어와 2D 지도가 새 계층도에 맞는지
+    let switchOk = "건너뜀";
+    const other = INDEX.find((h) => h.name !== D.name), home = D.name;
+    if (other) {
+      try {
+        await load(other.name, null, "none");
+        const there = D.name === other.name && cur === D.terms[0].id && mapRects.get(cur).classList.contains("cur");
+        await load(home, null, "none");
+        switchOk = there && D.name === home && cur === D.terms[0].id ? "통과" : "실패";
+      } catch (err) {
+        switchOk = "실패";
+        errors.push(`계층도 바꾸기: ${err.message}`);
+      }
+      if (switchOk !== "통과" && D.name !== home) await load(home, null, "none");
+      if (switchOk !== "통과") errors.push(`${other.name}으로 바꿨다가 돌아오면 지금 용어나 2D 지도가 맞지 않음`);
+    }
     const result = { hierarchy: D.name, terms: D.terms.length, cards, crowded: crowded.length,
-      motion: reduce ? "줄임" : "켜짐", search: `${searchOk}/${D.terms.length}`, flight, back, errors };
+      motion: reduce ? "줄임" : "켜짐", search: `${searchOk}/${D.terms.length}`, hud: hudToggle, map: mapOk, pick, flight, back, listPick,
+      far: farCards, farTerms, farPick, place: placeOk, axis, switch: switchOk, errors };
     const pre = document.createElement("pre");
     pre.id = "selftest";
     pre.hidden = true;
     pre.textContent = JSON.stringify(result);
     document.body.appendChild(pre);
-    showMsg(`자체 검사 (${D.title})\n용어 ${result.terms}개를 모두 열어 봄. 「더 보기」가 붙은 방향 ${crowded.length}곳\n` +
-      `찾기 ${result.search}, 날아가기 ${flight}, 지나온 길로 돌아가기 ${back}, 움직임 ${result.motion}\n오류 ${errors.length}개` +
+    showMsg(`자체 검사 (${D.title})\n용어 ${result.terms}개를 모두 열어 봄. 「더 보기」가 붙은 방향 ${crowded.length}곳, ` +
+      `두 단계 카드 ${farCards}장 (용어 ${farTerms}개에서)\n` +
+      `찾기 ${result.search}, 아래 상자 토글 ${hudToggle}, 2D 지도 ${mapOk}, ` +
+      `한 번 눌러 정의 보기 ${pick}, 한 번 더 눌러 날아가기 ${flight}, 지나온 길로 돌아가기 ${back}, ` +
+      `접힌 카드 목록에서 고르기 ${listPick}, 두 단계 카드 고르기 ${farPick}, 자리 ${placeOk}, 세 축 ${axis}, 계층도 바꾸기 ${switchOk}, ` +
+      `움직임 ${result.motion}\n오류 ${errors.length}개` +
       (errors.length ? "\n\n" + errors.slice(0, 20).join("\n") : ""));
   }
 
   /* ---------- 시작 ---------- */
   (async () => {
     makeStars();
+    makeAxes();
     const q = new URLSearchParams(location.search);
     try {
       INDEX = await getJSON("data/index.json");
@@ -782,8 +1261,11 @@
 
   // 검사와 디버깅용
   window.fpv = {
-    go: goTo, jump, face, search, neighbors: (id) => neighbors(id),
-    state: () => ({ hierarchy: D && D.name, term: cur, yaw, pitch, cam: cam.slice(), flying, trail: trail.map((s) => s.t) })
+    go: goTo, jump, face, search, pick: selectOrGo, mapPick, neighbors: (id) => neighbors(id),
+    far: () => Object.fromEntries(DIRS.map((d) => [d.key, (far[d.key] || []).map((n) => n.id)])),
+    farOf: (id) => { const f = farNeighbors(id, nbOf(id)); return Object.fromEntries(DIRS.map((d) => [d.key, f[d.key].map((n) => n.id)])); },
+    terms: () => D.terms.map((t) => t.id),
+    state: () => ({ hierarchy: D && D.name, term: cur, selected, yaw, pitch, cam: cam.slice(), flying, trail: trail.map((s) => s.t) })
   };
 })();
 </script>
