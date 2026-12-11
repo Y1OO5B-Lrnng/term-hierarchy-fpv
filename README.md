@@ -1,0 +1,130 @@
+# term-hierarchy-fpv
+
+[term-hierarchy](https://github.com/Y1OO5B-Lrnng/term-hierarchy)의 용어 계층도를 1인칭 시점 FPV(First-Person View)로 걸어 다니며 보는 실험 저장소.
+
+- 상태: 설계 단계 (2026-12-11). 코드는 아직 없음
+- 지금 계층도는 모든 용어를 한 장에 펼친 조감도(exocentric view)임. 이 저장소는 용어 하나에 서서 이웃 용어만 보는 자기 중심 시점(egocentric view)을 만들고, 그 방식이 정말 더 잘 기억되는지 잰 뒤 term-hierarchy에 넣을지 정함
+
+## 따로 저장소를 두는 이유
+
+- term-hierarchy는 완성된 계층도를 모아 GitHub Pages로 보여 주는 곳이라, 시험 중인 화면과 실험 기록을 섞지 않음
+- 효과가 확인되면 term-hierarchy의 각 계층도에 보기 전환(2D와 1인칭)으로 옮기고, 이 저장소는 실험 기록으로 남김
+
+## 데이터
+
+- 새로 입력하지 않음. term-hierarchy HTML(HyperText Markup Language) 안의 `SECTIONS`, `T`, `INC`, `COMP`, `REL`을 그대로 읽음
+- 배열의 순서: `INC`는 `[상위, 하위]`, `COMP`는 `[구성 요소, 전체]`, `REL`은 `[용어, 용어, 이름표, 주의]`
+- `tools/extract.mjs`(예정)가 옆 폴더에 clone해 둔 term-hierarchy에서 계층도마다 JSON(JavaScript Object Notation) 파일을 만들고, 원본 commit hash를 함께 적음
+- 대상 계층도와 용어 수: `oop.html` 80, `network.html` 83, `web-api-backend.html` 156, `llm-app.html` 140
+
+## 방향 문법
+
+용어 하나에 서 있을 때, 관계의 종류마다 방향을 하나씩 정함. 위치에 뜻이 있어야 3D가 장식이 되지 않기 때문.
+
+| 방향 | 놓는 용어 | 데이터 |
+|---|---|---|
+| 서 있는 자리 | 지금 용어. 화면 아래에 # 정의와 ※ 문장 | `T` |
+| 위 | 상위 범주, 나를 구성 요소로 가진 전체 | `INC` 상위, `COMP` 전체 |
+| 아래 | 나의 구성 요소나 수단 | `COMP` 구성 요소 |
+| 왼쪽 | 형제 (상위 범주가 같은 용어) | `INC` |
+| 오른쪽 | 혼동 주의 짝과 그 밖의 관련 용어 | `REL` |
+| 뒤 | 선행 개념: 지금 용어의 # 정의에 나오는 용어 | 자동 밑줄 |
+| 앞 | 다음 개념: 나의 하위 범주, 지금 용어를 # 정의에 쓰는 용어 | `INC` 하위, 자동 밑줄을 거꾸로 |
+
+배치 규칙
+- 한 용어가 여러 방향에 걸리면 위, 아래, 왼쪽, 오른쪽, 뒤, 앞 순서로 먼저 걸린 방향에만 둠
+- 한 방향에 6개 이상이면 5개만 보이고 나머지는 「더 보기」로 펼침
+- 두 용어가 서로의 # 정의에 나오면 순환 정의로 보고, 정의 점검 목록에 올림
+
+2026-12-11에 두 번째 턴 설계에서 바꾼 점
+- 「나를 구성 요소로 가진 전체」를 둘 방향이 없어서 위에 넣음
+- 「하위 범주」를 둘 방향이 없어서 앞에 넣음. 하위 범주는 대개 지금 용어를 정의에 쓰므로 다음 개념과 겹침
+
+`llm-app.html` 데이터로 계산한 예: embedding에 서 있을 때
+
+| 방향 | 용어 |
+|---|---|
+| 위 | vector |
+| 아래 | embedding model |
+| 왼쪽 | 없음 |
+| 오른쪽 | chunk, vector DB(database), semantic search |
+| 뒤 | 없음 (정의에 나오는 vector가 이미 위에 있음) |
+| 앞 | Chroma, `similarity_search()`, vectorstore, collection, `embedding_function` |
+
+같은 계산으로 본 140개 전체의 특징
+- 모든 용어가 이웃을 하나 이상 가짐. 막다른 용어는 없음
+- 7개 용어는 한 방향에 6개 이상이 몰림. 가장 많은 LLM(Large Language Model)은 한 방향에 17개라, 배치 규칙의 5개 제한이 필요함
+- 순환 정의 짝 7개: LLM과 token, message와 role, `Runnable`과 `stream()`, `Runnable`과 `invoke()`, `Runnable`과 `batch()`, node와 state, `Element`와 unstructured
+- 이 계산은 이름이 정의에 그대로 나오는지만 본 근사치임. `tools/extract.mjs`는 계층도 페이지의 자동 밑줄 규칙(자기 자신, 「」 인용, 코드 용어 제외)을 그대로 따라야 함
+
+## 화면과 조작
+
+- 보이는 범위: 이웃 용어는 선명하게, 두 단계 떨어진 용어는 흐리게, 그 너머는 숨김
+- 이동: 용어를 누르면 0.5초 동안 걸어가듯 이동함. 지나온 길은 화면 위에 이어 붙여 되돌아갈 수 있게 함. 검색은 순간 이동
+- minimap: 화면 구석에 지금의 2D 계층도를 작게 두고 현재 위치를 표시함. 1인칭에서 잃기 쉬운 「지금 어디쯤인지」를 보완함
+- 글자: 용어 카드가 늘 나를 향하게 돌림(billboard). 기울어진 글자를 피함
+- 시점 돌리기: drag와 화살표 키. Pointer Lock은 sandbox가 걸린 iframe에서 막히므로 쓰지 않음 (claude.ai 아티팩트도 iframe임)
+- 움직임 줄이기 설정(`prefers-reduced-motion`)이 켜져 있으면 이동 animation을 끔
+- 키보드만으로 모든 용어에 갈 수 있게 하고, 화면 낭독기용 목록 보기를 함께 둠
+
+## 기술
+
+- term-hierarchy와 같은 규칙: HTML 파일 하나, 외부 library 없음
+- CSS(Cascading Style Sheets) 3D transform(`perspective`, `transform-style: preserve-3d`, `rotateY`, `translateZ`)과 JavaScript drag로 만듦. 용어가 80~156개라 WebGL은 쓰지 않음
+- 글자가 HTML로 남으므로 term-hierarchy의 색, 설명 상자, 밑줄 표시를 다시 씀
+- GitHub Pages판은 `data/`의 JSON을 읽음. claude.ai 아티팩트판은 JSON을 HTML 안에 넣은 파일 하나로 따로 만듦
+
+## 효과 측정
+
+- 질문: 1인칭으로 공부한 용어가 2D로 공부한 용어보다 다음 날 더 잘 떠오르나
+- 방법: 한 계층도의 용어를 무작위로 반씩 나눔. 반은 2D, 반은 1인칭으로 같은 시간 동안 공부함. 다음 날 용어 이름만 보고 # 정의를 적어, 맞힌 비율을 비교함
+- 반복: 계층도를 바꿔 최소 2번. 두 번째에는 2D와 1인칭에 배정하는 절반을 맞바꿈
+- 판정: 차이가 용어 단위 bootstrap 신뢰구간 밖이면 개선 또는 회귀, 안이면 노이즈
+- 대상: 처음 보는 용어가 많아야 공정함. term-hierarchy에서 초안을 쓰고 있는 llm-model 계층도로 첫 실험을 함
+- 한계: 참여자가 나 한 명이라 일반화할 수 없음
+
+근거
+- Krokos 외(2018): VR(Virtual Reality) headset 조건이 desktop 조건보다 회상 정확도가 8.8% 높았음. 단 두 조건 모두 3D였고, 2D와 비교한 연구는 아님
+- Ware와 Franck(1996): 3D graph를 입체로 보여 주고 머리 움직임에 맞춰 시점을 바꾸자, 이해할 수 있는 graph 크기가 3배가 됨. 머리 움직임 연동만 쓰면 2.2배, 입체만 쓰면 1.6배라 움직임 단서가 더 중요했음
+- Munzner: 추상 network를 3D로 그리려면 신중한 정당화가 필요하다고 경고함 (가려짐, 원근 왜곡, 기울어진 글자)
+- desktop browser에서 1인칭과 2D의 기억 효과를 비교한 직접 증거는 찾지 못함. 그래서 직접 잼
+
+## 단계
+
+| 단계 | 할 일 | 끝났다고 볼 기준 |
+|---|---|---|
+| M0 데이터 | `tools/extract.mjs`로 계층도 4개를 JSON으로 뽑음 | 용어 수가 원본과 같고, `INC`, `COMP`, `REL`이 가리키는 id가 모두 있음 |
+| M1 정지 화면 | 한 용어에 서서 여섯 방향의 이웃을 보여 주고, 누르면 그 용어로 바뀜 | `llm-app.html`의 140개 용어 모두에서 오류 없이 열림 |
+| M2 이동 | 걸어가는 animation, 지나온 길, 검색 순간 이동 | 움직임 줄이기 설정에서 animation이 꺼짐 |
+| M3 minimap | 2D 계층도를 작게 두고 현재 위치를 표시 | minimap을 눌러도 그 용어로 이동함 |
+| M4 아티팩트판 | JSON을 넣은 HTML 파일 하나 | claude.ai 아티팩트에서 drag와 키보드로 돌아감 |
+| M5 효과 측정 | 위 실험 | 결과 카드 |
+| M6 옮기기 (조건부) | 효과가 있으면 term-hierarchy에 보기 전환으로 넣고, writing-rules.md에 1인칭 절(방향 문법, 보이는 범위, 이동)을 새로 씀 | term-hierarchy 계층도에서 2D와 1인칭을 오갈 수 있음 |
+
+## 폴더 구조 (예정)
+
+```
+term-hierarchy-fpv/
+├── README.md        # 이 설계
+├── tools/
+│   └── extract.mjs  # term-hierarchy HTML에서 데이터를 뽑는 script
+├── data/            # 계층도별 JSON (원본 commit hash 포함)
+├── index.html       # 1인칭 보기 (GitHub Pages판)
+├── dist/            # claude.ai 아티팩트판 HTML
+└── results/         # 효과 측정 결과 카드
+```
+
+## 알려진 위험
+
+- 위치에 뜻이 없는 3D는 장식일 뿐이고 평면보다 읽기 나쁨. 방향 문법이 이 위험을 막는 장치임
+- 이웃이 많은 용어는 한 방향에 몰림. 5개 제한과 「더 보기」로 막음
+- 자동 밑줄 규칙이 term-hierarchy와 어긋나면 선행 개념이 틀어짐. 같은 규칙을 쓰고, 계층도 페이지의 밑줄 결과와 대조하는 검사를 M0에 넣음
+- term-hierarchy 데이터가 바뀌면 JSON을 다시 뽑아야 함. 원본 commit hash로 어긋남을 찾음
+
+## 출처
+
+- [Ware와 Franck 1996 (UNH 저장소)](https://scholars.unh.edu/ccom/939)
+- [Krokos 외 2018 (Springer)](https://link.springer.com/article/10.1007%2Fs10055-018-0346-3), [UMD 보도자료](https://www.umiacs.umd.edu/about-us/news/people-recall-information-better-through-virtual-reality-says-new-umd-study)
+- [Munzner 경험칙 slide](https://cs.ubc.ca/~tmm/talks/vad/VAD-rules.pdf)
+- 방향마다 관계의 뜻을 주는 배치의 선례: [TheBrain 도움말](https://help.thebrain.com/androidphone/thoughtrelationships.html)
+- [MDN Pointer Lock API](https://developer.mozilla.org/en-US/docs/Web/API/Pointer_Lock_API)
