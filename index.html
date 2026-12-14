@@ -94,12 +94,12 @@
   .card .rg { display: block; margin-bottom: 1px; font-size: 11px; line-height: 1.3; color: #80deea; }
   .card.bridge.warn .rg { color: var(--jp-warn-color1); }
   .card .detail .why { margin: 2px 0 4px; font-size: 12px; line-height: 1.6; color: var(--jp-ui-font-color2); }
-  /* 두 단계 이웃 카드 (M3.1): 바로 이웃보다 1.75배 멀리 있어 작게 보이고, 흐리게 둠. 가리키거나 펼치면 또렷해짐 */
+  /* 두 단계 이웃 카드 (M3.1): 바로 이웃보다 1.75배 멀리 있어 작게 보이고, 흐리게 둠.
+     누를 수 없음 (2026-12-14 사용자 요청: 선으로 이어진 바로 이웃 카드로 먼저 날아가 한 단계씩 다가감). 마우스는 카드를 지나 뒤의 공간에 닿아
+     drag와 빈 곳 누르기가 됨. 이름은 크게 씀: 멀어서 화면에서는 19px × (R / R2) ≈ 11px로 보임. 15px 그대로면 8.5px라 읽기 어려웠음 */
+  .card.far { max-width: 340px; pointer-events: none; }
   .card.far > .float { opacity: .5; }
-  .card.far:hover > .float, .card.far:focus-within > .float, .card.far.open > .float { opacity: 1; }
-  /* 접혀 있을 때만 이름을 크게 씀: 멀어서 화면에서는 19px × (R / R2) ≈ 11px로 보임. 15px 그대로면 8.5px라 읽기 어려웠음 */
-  .card.far:not(.open) { max-width: 340px; }
-  .card.far:not(.open) .nm { font-size: 19px; }
+  .card.far .nm { font-size: 19px; }
   /* 3인칭 보기 (M3.6): 가운데 카드(지금 용어). 바로 이웃 카드의 1.25배 크기, 흰 테두리. 1인칭에서는 눈 자리라 숨김 */
   .card.center { max-width: 325px; }
   .card.center > .float { border: 2px solid rgba(255, 255, 255, .92); box-shadow: 0 0 28px rgba(200, 220, 255, .5), 0 6px 18px rgba(0, 0, 0, .5); }
@@ -250,7 +250,7 @@
   #list button:hover, #list button:focus-visible { background: rgba(120, 150, 255, .2); outline: none; }
   #list .none { color: var(--dim); font-size: 12px; padding: 0 6px; }
   #list .two { margin: 4px 6px 0; font-size: 11px; color: var(--dim); }
-  #list button.far { font-size: 13px; color: var(--jp-ui-font-color2); }
+  #list .far { padding: 2px 6px; font-size: 13px; color: var(--jp-ui-font-color2); }
   #msg { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; padding: 24px; }
   #msg > div { max-width: 620px; padding: 16px 20px; border-radius: 10px; background: rgba(8, 10, 22, .94); border: 1px solid rgba(255, 255, 255, .2);
                white-space: pre-wrap; }
@@ -324,6 +324,7 @@
       <li>drag나 화살표 키: 둘러보기 (확대하면 덜 돎)</li>
       <li>1 앞, 2 오른쪽, 3 뒤, 4 왼쪽, 5 위, 6 아래: 그 방향 보기</li>
       <li>카드 누르기: 정의 보기, 한 번 더: 날아가기. Tab으로 카드를 고르면 그 방향으로 돎</li>
+      <li>흐린 두 단계 카드: 누를 수 없음. 선으로 이어진 앞 카드로 먼저 날아감</li>
       <li>「/」: 찾기</li>
       <li>휠, trackpad 오므리기, +, -: 확대 (1~2.5배), 0: 1배</li>
       <li>1배에서 한 번 더 축소, V, 「3인칭」: 지금 용어를 밖에서 보기 (drag로 돌기, 휠로 거리. 카드나 V, Esc로 1인칭)</li>
@@ -532,11 +533,11 @@
     return [f, [-f[2], 0, f[0]], [0, 1, 0]];
   }
   // 카드까지 거리 (M3.1): 바로 이웃 R, 혼동 주의 R_WARN, 두 단계 이웃 R2 (item.r. 이름표는 R).
-  // 정의를 펼친 카드는 조금 앞으로 다가와 이웃 카드보다 앞에 보임. 두 단계 카드도 글을 읽을 수 있게 바로 이웃 거리 안으로 옴
+  // 정의를 펼친 카드는 조금 앞으로 다가와 이웃 카드보다 앞에 보임 (두 단계 카드는 누를 수 없어 펼치지 않음)
   function posOf(item) {
     if (item.center) return [0, 0, 0];                   // 3인칭의 가운데 카드 (M3.6)
     const [f, u, v] = frame(DIR[item.dir]);
-    const r = item.id && item.id === selected ? Math.min(item.r || R, R) * 0.9 : item.r || R;
+    const r = (item.r || R) * (item.id && item.id === selected ? 0.9 : 1);
     const k = 1 + (SPREAD3 - 1) * k3;                    // 3인칭에서 무리 안 간격을 넓힘 (M3.6)
     return norm([0, 1, 2].map((i) => f[i] + (u[i] * item.a + v[i] * item.b) * k)).map((c) => c * r);
   }
@@ -806,26 +807,29 @@
     items.push(centerItem);
   }
   // 용어 카드: 이름 버튼과 펼쳐지는 정의 칸(관계 설명, 구획, # 정의).
-  // ring 2는 두 단계 이웃 카드 (M3.1): 더 멀리(R2) 놓여 작고 흐리게 보이고, 정의 칸에 거쳐 가는 바로 이웃 용어를 적음.
+  // ring 2는 두 단계 이웃 카드 (M3.1): 더 멀리(R2) 놓여 작고 흐리게 보임. 누를 수 없어(2026-12-14 사용자 요청) 이름만 두고, 선으로 이어진
+  // 바로 이웃 카드로 날아간 뒤에 그 용어의 카드를 누름. 단추는 disabled라 Tab으로 가지 않고, 화면 낭독기에는 거쳐 가는 용어와 함께 읽힘.
   // 다리 카드 (M3.4): 다른 구역의 용어. 이름 위에 구역 이름을 적고, 펼치면 같은 뜻인지 이름만 같은지와 그 까닭을 보여 줌.
   // 한 번 더 누르면 날지 않고 그 구역으로 순간 이동함
   function addCard(dirKey, a, b, n, i, ring = 1) {
-    const t = termOf(n), el = document.createElement("div"), open = selected === n.id;
-    el.className = "card" + (ring === 2 ? " far" : "") + (n.bridge ? " bridge" : "") + (n.warn ? " warn" : "") + (open ? " open" : "");
+    const t = termOf(n), el = document.createElement("div"), far2 = ring === 2, open = !far2 && selected === n.id;
+    el.className = "card" + (far2 ? " far" : "") + (n.bridge ? " bridge" : "") + (n.warn ? " warn" : "") + (open ? " open" : "");
     el.style.setProperty("--bob", (6 + (i % 4)) + "s");
     el.style.setProperty("--delay", (-1.3 * i) + "s");
-    const sec = n.bridge ? secName(t, U[n.h]) : secName(t), dir = DIR[dirKey], via = ring === 2 ? plainOf(byId[n.via].html.name) : "";
-    const cap = (ring === 2 ? `두 단계: ${esc(via)} → ${esc(plainOf(t.html.name))} (${tick(n.cap)})` : tick(n.cap)) + (sec ? ", " + esc(sec) : "");
-    el.innerHTML = `<div class="float"><button type="button" aria-expanded="${open}">` +
-      (n.bridge ? `<span class="rg">${esc(shortOf(n.h))} 구역</span>` : "") +
-      `<span class="nm">${t.html.name}</span><span class="hint">${n.bridge ? "한 번 더 누르면 그 구역으로 순간 이동" : "한 번 더 누르면 이동"}</span></button>` +
-      `<div class="detail"><div class="cap">${cap}</div>${n.bridge ? `<div class="why">${esc(n.why)}</div>` : ""}` +
-      `${n.bridge ? defIn(t, n.h) : t.html.def}</div></div>`;
+    const sec = n.bridge ? secName(t, U[n.h]) : secName(t), dir = DIR[dirKey], via = far2 ? plainOf(byId[n.via].html.name) : "";
+    const cap = tick(n.cap) + (sec ? ", " + esc(sec) : "");
+    el.innerHTML = `<div class="float"><button type="button"${far2 ? " disabled" : ` aria-expanded="${open}"`}>` +
+      (n.bridge ? `<span class="rg">${esc(shortOf(n.h))} 구역</span>` : "") + `<span class="nm">${t.html.name}</span>` +
+      (far2 ? "</button></div>"
+        : `<span class="hint">${n.bridge ? "한 번 더 누르면 그 구역으로 순간 이동" : "한 번 더 누르면 이동"}</span></button>` +
+          `<div class="detail"><div class="cap">${cap}</div>${n.bridge ? `<div class="why">${esc(n.why)}</div>` : ""}` +
+          `${n.bridge ? defIn(t, n.h) : t.html.def}</div></div>`);
     el.dataset.id = n.id; el.dataset.dir = dirKey;          // 실제 입력 검사(tools/selftest.mjs)가 카드를 찾는 열쇠
-    const item = { el, dir: dirKey, a, b, id: n.id, ring, r: ring === 2 ? R2 : n.warn ? R_WARN : R, via: n.via, warn: n.warn,
+    const item = { el, dir: dirKey, a, b, id: n.id, ring, r: far2 ? R2 : n.warn ? R_WARN : R, via: n.via, warn: n.warn,
       kind: n.kind, head: n.head, bridge: !!n.bridge, region: n.h, tid: n.tid, same: n.same };   // w, h는 관계선이 쓰는 카드 크기라 구역은 region
     const btn = el.querySelector("button");
-    btn.setAttribute("aria-label", `${dir.name}${ring === 2 ? `, 두 단계 (${via} 거쳐)` : ""}, ${plainOf(tick(n.cap))}: ${plainOf(t.html.name)}`);
+    btn.setAttribute("aria-label", `${dir.name}${far2 ? `, 두 단계 (${via} 거쳐)` : ""}, ${plainOf(tick(n.cap))}: ${plainOf(t.html.name)}`);
+    if (far2) { world.appendChild(el); items.push(item); return; }   // 두 단계 카드: 누르기, 초점, 가리키기를 받지 않음
     btn.addEventListener("click", () => { if (!dragged) pickCard(n.id, item); });
     // Tab으로 카드에 가면 그 방향으로 돎. 마우스로 누를 때는 돌지 않음: 누르는 순간 돌면 손을 떼기 전에 카드가 밀려나
     // 누른 것이 무시되고 시점만 돌았음 (M3.5 정리에서 찾아 고침)
@@ -916,14 +920,15 @@
     fitPanels();
     render();
   }
-  // 공간에 있는 카드를 글 목록으로. 두 단계 이웃(M3.1)은 방향마다 바로 이웃 밑에 거쳐 가는 용어와 함께 적음
+  // 공간에 있는 카드를 글 목록으로. 두 단계 이웃(M3.1)은 방향마다 바로 이웃 밑에 거쳐 가는 용어와 함께 적음.
+  // 공간의 두 단계 카드처럼 누를 수 없어 단추가 아닌 글로 적음 (2026-12-14): 거쳐 가는 바로 이웃으로 날아간 뒤에 고름
   function fillList() {
     list.innerHTML = DIRS.map((d) => `<h2>${d.name}: ${d.what}</h2>` + (nb[d.key].length
       ? nb[d.key].map((n) => `<button type="button" data-go="${esc(n.id)}">${termOf(n).html.name}` +
         ` <span class="pa">${tick(n.cap)}</span></button>`).join("")
       : `<div class="none">없음</div>`) + ((far[d.key] || []).length
-      ? `<div class="two">두 단계</div>` + far[d.key].map((n) => `<button type="button" class="far" data-go="${esc(n.id)}">` +
-        `${byId[n.id].html.name} <span class="pa">${esc(plainOf(byId[n.via].html.name))} 거쳐</span></button>`).join("")
+      ? `<div class="two">두 단계: 거쳐 가는 용어로 먼저 감</div>` + far[d.key].map((n) => `<div class="far">` +
+        `${byId[n.id].html.name} <span class="pa">${esc(plainOf(byId[n.via].html.name))} 거쳐</span></div>`).join("")
       : "")).join("");
   }
   // 최근 8곳만 보이고, 앞 칸을 누르면 browser 방문 기록을 그만큼 되돌림
@@ -1238,7 +1243,7 @@
   function select(id) {
     selected = id;
     for (const it of items) {
-      if (!it.id) continue;
+      if (!it.id || it.ring === 2) continue;               // 두 단계 카드는 펼치지 않음 (누를 수 없음)
       const open = it.id === id;
       it.el.classList.toggle("open", open);
       it.el.querySelector("button").setAttribute("aria-expanded", String(open));
@@ -1249,30 +1254,28 @@
     render();
   }
   const deselect = () => { if (selected !== null) select(null); };
-  // 3인칭에서 누르면 1인칭으로 돌아오며 그 카드를 펼침 (M3.6. 「한 번 누르면 정의, 한 번 더 누르면 이동」 규칙을 지킴)
+  // 3인칭에서 누르면 1인칭으로 돌아오며 그 카드를 펼침 (M3.6. 「한 번 누르면 정의, 한 번 더 누르면 이동」 규칙을 지킴).
+  // 두 단계 카드는 두 시점 모두 누를 수 없음 (2026-12-14 사용자 요청. 단추가 disabled라 보통은 여기에 오지 않음)
   function pickCard(id, item) {
-    if (flying) return;
+    if (flying || item.ring === 2) return;
     if (view === 3) { exitThird(item); return; }
     if (selected === id) flyTo(id, item);
     else select(id);
   }
-  // 목록 보기와 아래 설명의 밑줄 용어: 공간에 그 카드가 있으면 그쪽으로 돌아 정의를 펼치고, 한 번 더 누르면 날아감.
-  // 「더 보기」로 접혀 있으면 그 카드가 든 쪽을 펼쳐서 보여 줌. 두 단계 카드가 「더 보기」를 펼친 방향이라 숨어 있으면 그 방향을 접음.
-  // 공간에 카드가 없는 용어(※ 문장에만 나온 용어)는 바로 순간 이동.
+  // 목록 보기와 아래 설명의 밑줄 용어: 공간에 그 용어의 바로 이웃 카드가 있으면 그쪽으로 돌아 정의를 펼치고, 한 번 더 누르면 날아감.
+  // 「더 보기」로 접혀 있으면 그 카드가 든 쪽을 펼쳐서 보여 줌.
+  // 누를 수 있는 카드가 없는 용어(두 단계 카드의 용어, ※ 문장에만 나온 용어)는 바로 순간 이동. 두 단계 카드는 펼치지 않음 (2026-12-14 사용자 요청).
   // "@구역/id"는 다른 구역의 용어 (M3.4): 다리 카드면 그 카드를 펼치고, 다리 카드 정의 속 밑줄처럼 카드가 없으면 그 구역으로 순간 이동
   function selectOrGo(id) {
     const ext = extOf(id);
     if (flying || (ext ? !U[ext[1]] || !U[ext[1]].byId[ext[2]] : !byId[id])) return;
-    let item = items.find((it) => it.id === id);
-    if (!item) {
-      const d = DIRS.find((x) => nb[x.key].some((n) => n.id === id));
-      const f = DIRS.find((x) => (far[x.key] || []).some((n) => n.id === id));
-      if (d) expanded[d.key] = Math.floor(nb[d.key].findIndex((n) => n.id === id) / PAGE);
-      else if (f) delete expanded[f.key];
-      if (d || f) {
-        build();
-        item = items.find((it) => it.id === id);
-      }
+    const cardOf = () => items.find((it) => it.id === id && it.ring !== 2);
+    let item = cardOf();
+    const d = !item && DIRS.find((x) => nb[x.key].some((n) => n.id === id));
+    if (d) {
+      expanded[d.key] = Math.floor(nb[d.key].findIndex((n) => n.id === id) / PAGE);
+      build();
+      item = cardOf();
     }
     if (!item) { if (ext) jump(ext[2], "push", ext[1]); else jump(id); return; }
     if (view === 3) { exitThird(item); return; }          // 3인칭: 카드 누르기와 같음. 카드가 없는 용어는 위에서 3인칭 그대로 순간 이동 (M3.6)
@@ -1428,7 +1431,7 @@
     return shift("in", { y0: yaw, y1: yaw, p0: pitch, p1, z0: zoom, d: 0 });
   }
   // 3인칭 → 1인칭. item이 없으면(가운데 카드, V 키, 단추, Esc) 지금 용어에서 3인칭 pitch대로 (-50~50도면 수평, 넘으면 위나 아래를 봄).
-  // 이웃 카드나 두 단계 카드면 들어가면서 그 카드 쪽으로 돌아, 한 번의 움직임으로 그 카드를 보며 끝나고 그 카드를 펼침
+  // 이웃 카드면 들어가면서 그 카드 쪽으로 돌아, 한 번의 움직임으로 그 카드를 보며 끝나고 그 카드를 펼침 (두 단계 카드는 누를 수 없음)
   function exitThird(item) {
     if (view !== 3 || flying) return Promise.resolve();
     const card = item && item.id ? item : null;
@@ -2015,15 +2018,22 @@
     const atMin = near(dist3, DMIN * d0, 0.5) && view === 3;
     if (!atMax || !atMin) bad("wheel", `3인칭 휠 거리 (dmax에서 멈춤 ${atMax}, dmin에서 멈추고 3인칭 그대로 ${atMin})`);
     pass("wheel");
-    // 두 단계 카드: d0에서는 숨고(누를 수도 없음), 0.8·d0보다 가까우면 다 보임
+    // 두 단계 카드: d0에서는 숨고, 0.8·d0보다 가까우면 다 보임. 보여도 누를 수 없음 (1인칭과 같음, 2026-12-14 사용자 요청):
+    // 단추가 disabled이고 마우스가 카드를 지나감. 화면 안에 있는 카드는 가운데를 눌러도 카드가 잡히지 않음
     const fh = D.terms.find((t) => DIRS.some((d) => farNeighbors(t.id, nbOf(t.id))[d.key].length)) || D.terms[0];
     instantTo(fh.id);
     yaw = 30; pitch = PITCH3;
     setDist(d0); paint();
     const f2 = items.filter((it) => it.ring === 2), hidF = f2.every((it) => it.el.style.visibility === "hidden");
     setDist(0.8 * d0); paint();
-    const showF = farShow() > 0.999 && f2.some((it) => it.el.style.visibility !== "hidden");
-    if (f2.length && (!hidF || !showF)) bad("far", `두 단계 카드 (d0에서 숨음 ${hidF}, 0.8·d0에서 보임 ${showF})`);
+    const shownF = f2.filter((it) => it.el.style.visibility !== "hidden"), showF = farShow() > 0.999 && shownF.length > 0;
+    const pressF = shownF.filter((it) => {
+      const r = it.el.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+      const h = x > 0 && x < innerWidth && y > 0 && y < innerHeight ? document.elementFromPoint(x, y) : null;
+      return !it.el.querySelector("button").disabled || getComputedStyle(it.el).pointerEvents !== "none" || (h && it.el.contains(h));
+    }).map((it) => it.id);
+    if (f2.length && (!hidF || !showF || pressF.length))
+      bad("far", `두 단계 카드 (d0에서 숨음 ${hidF}, 0.8·d0에서 보임 ${showF}, 누를 수 있는 카드 ${pressF.join(", ") || "없음"})`);
     pass("far");
     // 자리 (6번): 카드, 이름표, 가운데 카드가 자기 자리(투영한 곳)에서 2px 안에 그려지는지 (거리 둘, pitch 셋, yaw 여덟)
     const mid = (el) => { const b = el.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; };
@@ -2197,7 +2207,7 @@
       useRegion(h);
       counts[h] = D.terms.length;
       for (const t of D.terms) {
-        const tag = `${h}/${t.id}`, mine = h === home;              // 뒤의 검사(펼치기, 두 단계 카드 고르기)는 시작 구역의 용어로 함
+        const tag = `${h}/${t.id}`, mine = h === home;              // 뒤의 검사(펼치기, 두 단계 카드 막힘)는 시작 구역의 용어로 함
         try {
           instantTo(t.id);
           for (const d of DIRS) {
@@ -2361,9 +2371,12 @@
       stopAnim();
       deselect();
     }
-    // 두 단계 카드 고르기 (M3.1): 화면에서 바로 이웃 카드보다 작게 보이고, 한 번 누르면 바로 이웃 거리 안으로 다가와 정의를 펼치고,
-    // 한 번 더 누르면 그 용어로 날아가는지
-    let farPick = "건너뜀";
+    // 두 단계 카드 (M3.1. 2026-12-14부터 누를 수 없음, 사용자 요청): 화면에서 바로 이웃 카드보다 작게 보이고,
+    // - 단추가 disabled(Tab으로 가지 않음)이고, 카드 가운데를 누르면 카드가 아닌 것이 잡힘(마우스가 뒤의 공간에 닿음). click()이나 pickCard()로도 펼쳐지거나 이동하지 않음
+    // - 목록 보기의 두 단계 줄은 단추가 아닌 글
+    // - 한 단계씩 다가감: 거쳐 가는 카드를 두 번 눌러 날아가면 그 용어가 바로 이웃이 되어, 두 번 눌러 갈 수 있음
+    // - 밑줄 용어(selectOrGo)가 두 단계 용어를 가리키면 카드를 펼치지 않고 그 용어로 순간 이동
+    let farLock = "건너뜀";
     if (farHost) {
       instantTo(farHost);
       paint();
@@ -2371,15 +2384,40 @@
       const scale = (it) => it.el.getBoundingClientRect().height / it.el.offsetHeight;
       const smaller = scale(fi) < scale(ni) * 0.8;
       if (!smaller) errors.push(`두 단계 카드가 바로 이웃 카드보다 작게 보이지 않음 (${scale(fi).toFixed(2)}배, ${scale(ni).toFixed(2)}배)`);
+      const fb = fi.el.querySelector("button"), fr = fi.el.getBoundingClientRect();
+      const hit = document.elementFromPoint(fr.left + fr.width / 2, fr.top + fr.height / 2);
       dragged = false;
-      const fb = fi.el.querySelector("button");
       fb.click();
-      const closer = selected === fi.id && cur === farHost && fi.el.classList.contains("open") && dist(fi) < R;
-      if (!closer) errors.push("두 단계 카드를 한 번 누르면 이동하지 않고 정의를 펼치며 바로 이웃 거리 안으로 다가와야 함");
-      fb.click();
+      pickCard(fi.id, fi);
+      const passes = getComputedStyle(fi.el).pointerEvents === "none" && !!hit && !fi.el.contains(hit);
+      const locked = fb.disabled && passes && selected === null && cur === farHost && !fi.el.classList.contains("open");
+      if (!locked) errors.push(`두 단계 카드 ${fi.id}를 누를 수 있음 (disabled ${fb.disabled}, 가운데에 잡힌 것 ${hit ? hit.className || hit.tagName : "없음"}, 펼친 카드 ${selected}, 지금 ${cur})`);
+      const rows = [...list.querySelectorAll(".far")], want = DIRS.reduce((s, d) => s + (far[d.key] || []).length, 0);
+      const listOk = rows.length === want && rows.every((r) => r.tagName !== "BUTTON" && !r.querySelector("button, [data-go]"));
+      if (!listOk) errors.push(`목록 보기의 두 단계 줄 ${rows.length}개(예상 ${want}개)가 누를 수 없는 글이어야 함`);
+      const via = items.find((it) => it.ring === 1 && it.id === fi.via && it.dir === fi.dir);
+      let stepOk = false;
+      if (via) {
+        const vb = via.el.querySelector("button");
+        vb.click();
+        vb.click();
+        await waitIdle();
+        const atVia = cur === fi.via, isNear = DIRS.some((d) => nb[d.key].some((n) => n.id === fi.id));
+        selectOrGo(fi.id);
+        const opened = selected === fi.id;
+        stopAnim();
+        selectOrGo(fi.id);
+        await waitIdle();
+        stepOk = atVia && isNear && opened && cur === fi.id;
+        if (!stepOk) errors.push(`두 단계 용어 ${fi.id}에 한 단계씩 가지 못함 (${fi.via}에 도착 ${atVia}, 거기서 바로 이웃 ${isNear}, 펼침 ${opened}, 지금 ${cur})`);
+      } else errors.push(`두 단계 카드 ${fi.id}가 거쳐 가는 카드 ${fi.via}가 같은 방향에 없음`);
+      instantTo(farHost);
+      selectOrGo(fi.id);
+      const noOpen = selected === null;
       await waitIdle();
-      if (cur !== fi.id) errors.push(`펼친 두 단계 카드를 한 번 더 눌러도 이동하지 않음 (${fi.id})`);
-      farPick = smaller && closer && cur === fi.id ? "통과" : "실패";
+      const jumpOk = noOpen && cur === fi.id;
+      if (!jumpOk) errors.push(`밑줄 용어가 두 단계 용어 ${fi.id}를 가리키면 카드를 펼치지 않고 순간 이동해야 함 (펼친 카드 ${selected}, 지금 ${cur})`);
+      farLock = smaller && locked && listOk && stepOk && jumpOk ? "통과" : "실패";
     }
     // 관계선 모양, 자리, 그려지는 animation (M3.3)
     // - 도착한 바로 뒤에는 선이 아직 자라는 중이고(움직임 줄이기 설정이면 이미 다 그려짐), 잠시 뒤에는 모두 다 그려지는지
@@ -2561,7 +2599,7 @@
     if (!NO_HISTORY && !useHistory) errors.push("browser 방문 기록을 쓸 수 있는데 프로그램 안의 기록으로 바뀜");
     const result = { hierarchy: home, terms: total, regions: counts, cards, crowded: crowded.length,
       motion: reduce ? "줄임" : "켜짐", search: `${searchOk}/${total}`, hud: hudToggle, map: mapOk, pick, flight, back, listPick,
-      far: farCards, farTerms, farPick, lines: lineOk, lineKinds, shownLines, place: placeOk, axis, zoom: zoomOk,
+      far: farCards, farTerms, farLock, lines: lineOk, lineKinds, shownLines, place: placeOk, axis, zoom: zoomOk,
       bridgePairs: bridgePairs.length, bridgeCards, region: regionOk, bridge: bridgeOk, universe: uniMapOk, history: histMode,
       mapHit: { whole: `${hitWhole}/${allKeys.length}`, region: `${hitRegion === null ? "-" : hitRegion}/${hereKeys.length}`, miss: hitMiss.slice(0, 5) },
       view: LOCK1 ? "1only" : start.view === 3 ? "3으로 시작" : "1", third, errors };
@@ -2575,7 +2613,7 @@
       `두 단계 카드 ${farCards}장 (용어 ${farTerms}개에서), 다리 ${bridgePairs.length}쌍 (다리 카드 ${bridgeCards}장)\n` +
       `찾기 ${result.search}, 아래 상자 토글 ${hudToggle}, 2D 지도 ${mapOk}, ` +
       `한 번 눌러 정의 보기 ${pick}, 한 번 더 눌러 날아가기 ${flight}, 지나온 길로 돌아가기 ${back}, ` +
-      `접힌 카드 목록에서 고르기 ${listPick}, 두 단계 카드 고르기 ${farPick}, 관계선 ${lineOk}, 자리 ${placeOk}, 세 축 ${axis}, 확대 축소 ${zoomOk}, ` +
+      `접힌 카드 목록에서 고르기 ${listPick}, 두 단계 카드 막힘과 한 단계씩 가기 ${farLock}, 관계선 ${lineOk}, 자리 ${placeOk}, 세 축 ${axis}, 확대 축소 ${zoomOk}, ` +
       `구역 고르기 ${regionOk}, 다리 ${bridgeOk}, 우주 지도 ${uniMapOk}, 움직임 ${result.motion}, 방문 기록 ${histMode}\n` +
       `3인칭 (시점 ${result.view}): ${thirdText}${third.screen ? `, 화면 ${third.screen.size} d0 ${third.screen.d0} 겹친 곳 ${third.screen.overlapCasePct}%` +
         (third.screen.overlapCaseMax === null ? "" : ` (기준 ${third.screen.overlapCaseMax}% 이하)`) + ` 가장 큰 겹침 ${third.screen.worstOverlap}%` : ""}\n오류 ${errors.length}개` +
