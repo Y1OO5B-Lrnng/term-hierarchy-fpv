@@ -74,8 +74,8 @@ python -m http.server 8000              # 또는 VS Code의 Live Server로 index
     - 계층도 4개가 한 우주의 구역으로 함께 열림 (M3.4). 위 막대의 「구역」 칸, 찾기, 다리 카드, 2D 지도로 다른 구역에 가고, 지나온 길은 구역이 바뀌어도 이어짐
     - 오른쪽 맨 앞의 다리 카드(이름 위에 다른 구역 이름)는 다른 구역에 같은 이름으로 나오는 용어. 청록 테두리는 같은 뜻, 주황 테두리는 이름만 같음. 한 번 더 누르면 그 구역으로 순간 이동함
 - 주소 뒤에 붙이는 조건: `?h=oop`(시작 구역), `&t=embedding`(시작 용어), `&yaw=90&pitch=0`(시작 시점), `&zoom=1.5`(시작 배율, 1~2.5), `&view=3`(3인칭으로 시작), `&view=1only`(3인칭 끔, M5 효과 측정의 1인칭 조건), `&selftest=1`(자체 검사), `&nohistory=1`(browser 방문 기록을 쓸 수 없는 곳 흉내)
-- 자체 검사 전체: `powershell -File tools\selftest.ps1` (Windows, Node와 Edge 필요)
-- GitHub Pages는 아직 꺼져 있음. 저장소 Settings의 Pages에서 Branch를 `main`, 폴더를 `/ (root)`로 고르면 `https://y1oo5b-lrnng.github.io/term-hierarchy-fpv/`에서 열림
+- 자체 검사 전체: `powershell -File tools\selftest.ps1` (Windows, Node, Python, Edge 필요). Python은 local server(`http.server`)에 씀. 기본 경로 `%LOCALAPPDATA%\Python\bin\python.exe`에 없으면 `-Python <python.exe 경로>`로 줌
+- GitHub Pages: `https://y1oo5b-lrnng.github.io/term-hierarchy-fpv/` (`main` 브랜치의 루트 폴더, M0부터 켜져 있음). `main`에 push할 때마다 1분 안쪽으로 자동 배포되어, push한 내용이 바로 공개됨
 
 ### 데이터 다시 뽑기 (M0)
 
@@ -476,7 +476,7 @@ M3.6 결과 (2026-12-14)
 - 하지 못한 것: trackpad 관성과 오므리기 (기기 없음), 실제 sandbox iframe 안 검사 (M4)
 - 설계 문서 `docs/m3.6-third-person.md`는 이 README로 옮기고 지움. 시험판 결과, 확정 전 검토 11가지, 참고 자료마다 판단에 쓴 내용은 commit `478280c`의 그 파일에 있음
 
-M3.6 기준 18가지 (설계 문서 15절의 번호 그대로라, 검사 코드 주석의 「15절 N번」도 이 번호). 괄호는 확인한 검사
+M3.6 기준 18가지 (설계 문서 15절의 번호 그대로이고, 검사 코드 주석의 「M3.6 기준」 N번이 이 번호). 괄호는 확인한 검사
 1. 1인칭 배율은 1~2.5배. 1배에서 축소 휠이 한 칸 모이면 3인칭. 휠 축소로 1배에 닿은 뒤와 3인칭으로 바뀐 직후에는 0.3초 끊기기 전까지 이어지는 휠을 버림 (자체 검사, input의 실제 휠)
 2. 3인칭에 들어가면 거리 d0, yaw 그대로, pitch는 보던 방향대로(수평 -28도, 위 +70도, 아래 -70도), 펼친 카드가 접힘 (자체 검사)
 3. 우주의 459개 용어 모두에서, d0일 때 여섯 무리 이름표가 위 막대와 아래 상자 사이에 있음 (자체 검사는 그 창 크기, layout은 다섯 크기)
