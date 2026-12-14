@@ -280,9 +280,10 @@
   <span class="find"><input id="q" type="search" placeholder="용어 찾기 ( / )" autocomplete="off" spellcheck="false" role="combobox"
     aria-label="용어 찾기" aria-autocomplete="list" aria-controls="sugg" aria-expanded="false"><ul id="sugg" role="listbox" hidden></ul></span>
   <button id="backBtn" type="button" disabled>뒤로</button>
+  <button id="zoomBtn" type="button" title="누르면 1배로 돌아감 (0 키)">배율 1.0</button>
   <span id="facing" aria-live="polite"></span>
   <button id="listBtn" type="button" aria-expanded="false" aria-controls="list">목록 보기</button>
-  <span class="help">drag나 화살표 키: 둘러보기 / 1 앞, 2 오른쪽, 3 뒤, 4 왼쪽, 5 위, 6 아래 / 카드 누르기: 정의 보기, 한 번 더: 날아가기 / 「/」: 찾기 / Backspace: 뒤로 / Esc: 정의 접기</span>
+  <span class="help">drag나 화살표 키: 둘러보기 / 1 앞, 2 오른쪽, 3 뒤, 4 왼쪽, 5 위, 6 아래 / 카드 누르기: 정의 보기, 한 번 더: 날아가기 / 「/」: 찾기 / 휠, +, -: 확대 축소, 0: 1배 / Backspace: 뒤로 / Esc: 정의 접기</span>
   <nav id="trail" aria-label="지나온 길"></nav>
 </header>
 
@@ -319,6 +320,7 @@
   const AX_N = 48;                    // 원 하나의 점선 수. 7.5도마다 하나라 축 끝 여섯 곳에 점선 가운데가 옴
   const AXL_DROP = 0.14;              // 축 끝 이름을 축 끝에서 화면 아래로 내리는 양. 카드 배치와 같은 단위(화면 거리 / P)라 126px
   const AXL_SIDE = 0.02;              // 축 끝 이름을 세로 선의 오른쪽으로 비키는 양(18px). 선이 글자를 가로지르지 않게 함
+  const ZMIN = 0.5, ZMAX = 2.5, ZSTEP = 1.1; // 확대 축소 범위와 휠 한 칸, 키 한 번의 배율 (M3.5)
   const LINE_MS = 520;                // 관계선 하나가 다 그려지는 시간 (M3.3)
   const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -352,6 +354,8 @@
   let far = {};                       // 방향마다 두 단계 이웃 [{ id, cap, warn, via }] (M3.1)
   const nbCache = new Map();          // 용어마다 neighbors() 결과. 계층도를 바꾸면 비움
   const axisDashes = [], axisLabels = [];   // 세 축의 점선과 축 끝 이름 (M3.2). 계층도와 상관없어 처음 한 번 만듦
+  let zoom = 1, zoomAnim = null;     // 확대 축소 배율 (M3.5). 화면 거리 P와 world의 translateZ에 함께 곱함
+  const PZ = () => P * zoom;
   let lines = [], hudBox = null;      // 관계선 (M3.3), 「현재 내 위치」 상자의 화면 자리
   const scr = { cx: 0, cy: 0 };       // 화면 가운데 (투영의 중심)
   const NS = "http://www.w3.org/2000/svg", linkG = $("linkG");
@@ -442,7 +446,7 @@
   const norm = (v) => { const l = Math.hypot(...v) || 1; return v.map((c) => c / l); };
   // 공간의 점이 화면에 그려지는 자리 [x, y]와 원근 배율 P / 깊이. 투영 계산은 모두 여기를 거침 (M3.5 확대 축소에서 P만 바꾸면 되게)
   function project(p) {
-    const c = camSpace(p), s = P / -c[2];
+    const c = camSpace(p), s = PZ() / -c[2];
     return [scr.cx + c[0] * s, scr.cy + c[1] * s, s];
   }
   // 방향마다 화면 오른쪽(u)과 화면 아래(v). 위와 아래는 지금 yaw에 맞춰 돌려서 카드 줄이 화면과 나란하게 함
@@ -482,7 +486,8 @@
   }
   // 한 번 그리기. 보통은 render()로 다음 화면 그리기 때 한 번만 부르고, 자체 검사는 바로 부름
   function paint() {
-    world.style.transform = `translateZ(${P}px) rotateX(${pitch}deg) rotateY(${yaw}deg) ` +
+    scene.style.perspective = PZ() + "px";
+    world.style.transform = `translateZ(${PZ()}px) rotateX(${pitch}deg) rotateY(${yaw}deg) ` +
       `translate3d(${(-cam[0]).toFixed(1)}px, ${(-cam[1]).toFixed(1)}px, ${(-cam[2]).toFixed(1)}px)`;
     items.forEach(place);
     axisLabels.forEach(placeAxisLabel);
@@ -1135,6 +1140,62 @@
   scene.addEventListener("pointerup", endDrag);
   scene.addEventListener("pointercancel", endDrag);
 
+  /* ---------- 확대 축소 (M3.5, README의 「확대 축소 설계」) ----------
+     눈은 그대로 두고 시야각만 바꿈. at = [화면 x, y]를 주면 그 자리에 보이던 방향이 확대 뒤에도 같은 자리에 오도록 yaw와 pitch를 돌림 */
+  // 화면의 점 (x, y)에 보이는 공간의 방향 (camSpace를 거꾸로)
+  function dirAt(x, y) {
+    const c = [x - scr.cx, y - scr.cy, -PZ()], a = yaw * DEG, b = pitch * DEG;
+    const yy = c[1] * Math.cos(b) + c[2] * Math.sin(b), z1 = -c[1] * Math.sin(b) + c[2] * Math.cos(b);
+    return norm([c[0] * Math.cos(a) - z1 * Math.sin(a), yy, c[0] * Math.sin(a) + z1 * Math.cos(a)]);
+  }
+  function setZoom(z, at) {
+    z = Math.max(ZMIN, Math.min(ZMAX, z));
+    if (Math.abs(z - zoom) < 1e-6) return;
+    const w = at && !flying ? dirAt(at[0], at[1]) : null;
+    zoom = z;
+    if (w) {
+      const p = w.map((c, i) => cam[i] + c * R);
+      // Newton 방법: yaw와 pitch를 조금씩 움직여 본 기울기로, 투영 자리와 휠 자리의 차이를 없애는 만큼 돌림 (몇 번이면 1px 안으로 맞음)
+      const h = 0.01;
+      for (let k = 0; k < 8; k++) {
+        const [px, py] = project(p);
+        const ex = px - at[0], ey = py - at[1];
+        if (Math.hypot(ex, ey) < 0.05) break;
+        yaw += h; const [ax, ay] = project(p); yaw -= h;
+        pitch += h; const [bx, by] = project(p); pitch -= h;
+        const j11 = (ax - px) / h, j21 = (ay - py) / h, j12 = (bx - px) / h, j22 = (by - py) / h, det = j11 * j22 - j12 * j21;
+        if (!det) break;
+        yaw -= (j22 * ex - j12 * ey) / det;
+        pitch = Math.max(-89, Math.min(89, pitch - (-j21 * ex + j11 * ey) / det));
+      }
+    }
+    $("zoomBtn").textContent = `배율 ${zoom.toFixed(1)}`;
+    render();
+  }
+  // 키보드와 「배율」 단추: 화면 가운데 기준으로 부드럽게 (움직임 줄이기면 바로)
+  function zoomTo(z) {
+    z = Math.max(ZMIN, Math.min(ZMAX, z));
+    if (zoomAnim) cancelAnimationFrame(zoomAnim);
+    zoomAnim = null;
+    if (reduce) { setZoom(z); return; }
+    const z0 = zoom, t0 = performance.now(), MS = 180;
+    const step = (now) => {
+      const k = Math.min(1, (now - t0) / MS);
+      setZoom(z0 * Math.pow(z / z0, easeOut(k)));
+      zoomAnim = k < 1 ? requestAnimationFrame(step) : null;
+    };
+    zoomAnim = requestAnimationFrame(step);
+  }
+  // 휠 한 칸(deltaY 100px)에 1.1배. trackpad 두 손가락 오므리기는 ctrlKey가 붙은 wheel로 오므로 같이 받고 browser의 페이지 확대를 막음
+  window.addEventListener("wheel", (e) => {
+    if (!e.ctrlKey && !e.target.closest("#scene")) return;
+    e.preventDefault();
+    const dy = Math.max(-100, Math.min(100, e.deltaY * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 100 : 1)));
+    if (zoomAnim) { cancelAnimationFrame(zoomAnim); zoomAnim = null; }
+    setZoom(zoom * Math.pow(ZSTEP, -dy / 100), [e.clientX, e.clientY]);
+  }, { passive: false });
+  $("zoomBtn").addEventListener("click", () => zoomTo(1));
+
   document.addEventListener("keydown", (e) => {
     const tag = e.target.tagName;
     if (tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA") return;
@@ -1143,6 +1204,9 @@
     if (k === "Backspace") { if (trail.length > 1 && !flying) history.back(); e.preventDefault(); return; }
     if ((k === "Enter" || k === " ") && e.target.matches && e.target.matches(".lk[data-go]")) { selectOrGo(e.target.dataset.go); e.preventDefault(); return; }
     if (k === "Escape") { deselect(); return; }
+    if (k === "+" || k === "=") { zoomTo(zoom * ZSTEP); e.preventDefault(); return; }
+    if (k === "-" || k === "_") { zoomTo(zoom / ZSTEP); e.preventDefault(); return; }
+    if (k === "0") { zoomTo(1); e.preventDefault(); return; }
     if (flying) return;
     const num = "123456".indexOf(k);
     if (k.length === 1 && num >= 0) { face(DIRS[num].key); e.preventDefault(); return; }
@@ -1607,6 +1671,9 @@
     const off = (el) => { const [x, y] = mid(el); return Math.hypot(x - cx, y - cy); };
     const CROSS = { front: ["h", "v1"], back: ["h", "v1"], right: ["h", "v2"], left: ["h", "v2"], up: ["v1", "v2"], down: ["v1", "v2"] };
     let worst = 0, axisBad = 0;
+    // 확대 축소 (M3.5): 0.5배, 1배, 2.5배에서 모두 같은 검사를 함
+    for (const zz of [1, ZMIN, ZMAX]) {
+    setZoom(zz);
     for (const d of DIRS) {
       yaw = d.yaw === null ? 0 : d.yaw;
       pitch = d.pitch;
@@ -1617,7 +1684,7 @@
         if (px >= 0 && px <= innerWidth && py >= 0 && py <= innerHeight) worst = Math.max(worst, Math.hypot(x - px, y - py));
       }
       const lab = axisLabels.find((l) => l.dir === d.key);
-      if (lab.hide || off(lab.el) > lim) { axisBad++; errors.push(`${d.name} 방향을 볼 때 축 끝 이름이 화면 가운데 가까이 없음`); }
+      if (lab.hide || off(lab.el) > lim * Math.max(1, zoom)) { axisBad++; errors.push(`${d.name} 방향을 볼 때 축 끝 이름이 화면 가운데 가까이 없음`); }
       for (const c of CROSS[d.key])
         if (!axisDashes.some((s) => s.circle === c && !s.hide && off(s.el) < lim)) { axisBad++; errors.push(`${d.name} 방향을 볼 때 ${c} 원의 점선이 화면 가운데를 지나지 않음`); }
     }
@@ -1626,7 +1693,7 @@
     // 이름의 왼쪽 끝과 세로 가운데가 거기서 AXL_SIDE, AXL_DROP만큼(그 깊이의 원근 배율을 곱해) 비킨 자리에 있는지 잼
     yaw = 45; pitch = 0;
     paint();
-    for (const [key, ax] of [["front", cx - P], ["right", cx + P]]) {
+    for (const [key, ax] of [["front", cx - PZ()], ["right", cx + PZ()]]) {
       const l = axisLabels.find((x) => x.dir === key), b = l.el.getBoundingClientRect(), s = project(l.p)[2];
       const ex = ax + AXL_SIDE * AX_R * s, ey = cy + AXL_DROP * AX_R * s;
       if (l.hide || Math.abs(b.left - ex) > 3 || Math.abs(b.top + b.height / 2 - ey) > 3) {
@@ -1634,6 +1701,19 @@
         errors.push(`앞과 오른쪽 사이를 볼 때 「${DIR[key].name}」 이름이 공간에 고정된 자리에 없음 (${b.left.toFixed(0)}, ${(b.top + b.height / 2).toFixed(0)}, 예상 ${ex.toFixed(0)}, ${ey.toFixed(0)})`);
       }
     }
+    }
+    // 휠 자리 기준 확대: 화면 가운데에서 비킨 점에 보이던 방향이 1배 → 2.5배 → 0.5배 → 1배에서 같은 자리에 남는지
+    setZoom(1); yaw = 20; pitch = 10; paint();
+    const at = [cx + innerWidth * 0.3, cy - innerHeight * 0.25], wd = dirAt(at[0], at[1]);
+    let anchor = 0;
+    for (const zz of [ZMAX, ZMIN, 1]) {
+      setZoom(zz, at); paint();
+      const [px, py] = project(wd.map((c) => c * R));
+      anchor = Math.max(anchor, Math.hypot(px - at[0], py - at[1]));
+    }
+    const zoomOk = anchor <= 1 && Math.abs(zoom - 1) < 1e-6 ? "통과" : "실패";
+    if (zoomOk !== "통과") errors.push(`확대 축소: 휠 자리의 방향이 최대 ${anchor.toFixed(1)}px 어긋남`);
+    setZoom(1);
     yaw = 0; pitch = 0;
     paint();
     const placeOk = worst <= 2 ? "통과" : "실패", axis = axisBad ? "실패" : "통과";
@@ -1709,7 +1789,7 @@
     }
     const result = { hierarchy: home, terms: total, regions: counts, cards, crowded: crowded.length,
       motion: reduce ? "줄임" : "켜짐", search: `${searchOk}/${total}`, hud: hudToggle, map: mapOk, pick, flight, back, listPick,
-      far: farCards, farTerms, farPick, lines: lineOk, lineKinds, shownLines, place: placeOk, axis,
+      far: farCards, farTerms, farPick, lines: lineOk, lineKinds, shownLines, place: placeOk, axis, zoom: zoomOk,
       bridgePairs: bridgePairs.length, bridgeCards, region: regionOk, bridge: bridgeOk, universe: uniMapOk,
       mapHit: { whole: `${hitWhole}/${allKeys.length}`, region: `${hitRegion === null ? "-" : hitRegion}/${hereKeys.length}`, miss: hitMiss.slice(0, 5) }, errors };
     const pre = document.createElement("pre");
@@ -1722,7 +1802,7 @@
       `두 단계 카드 ${farCards}장 (용어 ${farTerms}개에서), 다리 ${bridgePairs.length}쌍 (다리 카드 ${bridgeCards}장)\n` +
       `찾기 ${result.search}, 아래 상자 토글 ${hudToggle}, 2D 지도 ${mapOk}, ` +
       `한 번 눌러 정의 보기 ${pick}, 한 번 더 눌러 날아가기 ${flight}, 지나온 길로 돌아가기 ${back}, ` +
-      `접힌 카드 목록에서 고르기 ${listPick}, 두 단계 카드 고르기 ${farPick}, 관계선 ${lineOk}, 자리 ${placeOk}, 세 축 ${axis}, ` +
+      `접힌 카드 목록에서 고르기 ${listPick}, 두 단계 카드 고르기 ${farPick}, 관계선 ${lineOk}, 자리 ${placeOk}, 세 축 ${axis}, 확대 축소 ${zoomOk}, ` +
       `구역 고르기 ${regionOk}, 다리 ${bridgeOk}, 우주 지도 ${uniMapOk}, 움직임 ${result.motion}\n오류 ${errors.length}개` +
       (errors.length ? "\n\n" + errors.slice(0, 20).join("\n") : ""));
   }
@@ -1746,6 +1826,7 @@
     // 공유용 시작 시점 (?yaw=90&pitch=0)
     if (q.has("yaw")) yaw = Number(q.get("yaw")) || 0;
     if (q.has("pitch")) pitch = Math.max(-89, Math.min(89, Number(q.get("pitch")) || 0));
+    if (q.has("zoom")) setZoom(Number(q.get("zoom")) || 1);   // 시작 배율 (M3.5, ?zoom=1.5)
     render();
     if (q.get("selftest") === "1") selftest();
   })();
@@ -1758,7 +1839,8 @@
     terms: () => D.terms.map((t) => t.id),
     regions: () => INDEX.map((h) => h.name),
     bridges: (key) => (bridgeMap.get(key) || []).map((b) => ({ to: `${b.h}/${b.id}`, same: b.same })),
-    state: () => ({ hierarchy: D && D.name, term: cur, selected, yaw, pitch, cam: cam.slice(), flying, trail: trail.map((s) => s.t),
+    zoom: (z, at) => setZoom(z, at),
+    state: () => ({ hierarchy: D && D.name, zoom, term: cur, selected, yaw, pitch, cam: cam.slice(), flying, trail: trail.map((s) => s.t),
       trailRegions: trail.map((s) => s.h) })
   };
 })();
