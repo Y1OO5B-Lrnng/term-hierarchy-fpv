@@ -7,7 +7,7 @@
 <style>
   /* 우주에 떠 있는 무중력 상태에서 용어 하나를 가운데 두고 여섯 방향의 이웃 용어를 봄.
      M1 정지 화면, M2 떠서 날아가는 이동, 지나온 길, 검색 순간 이동, M3 2D 지도, M3.1 거리감, M3.2 세 축의 선,
-     M3.3 관계선, M3.4 한 우주(구역 4개와 다리), M3.5 확대 축소와 정리(작은 화면, 방문 기록 없는 곳, 키보드 focus).
+     M3.3 관계선, M3.4 한 우주(구역 4개와 다리), M3.5 확대 축소와 정리(작은 화면, 방문 기록 없는 곳, 키보드 focus), M3.6 3인칭 보기.
      term-hierarchy와 같은 규칙: HTML 파일 하나, 외부 library 없음. 3D는 CSS 3D transform만 씀 */
   :root {
     /* term-hierarchy 설명 박스와 같은 색 (Jupyter 다크 테마) */
@@ -100,6 +100,14 @@
   /* 접혀 있을 때만 이름을 크게 씀: 멀어서 화면에서는 19px × (R / R2) ≈ 11px로 보임. 15px 그대로면 8.5px라 읽기 어려웠음 */
   .card.far:not(.open) { max-width: 340px; }
   .card.far:not(.open) .nm { font-size: 19px; }
+  /* 3인칭 보기 (M3.6): 가운데 카드(지금 용어). 바로 이웃 카드의 1.25배 크기, 흰 테두리. 1인칭에서는 눈 자리라 숨김 */
+  .card.center { max-width: 325px; }
+  .card.center > .float { border: 2px solid rgba(255, 255, 255, .92); box-shadow: 0 0 28px rgba(200, 220, 255, .5), 0 6px 18px rgba(0, 0, 0, .5); }
+  .card.center button { padding: 9px 16px 11px; }
+  .card.center .here { display: block; font-size: 11px; line-height: 1.4; color: var(--label); }
+  .card.center .nm { font-size: 19px; }
+  /* 별을 담는 판: 3인칭에서 눈을 따라 옮김 */
+  #sky { position: absolute; left: 0; top: 0; width: 0; height: 0; transform-style: preserve-3d; }
   /* 세 축 (M3.2): 나를 둘러싼 큰 원 세 개를 점선으로. 수평 원은 파랑, 위아래를 지나는 수직 원 둘은 보라. 축 끝 이름도 같은 색 */
   .axd { position: absolute; left: 0; top: 0; height: 5px; border-radius: 3px; pointer-events: none; }
   .axd.h { background: rgba(110, 160, 255, .42); box-shadow: 0 0 10px rgba(110, 160, 255, .45); }
@@ -127,17 +135,20 @@
   @keyframes warp { 0% { opacity: 0; } 30% { opacity: .9; } 100% { opacity: 0; } }
 
   /* ---------- 위 막대, 찾기, 지나온 길, 아래 설명, 목록 보기 ---------- */
-  /* 위 막대 (M3.5 정리): 조작 단추 줄(.row)과 지나온 길 줄. 폭 900px 이상이면 단추 줄이 한 줄이고 오른쪽에 단추 하나(M3.6) 자리가 남음.
+  /* 위 막대 (M3.5 정리): 조작 단추 줄(.row)과 지나온 길 줄. 폭 900px 이상이면 단추 줄이 한 줄 (M3.6의 「3인칭」 단추가 남겨 둔 자리를 씀).
      폭 1200px보다 좁으면 제목은 화면 낭독기에만 남김(창 제목에도 있음). 900px보다 좁으면 단추 줄이 두 줄까지 접힘 */
   #bar { position: fixed; left: 0; right: 0; top: 0; z-index: 10; padding: 8px 16px 14px; font-size: 13px;
          background: linear-gradient(rgba(2, 3, 10, .9), rgba(2, 3, 10, 0)); }
   #bar .row { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; }
   #bar .row > * { flex: none; white-space: nowrap; }
   @media (min-width: 900px) { #bar .row { flex-wrap: nowrap; } }
+  /* 찾기 칸 폭은 #bar #q로 씀: 아래의 #q 규칙이 뒤에 있어 #q로만 쓰면 덮여서, M3.5 정리의 150px이 적용되지 않았음 (M3.6에서 찾아 고침) */
   @media (max-width: 1199.98px) {
     #bar h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-    #q { width: 150px; }
+    #bar #q { width: 150px; }
   }
+  /* 폭 900~1000px: 「3인칭」 단추(M3.6)가 들어가 한 줄이 넘쳐서(가장 긴 「보는 방향」 문장에서 38px) 찾기 칸을 줄임 */
+  @media (max-width: 999.98px) { #bar #q { width: 120px; } }
   #bar h1 { margin: 0; font-size: 15px; font-weight: 600; }
   #bar select, #bar button { font: inherit; color: var(--text); background: rgba(20, 26, 48, .9); border: 1px solid rgba(255, 255, 255, .22);
                              border-radius: 6px; padding: 2px 8px; }
@@ -145,6 +156,8 @@
   #facing { color: var(--label); }
   #helpBtn { min-width: 26px; font-weight: 600; }
   #helpBtn[aria-expanded="true"] { background: rgba(120, 150, 255, .35); }
+  /* 「3인칭」 단추 (M3.6): 이름은 그대로 두고 눌린 상태(aria-pressed)를 모양으로 보임 */
+  #viewBtn[aria-pressed="true"] { background: rgba(120, 150, 255, .4); border-color: rgba(200, 220, 255, .75); }
   #helpBox { position: absolute; right: 16px; top: calc(100% - 10px); z-index: 12; width: min(460px, calc(100vw - 32px)); padding: 8px 14px;
              border-radius: 10px; background: rgba(8, 10, 22, .96); border: 1px solid rgba(255, 255, 255, .2); font-size: 12px; color: var(--jp-ui-font-color2); }
   #helpBox[hidden] { display: none; }
@@ -291,7 +304,7 @@
 <div id="warp" aria-hidden="true"></div>
 
 <header id="bar">
-  <!-- 조작 단추 줄. 폭 900px 이상이면 한 줄이고, M3.6의 「1인칭 / 3인칭」 단추 하나가 더 들어갈 자리를 남김 (M3.5 정리) -->
+  <!-- 조작 단추 줄. 폭 900px 이상이면 한 줄 (M3.5 정리가 남겨 둔 자리에 M3.6의 「3인칭」 단추가 들어감) -->
   <div class="row">
     <h1>용어 계층도 1인칭 보기</h1>
     <label>구역 <select id="pick"></select></label>
@@ -299,6 +312,7 @@
       aria-label="용어 찾기" aria-autocomplete="list" aria-controls="sugg" aria-expanded="false"><ul id="sugg" role="listbox" hidden></ul></span>
     <button id="backBtn" type="button" disabled>뒤로</button>
     <button id="zoomBtn" type="button" title="누르면 1배로 돌아감 (0 키)">배율 1.0</button>
+    <button id="viewBtn" type="button" aria-pressed="false" title="지금 용어를 밖에서 보기. 다시 누르면 1인칭 (V 키)">3인칭</button>
     <span id="facing" aria-live="polite"></span>
     <button id="listBtn" type="button" aria-expanded="false" aria-controls="list">목록 보기</button>
     <button id="helpBtn" type="button" aria-expanded="false" aria-controls="helpBox" aria-label="조작 안내" title="조작 안내">?</button>
@@ -311,9 +325,10 @@
       <li>1 앞, 2 오른쪽, 3 뒤, 4 왼쪽, 5 위, 6 아래: 그 방향 보기</li>
       <li>카드 누르기: 정의 보기, 한 번 더: 날아가기. Tab으로 카드를 고르면 그 방향으로 돎</li>
       <li>「/」: 찾기</li>
-      <li>휠, trackpad 오므리기, +, -: 확대 축소, 0: 1배</li>
+      <li>휠, trackpad 오므리기, +, -: 확대 (1~2.5배), 0: 1배</li>
+      <li>1배에서 한 번 더 축소, V, 「3인칭」: 지금 용어를 밖에서 보기 (drag로 돌기, 휠로 거리. 카드나 V, Esc로 1인칭)</li>
       <li>Backspace, 「뒤로」: 뒤로 가기</li>
-      <li>Esc: 정의 접기, 이 안내 닫기</li>
+      <li>Esc: 정의 접기, 3인칭에서 1인칭으로, 이 안내 닫기</li>
     </ul>
   </div>
 </header>
@@ -352,7 +367,28 @@
   const AX_N = 48;                    // 원 하나의 점선 수. 7.5도마다 하나라 축 끝 여섯 곳에 점선 가운데가 옴
   const AXL_DROP = 0.14;              // 축 끝 이름을 축 끝에서 화면 아래로 내리는 양. 카드 배치와 같은 단위(화면 거리 / P)라 126px
   const AXL_SIDE = 0.02;              // 축 끝 이름을 세로 선의 오른쪽으로 비키는 양(18px). 선이 글자를 가로지르지 않게 함
-  const ZMIN = 0.5, ZMAX = 2.5, ZSTEP = 1.1; // 확대 축소 범위와 휠 한 칸, 키 한 번의 배율 (M3.5)
+  // 확대 범위와 휠 한 칸, 키 한 번의 배율 (M3.5). M3.6부터 1배보다 작게 하지 않고, 1배에서 더 축소하면 3인칭 보기로 바뀜
+  // (0.5배에서는 카드 글자를 읽을 수 없었음, M3.5 검토 6번)
+  const ZMIN = 1, ZMAX = 2.5, ZSTEP = 1.1;
+  /* 3인칭 보기 (M3.6, docs/m3.6-third-person.md): 눈이 지금 용어 자리에서 밖으로 빠져 지금 용어와 이웃을 한눈에 봄. 카드 자리는 1인칭과 같음 */
+  const PITCH3 = -28, PITCH3_UD = 70;   // 3인칭에 들어갈 때 pitch. 위를 보던 중이면 +70(아래에서 올려다봄), 아래를 보던 중이면 -70(위에서 내려다봄)
+  const VIEW_EDGE = 50;                 // 전환할 때 「위나 아래를 보던 중」으로 치는 pitch 경계 (도)
+  const D0K = 1.45, D0_PAD = 8, D0_GROW = 1.05;   // 들어간 거리 d0: D0K × R × P / (화면 짧은 변 / 2)에서 시작해, 무리가 위 막대와 아래 상자 사이(8px 여유)에 들 때까지 5%씩 늘림
+  const DMIN = 0.5, DMAX = 1.5;         // 3인칭 거리 범위 (d0의 배수)
+  const KMIN = 0.8;                     // 3인칭 크기 보정: 카드가 화면에서 0.8배(이름 15px → 12px)보다 작아지지 않게 키움
+  const KF_LBL = 15 / 12, KF_AXL = 15 / 48;   // 무리 이름표(12px)와 축 끝 이름(48px)도 글자가 12px보다 작아지지 않게 하는 배수
+  const FADE3 = 0.55;                   // 3인칭 흐림: 가운데보다 R 가까운 카드 불투명도 1, R 먼 카드 0.55. 크기 보정이 지운 멀고 가까움을 대신함
+  const ORBIT = 0.25, PITCH3_LIM = 80;  // 3인칭 drag 1px당 눈이 도는 각도, pitch 범위
+  // 3인칭에서 무리 안 카드 간격 배수. 크기 보정으로 커진 카드가 덜 겹치게 함. 1, 1.3, 1.6, 2, 2.5를 재어 2가 가장 덜 겹침
+  // (1600×900에서 15%보다 겹친 카드 쌍이 있는 (용어, yaw) 33% → 12%, 800×600 58% → 27%. 2.5부터는 무리끼리 겹침이 늘어남)
+  const SPREAD3 = 2;
+  // 3인칭 겹침 기준 (15절 5번, 2026-12-14 사용자 결정 A안): 카드 자리는 1인칭 자리 그대로 둠(시점을 바꿔도 같은 자리이고, 끌어 돌리면 겹침이 풀림).
+  // 바로 이웃 카드 두 장이 작은 쪽 넓이의 15%보다 겹친 (용어, yaw)의 비율(%)이 창 크기별로 이 값 이하. 표에 없는 창 크기는 비율만 적음.
+  // 정할 때 값은 1600×900 12.3%, 800×600 26.7%. 이보다 나빠지면(기준을 넘으면) 자체 검사가 실패함
+  const OVERLAP_MAX = { "1600×900": 15, "800×600": 30 };
+  const VIEW_MS = 600;                  // 1인칭과 3인칭 사이 전환 시간
+  const WHEEL_REST = 300, WHEEL_ACC = 600;   // 휠 쉼: 휠이 0.3초 끊길 때까지 버림. 1배에서 모은 축소는 휠이 0.6초 끊기면 지움
+  const LOCK1 = new URLSearchParams(location.search).get("view") === "1only";   // &view=1only: 3인칭을 끔 (M5 효과 측정의 1인칭 조건)
   const LINE_MS = 520;                // 관계선 하나가 다 그려지는 시간 (M3.3)
   const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -388,6 +424,10 @@
   const axisDashes = [], axisLabels = [];   // 세 축의 점선과 축 끝 이름 (M3.2). 계층도와 상관없어 처음 한 번 만듦
   let zoom = 1, zoomAnim = null;     // 확대 축소 배율 (M3.5). 화면 거리 P와 world의 translateZ에 함께 곱함
   const PZ = () => P * zoom;
+  let view = 1;                       // 시점 (M3.6): 1 1인칭, 3 3인칭, "in" "out" 전환 중 (날아가기처럼 flying을 켜 입력을 받지 않음)
+  let dist3 = 0, d0 = 0, k3 = 0;      // 3인칭에서 지금 용어와 눈 사이 거리, 들어간 거리, 3인칭 정도(0~1. 크기 보정, 흐림, 별이 이 값으로 서서히 바뀜)
+  let centerItem = null, hintTill = 0;   // 3인칭의 가운데 카드(지금 용어), 「한 번 더 축소하면 3인칭」 알림을 보일 때까지
+  const zoomBtn = $("zoomBtn"), viewBtn = $("viewBtn");
   let lines = [], hudBox = null;      // 관계선 (M3.3), 「현재 내 위치」 상자의 화면 자리
   const scr = { cx: 0, cy: 0 };       // 화면 가운데 (투영의 중심)
   const NS = "http://www.w3.org/2000/svg", linkG = $("linkG");
@@ -467,23 +507,26 @@
 
   /* ---------- 3D 계산 ----------
      world에 translateZ(P) rotateX(pitch) rotateY(yaw) translate3d(-cam)을 걸어 눈을 cam 위치에 둠
-     (yaw +: 오른쪽으로 돎, pitch +: 위를 봄, cam: 공간 안에서 눈의 위치. 날아갈 때만 원점을 벗어남).
-     카드는 위치로 옮긴 뒤 world의 회전을 거꾸로 걸어 늘 화면과 나란히 나를 향함 (billboard) */
-  function camSpace(p) {
-    const x = p[0] - cam[0], y = p[1] - cam[1], z = p[2] - cam[2];
-    const a = yaw * DEG, b = pitch * DEG;
+     (yaw +: 오른쪽으로 돎, pitch +: 위를 봄, cam: 공간 안에서 눈의 위치. 1인칭에서는 날아갈 때만 원점을 벗어나고, 3인칭에서는 -forward × 거리 (M3.6)).
+     카드는 위치로 옮긴 뒤 world의 회전을 거꾸로 걸어 늘 화면과 나란히 나를 향함 (billboard).
+     at, yw, pt를 주면 그 눈 자리와 방향으로 계산함 (3인칭 d0 맞춤) */
+  function camSpace(p, at = cam, yw = yaw, pt = pitch) {
+    const x = p[0] - at[0], y = p[1] - at[1], z = p[2] - at[2];
+    const a = yw * DEG, b = pt * DEG;
     const x1 = x * Math.cos(a) + z * Math.sin(a), z1 = -x * Math.sin(a) + z * Math.cos(a);
     return [x1, y * Math.cos(b) - z1 * Math.sin(b), y * Math.sin(b) + z1 * Math.cos(b)];
   }
   const norm = (v) => { const l = Math.hypot(...v) || 1; return v.map((c) => c / l); };
+  // 눈이 보는 방향 forward (M3.6). dirAt()에 화면 가운데를 넣은 값과 같음. 3인칭의 눈은 -forward × 거리에서 원점(지금 용어)을 봄
+  const fwd = (yw = yaw, pt = pitch) => [Math.cos(pt * DEG) * Math.sin(yw * DEG), -Math.sin(pt * DEG), -Math.cos(pt * DEG) * Math.cos(yw * DEG)];
   // 공간의 점이 화면에 그려지는 자리 [x, y]와 원근 배율 P / 깊이. 투영 계산은 모두 여기를 거침 (M3.5 확대 축소에서 P만 바꾸면 되게)
   function project(p) {
     const c = camSpace(p), s = PZ() / -c[2];
     return [scr.cx + c[0] * s, scr.cy + c[1] * s, s];
   }
   // 방향마다 화면 오른쪽(u)과 화면 아래(v). 위와 아래는 지금 yaw에 맞춰 돌려서 카드 줄이 화면과 나란하게 함
-  function frame(dir) {
-    const f = dir.vec, a = yaw * DEG;
+  function frame(dir, yw = yaw) {
+    const f = dir.vec, a = yw * DEG;
     if (dir.key === "up") return [f, [Math.cos(a), 0, Math.sin(a)], [Math.sin(a), 0, -Math.cos(a)]];
     if (dir.key === "down") return [f, [Math.cos(a), 0, Math.sin(a)], [-Math.sin(a), 0, Math.cos(a)]];
     return [f, [-f[2], 0, f[0]], [0, 1, 0]];
@@ -491,43 +534,65 @@
   // 카드까지 거리 (M3.1): 바로 이웃 R, 혼동 주의 R_WARN, 두 단계 이웃 R2 (item.r. 이름표는 R).
   // 정의를 펼친 카드는 조금 앞으로 다가와 이웃 카드보다 앞에 보임. 두 단계 카드도 글을 읽을 수 있게 바로 이웃 거리 안으로 옴
   function posOf(item) {
+    if (item.center) return [0, 0, 0];                   // 3인칭의 가운데 카드 (M3.6)
     const [f, u, v] = frame(DIR[item.dir]);
     const r = item.id && item.id === selected ? Math.min(item.r || R, R) * 0.9 : item.r || R;
-    return norm([0, 1, 2].map((i) => f[i] + u[i] * item.a + v[i] * item.b)).map((c) => c * r);
+    const k = 1 + (SPREAD3 - 1) * k3;                    // 3인칭에서 무리 안 간격을 넓힘 (M3.6)
+    return norm([0, 1, 2].map((i) => f[i] + (u[i] * item.a + v[i] * item.b) * k)).map((c) => c * r);
   }
+  // 3인칭 크기 보정 (M3.6): 원근 배율이 s일 때 더 곱할 배율. kf는 글자 크기에 맞춘 배수 (카드 1, 이름표 KF_LBL, 축 끝 이름 KF_AXL)
+  const boost = (s, kf = 1) => Math.max(1, KMIN * k3 * kf / s);
+  // 두 단계 카드 (M3.6): 3인칭에서는 들어간 거리(d0)에서 숨고, 0.9·d0보다 가까우면 나타나기 시작해 0.8·d0에서 다 보임
+  const farShow = () => (view === 1 ? 1 : Math.max(0, Math.min(1, (0.9 * d0 - dist3) / (0.1 * d0))));
   function place(item) {
-    const p = posOf(item);
-    const behind = camSpace(p)[2] > -R * 0.12;          // 눈 뒤나 눈에 너무 가까운 카드는 숨김
-    item.el.style.visibility = behind ? "hidden" : "visible";
-    if (!behind) item.el.style.transform =
-      `translate3d(${p[0].toFixed(1)}px, ${p[1].toFixed(1)}px, ${p[2].toFixed(1)}px) rotateY(${-yaw}deg) rotateX(${-pitch}deg) translate(-50%, -50%)`;
+    const p = posOf(item), c = camSpace(p), far2 = item.ring === 2 ? farShow() : 1;
+    // 눈 뒤나 눈에 너무 가까운 카드는 숨김. 가운데 카드는 3인칭에서만 보이고, 숨은 두 단계 카드는 누를 수도 없음 (M3.6)
+    const hide = (item.center && view === 1) || far2 === 0 || c[2] > -R * 0.12;
+    item.el.style.visibility = hide ? "hidden" : "visible";
+    if (hide) return;
+    const m = boost(PZ() / -c[2], item.kf);            // 카드 가운데를 중심으로 커짐
+    item.el.style.transform = `translate3d(${p[0].toFixed(1)}px, ${p[1].toFixed(1)}px, ${p[2].toFixed(1)}px) rotateY(${-yaw}deg) rotateX(${-pitch}deg)` +
+      (m > 1.0005 ? ` scale(${m.toFixed(3)})` : "") + " translate(-50%, -50%)";
+    // 흐림 (M3.6): 3인칭에서는 멀수록 흐리게 하고, 전환 중에 눈 가까이(0.5R 안) 지나가는 카드도 흐리게 함
+    let op = far2 * (item.op0 || 1);                   // op0: 빈 방향 이름표처럼 원래 흐린 것 (CSS의 불투명도를 style이 덮으므로 여기서 곱함)
+    if (k3 > 0) op *=1 - k3 * (1 - FADE3) * Math.max(0, Math.min(1, (-c[2] - dist3 + R) / (2 * R)));
+    if (view !== 1) op *= Math.max(0, Math.min(1, (Math.hypot(p[0] - cam[0], p[1] - cam[1], p[2] - cam[2]) - 0.15 * R) / (0.35 * R)));
+    const o = op > 0.995 ? "" : op.toFixed(2);
+    if (item.el.style.opacity !== o) item.el.style.opacity = o;
   }
-  // 별과 축 점선은 자리가 고정이라 transform은 처음 한 번만 쓰고, 눈 뒤로 넘어가는지가 바뀔 때만 visibility를 고침
-  function cull(list, lim) {
+  // 별과 축 점선은 자리가 고정이라 transform은 처음 한 번만 쓰고, 눈 뒤로 넘어가는지가 바뀔 때만 visibility를 고침.
+  // off를 주면 그만큼 옮긴 자리로 봄 (3인칭에서 눈을 따라가는 별)
+  function cull(list, lim, off) {
     for (const s of list) {
-      const hide = camSpace(s.p)[2] > lim;
+      const hide = camSpace(off ? [s.p[0] + off[0], s.p[1] + off[1], s.p[2] + off[2]] : s.p)[2] > lim;
       if (hide !== s.hide) { s.hide = hide; s.el.style.visibility = hide ? "hidden" : "visible"; }
     }
   }
   // 축 끝 이름 (M3.2): 축 끝(공간에 고정된 점)에 billboard로 세우고, 화면에서 AXL_DROP만큼 내리고 AXL_SIDE만큼 오른쪽으로 비켜
-  // 그 방향의 카드 무리 밑, 세로 선의 오른쪽에 오게 함 (이름의 왼쪽 끝이 그 자리)
+  // 그 방향의 카드 무리 밑, 세로 선의 오른쪽에 오게 함 (이름의 왼쪽 끝이 그 자리).
+  // 3인칭에서는 카드처럼 크기 보정을 걺 (M3.6): 축 끝을 중심으로 커지고 비키는 양도 함께 커짐
   function placeAxisLabel(l) {
     cull([l], -AX_R * 0.12);
-    if (!l.hide) l.el.style.transform = `translate3d(${l.p[0]}px, ${l.p[1]}px, ${l.p[2]}px) rotateY(${-yaw}deg) rotateX(${-pitch}deg) ` +
-      `translate(0, -50%) translate(${(AXL_SIDE * AX_R).toFixed(1)}px, ${(AXL_DROP * AX_R).toFixed(1)}px)`;
+    if (l.hide) return;
+    const m = boost(project(l.p)[2], KF_AXL);
+    l.el.style.transform = `translate3d(${l.p[0]}px, ${l.p[1]}px, ${l.p[2]}px) rotateY(${-yaw}deg) rotateX(${-pitch}deg) ` +
+      (m > 1.0005 ? `scale(${m.toFixed(3)}) ` : "") + `translate(0, -50%) translate(${(AXL_SIDE * AX_R).toFixed(1)}px, ${(AXL_DROP * AX_R).toFixed(1)}px)`;
   }
   // 한 번 그리기. 보통은 render()로 다음 화면 그리기 때 한 번만 부르고, 자체 검사는 바로 부름
   function paint() {
+    if (view !== 1) cam = fwd().map((c) => -c * dist3);   // 3인칭 (M3.6): 눈은 -forward × 거리에서 원점(지금 용어)을 봄
     scene.style.perspective = PZ() + "px";
     world.style.transform = `translateZ(${PZ()}px) rotateX(${pitch}deg) rotateY(${yaw}deg) ` +
       `translate3d(${(-cam[0]).toFixed(1)}px, ${(-cam[1]).toFixed(1)}px, ${(-cam[2]).toFixed(1)}px)`;
+    // 별 (M3.6): 3인칭에서는 별 구가 눈을 따라감. 따라가지 않으면 눈이 별 구 밖으로 나가 별이 공 모양으로 모여 보임
+    const sk = k3 ? cam.map((c) => c * k3) : null;
+    sky.style.transform = sk ? `translate3d(${sk[0].toFixed(1)}px, ${sk[1].toFixed(1)}px, ${sk[2].toFixed(1)}px)` : "";
     items.forEach(place);
     axisLabels.forEach(placeAxisLabel);
-    cull(stars, -STAR_R * 0.1);
+    cull(stars, -STAR_R * 0.1, sk);
     cull(axisDashes, -AX_R * 0.1);
-    // aria-live 칸이라 바뀔 때만 씀. 화면을 그릴 때마다(초당 60번) 다시 쓰면 화면 낭독기가 같은 말을 되풀이할 수 있음 (M3.5 정리)
-    const fc = "보는 방향: " + facingName();
-    if (facing.textContent !== fc) facing.textContent = fc;
+    facingUI();
+    zoomLabel();
     if (paintLines(performance.now())) render();          // 관계선이 그려지는 중이면 다음 화면도 그림
   }
   let queued = false;
@@ -544,8 +609,12 @@
     return `${d.name} (${d.what})`;
   }
 
-  /* ---------- 별: 공간에 고정되어 시점을 돌리면 함께 돎 (같은 seed라 늘 같은 자리) ---------- */
+  /* ---------- 별: 공간에 고정되어 시점을 돌리면 함께 돎 (같은 seed라 늘 같은 자리) ----------
+     별은 #sky 판에 담아, 3인칭에서는 판을 눈 자리만큼 옮겨 별 구가 눈을 따라가게 함 (M3.6) */
+  const sky = document.createElement("div");
+  sky.id = "sky";
   function makeStars() {
+    world.appendChild(sky);
     let seed = 20261211;
     const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
     for (let i = 0; i < STARS; i++) {
@@ -558,7 +627,7 @@
       el.style.cssText = `width:${size}px;height:${size}px;opacity:${(0.45 + rnd() * 0.55).toFixed(2)};` +
         `background:${tint < 0.15 ? "#ffd9a0" : tint < 0.35 ? "#a8c8ff" : "#ffffff"};box-shadow:0 0 ${glow}px rgba(200,220,255,.7);` +
         `transform:translate3d(${p[0].toFixed(0)}px,${p[1].toFixed(0)}px,${p[2].toFixed(0)}px)`;
-      world.appendChild(el);
+      sky.appendChild(el);
       stars.push({ el, p });
     }
   }
@@ -606,9 +675,10 @@
     hudBox = hud.getBoundingClientRect();
   }
   // 카드가 화면에 그려진 상자: 가운데와 반폭, 반높이. billboard라 화면과 나란한 직사각형이고, 크기는 원근 배율 P / 깊이만큼 바뀜
+  // (3인칭에서는 크기 보정을 더 곱함, M3.6)
   function boxOf(it) {
-    const [x, y, s] = project(posOf(it));
-    return { x, y, hw: it.w * s / 2, hh: it.h * s / 2 };
+    const [x, y, s] = project(posOf(it)), m = boost(s, it.kf);
+    return { x, y, hw: it.w * s * m / 2, hh: it.h * s * m / 2 };
   }
   // 상자 B의 가운데에서 점 q 쪽으로 나가다 테두리를 만나는 점에서 gap만큼 더 나간 점. q가 상자 안이면 null
   function edgeOf(B, q, gap) {
@@ -636,7 +706,7 @@
   }
   // 카드를 새로 놓을 때마다 선도 새로 만듦. arrive이면 도착 animation: 바로 이웃 선부터 차례로, 두 단계 선은 조금 늦게 자람
   function makeLines(arrive) {
-    for (const it of items) if (it.ring) { it.w = it.el.offsetWidth; it.h = it.el.offsetHeight; }   // 크기를 먼저 다 읽고 나서 SVG를 고침
+    for (const it of items) if (it.ring || it.center) { it.w = it.el.offsetWidth; it.h = it.el.offsetHeight; }   // 크기를 먼저 다 읽고 나서 SVG를 고침
     linkG.textContent = "";
     lines = [];
     const now = performance.now();
@@ -658,6 +728,8 @@
   function paintLines(now) {
     let growing = false;
     const W = scr.cx * 2, H = scr.cy * 2;
+    // 3인칭 (M3.6): 내가 가운데 카드로 보이므로, 바로 이웃 선은 「현재 내 위치」 상자 대신 가운데 카드 테두리에서 나감
+    const C = view !== 1 && centerItem && centerItem.el.style.visibility !== "hidden" ? boxOf(centerItem) : null;
     for (const l of lines) {
       const it = l.it, from = l.from;
       l.k = l.t0 === -Infinity ? 1 : Math.max(0, Math.min(1, (now - l.t0) / LINE_MS));
@@ -669,8 +741,8 @@
         let a = null, b = null, o = null;
         if (B.x > -W / 2 && B.x < W * 1.5 && B.y > -H / 2 && B.y < H * 1.5) {     // 화면에서 너무 먼 카드(옆으로 80도쯤)는 긋지 않음
           const A = from ? boxOf(from) : null;
-          a = A ? edgeOf(A, [B.x, B.y], 3) : meAt(B.x);
-          o = A ? [A.x, A.y] : a;                                                  // 선이 나가는 쪽의 가운데
+          a = A ? edgeOf(A, [B.x, B.y], 3) : C ? edgeOf(C, [B.x, B.y], 3) : meAt(B.x);
+          o = A ? [A.x, A.y] : C ? [C.x, C.y] : a;                                 // 선이 나가는 쪽의 가운데
           if (a) b = edgeOf(B, o, 3);
         }
         // 두 상자가 겹치면 테두리 점의 순서가 뒤집히므로 긋지 않음 (a → b가 나가는 쪽 → 카드 방향과 같아야 함)
@@ -703,16 +775,35 @@
     `<div>${lineSvg("sib")}둥근 점선: 형제 (상위 범주가 같음)</div>`,
     `<div>${lineSvg("def")}빨간 물결선: 정의에 나옴, 정의에 씀</div>`,
     `<div>${lineSvg("bridge")}청록 실선: 다리 (다른 구역의 같은 용어)</div>`,
-    `<span class="note">「현재 내 위치」(나)에서 카드로, 두 단계 카드는 거쳐 가는 카드에서 나감. 위 넷은 2D 계층도와 같고, 아래 셋은 1인칭 보기에서 더함</span>`
+    `<span class="note" id="legendNote"></span>`
   ].join("");
+  // 범례 끝 문장: 선이 나가는 「나」가 1인칭에서는 「현재 내 위치」 상자, 3인칭에서는 가운데 카드 (M3.6)
+  const legendNote = (v) => `${v === 3 ? "가운데 카드" : "「현재 내 위치」"}(나)에서 카드로, 두 단계 카드는 거쳐 가는 카드에서 나감. ` +
+    "위 넷은 2D 계층도와 같고, 아래 셋은 1인칭 보기에서 더함";
+  $("legendNote").textContent = legendNote(1);
 
   /* ---------- 카드 만들기 ---------- */
   function addLabel(dirKey, a, b, text, empty) {
     const el = document.createElement("div");
     el.className = "lbl" + (empty ? " empty" : "");
     el.textContent = text;
+    el.dataset.dir = dirKey;                                // 검사(tools/selftest.mjs)가 이름표를 찾는 열쇠
     world.appendChild(el);
-    items.push({ el, dir: dirKey, a, b });
+    items.push({ el, dir: dirKey, a, b, kf: KF_LBL, op0: empty ? 0.45 : 1 });
+  }
+  // 3인칭의 가운데 카드 (M3.6): 지금 용어. 1인칭에서는 눈 자리라 숨김. 누르면 그 자리에서 1인칭으로 돌아감.
+  // id를 두지 않아 펼치기, 관계선, 카드 수 세기에서 빠짐 (용어는 term)
+  function addCenter() {
+    const t = byId[cur], el = document.createElement("div");
+    el.className = "card center";
+    el.innerHTML = `<div class="float"><button type="button"><span class="here">지금 용어</span><span class="nm">${t.html.name}</span></button></div>`;
+    el.dataset.id = cur; el.dataset.dir = "center";
+    const btn = el.querySelector("button");
+    btn.setAttribute("aria-label", `지금 용어 ${plainOf(t.html.name)}. 누르면 1인칭으로 돌아감`);
+    btn.addEventListener("click", () => { if (!dragged) exitThird(null); });
+    world.appendChild(el);
+    centerItem = { el, center: true, term: cur, a: 0, b: 0 };
+    items.push(centerItem);
   }
   // 용어 카드: 이름 버튼과 펼쳐지는 정의 칸(관계 설명, 구획, # 정의).
   // ring 2는 두 단계 이웃 카드 (M3.1): 더 멀리(R2) 놓여 작고 흐리게 보이고, 정의 칸에 거쳐 가는 바로 이웃 용어를 적음.
@@ -738,7 +829,8 @@
     btn.addEventListener("click", () => { if (!dragged) pickCard(n.id, item); });
     // Tab으로 카드에 가면 그 방향으로 돎. 마우스로 누를 때는 돌지 않음: 누르는 순간 돌면 손을 떼기 전에 카드가 밀려나
     // 누른 것이 무시되고 시점만 돌았음 (M3.5 정리에서 찾아 고침)
-    btn.addEventListener("focus", () => { if (!flying && btn.matches(":focus-visible") && facingDir() !== dirKey) face(dirKey); });
+    // 3인칭에서는 돌지 않음: 모든 무리가 이미 보임 (M3.6)
+    btn.addEventListener("focus", () => { if (view === 1 && !flying && btn.matches(":focus-visible") && facingDir() !== dirKey) face(dirKey); });
     // 카드를 가리키면 그 카드의 관계선을 밝게 (M3.3)
     const hover = (on) => { const l = lines.find((x) => x.it === item); if (l) l.el.classList.toggle("hover", on); };
     el.addEventListener("pointerenter", () => hover(true));
@@ -775,6 +867,7 @@
   function build(arrive = false) {
     items.forEach((it) => it.el.remove());
     items = [];
+    addCenter();                                            // 가운데 카드를 맨 앞에 두어 3인칭에서 Tab의 첫 초점이 됨 (1인칭에서는 숨어서 건너뜀)
     for (const dir of DIRS) {
       const all = nb[dir.key], page = expanded[dir.key], open = page !== undefined;
       const pages = Math.ceil(all.length / PAGE);
@@ -1020,9 +1113,11 @@
       return false;
     }
   }
+  // 방문 기록의 주소: 처음 시점(yaw, pitch, zoom)은 지움. view는 3인칭을 끄는 1only일 때만 남김 (M3.6. 시점은 기록하지 않음)
   function urlOf(id) {
     const q = new URLSearchParams(location.search);
-    q.set("h", D.name); q.set("t", id); q.delete("yaw"); q.delete("pitch");
+    q.set("h", D.name); q.set("t", id); q.delete("yaw"); q.delete("pitch"); q.delete("zoom");
+    if (q.get("view") !== "1only") q.delete("view");
     return "?" + q.toString();
   }
   function record(id, how) {
@@ -1070,17 +1165,20 @@
     });
   }
   // 순간 이동 (검색, 지나온 길, 뒤로 가기, 다리, 구역 고르기): 잠깐 어두워졌다가 앞쪽을 보며 뒤에서 미끄러져 들어옴.
-  // h가 다른 구역이면 어두워진 사이에 구역을 바꿈 (M3.4). 지나온 길은 구역이 바뀌어도 이어짐
+  // h가 다른 구역이면 어두워진 사이에 구역을 바꿈 (M3.4). 지나온 길은 구역이 바뀌어도 이어짐.
+  // 3인칭이면 시점을 그대로 둠 (M3.6): 어두워진 사이에 새 용어를 가운데 두고, 눈의 거리, yaw, pitch는 그대로
   function jump(id, how = "push", h = D.name) {
     if (flying || !U[h] || !U[h].byId[id]) return Promise.resolve();
     stopAnim();
     const arrive = () => { if (h !== D.name) useRegion(h); record(id, how); };
-    if (reduce) { arrive(); yaw = 0; pitch = 0; cam = [0, 0, 0]; setTerm(id); return Promise.resolve(); }
+    const keep = view === 3;
+    if (reduce) { arrive(); if (!keep) { yaw = 0; pitch = 0; cam = [0, 0, 0]; } setTerm(id); return Promise.resolve(); }
     flying = true;
     scene.classList.add("fade");
     // 도중에 오류가 나도 flying을 되돌림. 남아 있으면 그 뒤의 이동이 모두 막힘 (M3.5 정리)
     return sleep(160).then(() => {
       arrive();
+      if (keep) { setTerm(id); scene.classList.remove("fade"); return; }
       const start = [0, 0, R * 0.5];
       yaw = 0; pitch = 0; cam = start;
       setTerm(id);
@@ -1094,7 +1192,7 @@
   function flyTo(id, item) {
     if (item && item.bridge) return jump(item.tid, "push", item.region);   // 다리 카드: 다른 구역으로는 날지 않고 순간 이동 (M3.4)
     if (!byId[id] || flying) return Promise.resolve();
-    if (reduce || !item) return jump(id);
+    if (reduce || !item || view !== 1) return jump(id);   // 3인칭에서는 날지 않고 순간 이동 (M3.6. 2D 지도 두 번 누르기)
     stopAnim();
     flying = true;
     const p = posOf(item);
@@ -1151,8 +1249,10 @@
     render();
   }
   const deselect = () => { if (selected !== null) select(null); };
+  // 3인칭에서 누르면 1인칭으로 돌아오며 그 카드를 펼침 (M3.6. 「한 번 누르면 정의, 한 번 더 누르면 이동」 규칙을 지킴)
   function pickCard(id, item) {
     if (flying) return;
+    if (view === 3) { exitThird(item); return; }
     if (selected === id) flyTo(id, item);
     else select(id);
   }
@@ -1175,6 +1275,7 @@
       }
     }
     if (!item) { if (ext) jump(ext[2], "push", ext[1]); else jump(id); return; }
+    if (view === 3) { exitThird(item); return; }          // 3인칭: 카드 누르기와 같음. 카드가 없는 용어는 위에서 3인칭 그대로 순간 이동 (M3.6)
     if (selected === id) { flyTo(id, item); return; }
     select(id);
     if (facingDir() !== item.dir) face(item.dir);
@@ -1183,12 +1284,13 @@
     const name = facingName().split(" ")[0];
     return (DIRS.find((d) => d.name === name) || DIR.front).key;
   }
-  // 한 방향을 바라보도록 돎. 움직임 줄이기 설정이면 바로 바뀜
+  // 한 방향을 바라보도록 돎. 움직임 줄이기 설정이면 바로 바뀜.
+  // 3인칭이면 그 방향 무리가 가운데 너머로 보이는 자리로 눈이 돎 (M3.6): yaw는 그 방향, pitch -28도. 위는 +70도로 아래에서 올려다보고, 아래는 -70도로 위에서 내려다봄
   function face(key) {
-    if (flying) return;
+    if (flying || (view !== 1 && view !== 3)) return;
     const d = DIR[key];
     const ty = d.yaw === null ? yaw : yaw + wrap180(d.yaw - yaw);
-    const tp = d.pitch;
+    const tp = view === 3 ? (key === "up" ? PITCH3_UD : key === "down" ? -PITCH3_UD : PITCH3) : d.pitch;
     stopAnim();
     if (reduce) { yaw = ty; pitch = tp; render(); return; }
     const y0 = yaw, p0 = pitch, t0 = performance.now(), dur = 420;
@@ -1201,6 +1303,168 @@
     anim = requestAnimationFrame(step);
   }
 
+  /* ---------- 3인칭 보기 (M3.6, docs/m3.6-third-person.md) ----------
+     눈이 지금 용어(원점)에서 -forward × 거리 자리로 빠져, 지금 용어와 그 이웃을 밖에서 봄. 카드 자리는 1인칭과 같아 방향 문법이 그대로 읽힘.
+     들어가기: 1배에서 휠 축소를 한 칸 더 모으거나 - 키, 배율과 상관없이 V 키와 「3인칭」 단추. 돌아오기: 카드 누르기, V 키, 단추, Esc.
+     휠로는 1인칭으로 돌아오지 않음 (시점이 저절로 왔다 갔다 하지 않게) */
+  // 「현재 내 위치」 상자가 접혔을 때의 위 끝. 상자를 펼쳐도 d0가 바뀌지 않게 접힌 자리로 봄 (아래 14px, 위아래 여백 12px, 테두리 2px)
+  function hudTop0() {
+    const where = hud.querySelector(".where");
+    return where ? innerHeight - 14 - (where.offsetHeight + 14) : hud.getBoundingClientRect().top;
+  }
+  // 들어간 거리 d0: 무리 끝 점(무리마다 가운데와 옆 ±0.4, 위아래 -0.25~0.2)을 pitch PITCH3, yaw 0~345도(15도마다)에서 투영해,
+  // 모두 위 막대 아래 끝 + 8px과 아래 상자 위 끝 - 8px 사이에 들 때까지 공식 값에서 5%씩 늘림 (800×600은 위 막대가 두 줄이라 늘어남)
+  function fitD0() {
+    const top = $("bar").getBoundingClientRect().bottom + D0_PAD, bot = hudTop0() - D0_PAD;
+    const pts = DIRS.flatMap((d) => [-0.4, 0, 0.4].flatMap((a) => [-0.25, 0, 0.2].map((b) => [d, a * SPREAD3, b * SPREAD3])));
+    const fits = (dd) => {
+      for (let y = 0; y < 360; y += 15) {
+        const at = fwd(y, PITCH3).map((c) => -c * dd);
+        for (const [d, a, b] of pts) {
+          const [f, u, v] = frame(d, y);
+          const c = camSpace(norm([0, 1, 2].map((i) => f[i] + u[i] * a + v[i] * b)).map((x) => x * R), at, y, PITCH3);
+          if (c[2] > -R * 0.12) continue;
+          const sy = scr.cy + c[1] * P / -c[2];
+          if (sy < top || sy > bot) return false;
+        }
+      }
+      return true;
+    };
+    let dd = D0K * R * P / Math.min(scr.cx, scr.cy);
+    for (let n = 0; n < 40 && !fits(dd); n++) dd *= D0_GROW;
+    return dd;
+  }
+  // 창 크기나 위 막대 높이가 바뀌면 d0를 다시 구하고, 3인칭이면 거리의 d / d0 비율을 지킴 (화면이 갑자기 가까워지거나 멀어지지 않게)
+  function refitD0() {
+    if (!cur) return;
+    const nd = fitD0();
+    if (Math.abs(nd - d0) < 0.5) return;
+    if (view === 3 && d0) dist3 *= nd / d0;
+    d0 = nd;
+    render();
+  }
+  const clampDist = (d) => Math.max(DMIN * d0, Math.min(DMAX * d0, d));
+  function setDist(d) { if (view !== 3) return; dist3 = clampDist(d); render(); }
+  // 키보드와 「거리」 단추: 부드럽게 (움직임 줄이기면 바로). 확대의 zoomTo와 같은 빠르기
+  function distTo(d) {
+    if (view !== 3) return;
+    d = clampDist(d);
+    if (zoomAnim) cancelAnimationFrame(zoomAnim);
+    zoomAnim = null;
+    if (reduce) { setDist(d); return; }
+    const a = dist3, t0 = performance.now(), MS = 180;
+    const step = (now) => {
+      const k = Math.min(1, (now - t0) / MS);
+      setDist(a * Math.pow(d / a, easeOut(k)));
+      zoomAnim = k < 1 && view === 3 ? requestAnimationFrame(step) : null;
+    };
+    zoomAnim = requestAnimationFrame(step);
+  }
+  // 「보는 방향」 칸. aria-live 칸이라 바뀔 때만 씀. 화면을 그릴 때마다(초당 60번) 다시 쓰면 화면 낭독기가 같은 말을 되풀이할 수 있음 (M3.5 정리).
+  // 3인칭이면 그렇다고 알림. 전환 중에는 위 막대의 칸을 모두 그대로 두었다가 끝날 때 viewUI()에서 함께 바꿈. 시점이 바뀔 때 한 번만 알림 (M3.6)
+  function facingUI() {
+    if (view !== 1 && view !== 3) return;
+    const fc = view === 3 ? "3인칭: 지금 용어를 밖에서 봄" : performance.now() < hintTill ? "한 번 더 축소하면 3인칭" : "보는 방향: " + facingName();
+    if (facing.textContent !== fc) facing.textContent = fc;
+  }
+  // 위 막대의 「배율」 단추: 3인칭에서는 「거리 100%」(d0 / d)를 보이고, 누르면 d0로 돌아감. 전환 중에는 그대로 둠 (facingUI 설명)
+  function zoomLabel() {
+    if (view !== 1 && view !== 3) return;
+    const t = view === 3 ? `거리 ${Math.round(d0 / dist3 * 100)}%` : `배율 ${zoom.toFixed(1)}`;
+    if (zoomBtn.textContent === t) return;
+    zoomBtn.textContent = t;
+    zoomBtn.title = view === 3 ? "누르면 들어간 거리로 돌아감 (0 키)" : "누르면 1배로 돌아감 (0 키)";
+  }
+  // 시점이 바뀐 뒤: 「3인칭」 단추는 이름을 그대로 두고 눌린 상태만 바꿈(W3C APG toggle 단추), 선 범례 문장, 배율 칸, 보는 방향 칸.
+  // 화면 그리기(다음 frame)를 기다리지 않고 바로 씀: 끝난 frame에 다음 전환이 시작되어도 칸이 앞 시점에 머물지 않음
+  function viewUI() {
+    viewBtn.setAttribute("aria-pressed", String(view === 3));
+    $("legendNote").textContent = legendNote(view);
+    zoomLabel();
+    facingUI();
+  }
+  // 전환 animation (0.6초, 움직임 줄이기면 바로). 눈은 -forward × 거리에 있어, 거리가 0에서 d0로 늘면 지금 용어 자리에서 밖으로 빠짐.
+  // yaw, pitch, 거리, 배율(1로), 3인칭 정도(크기 보정, 흐림, 별)를 함께 바꿈. 전환 중에는 flying을 켜 입력을 받지 않음
+  function shift(to, o) {
+    stopAnim();
+    if (zoomAnim) { cancelAnimationFrame(zoomAnim); zoomAnim = null; }
+    view = to;
+    flying = true;
+    const set = (e) => {
+      yaw = o.y0 + (o.y1 - o.y0) * e;
+      pitch = o.p0 + (o.p1 - o.p0) * e;
+      dist3 = to === "in" ? d0 * e : o.d * (1 - e);      // 들어갈 때는 지금의 d0를 씀 (전환 중에 창 크기가 바뀌어도 d0에서 끝남)
+      zoom = o.z0 * Math.pow(1 / o.z0, e);
+      k3 = to === "in" ? e : 1 - e;
+    };
+    return new Promise((done) => {
+      const end = () => {
+        set(1);
+        yaw = o.y1; pitch = o.p1; zoom = 1;
+        view = to === "in" ? 3 : 1;
+        if (view === 1) cam = [0, 0, 0];
+        flying = false;
+        viewUI();
+        render();
+        done();
+      };
+      if (reduce) { end(); return; }
+      const t0 = performance.now();
+      const step = (now) => {
+        const k = Math.min(1, (now - t0) / VIEW_MS);
+        if (k < 1) { set(easeInOut(k)); render(); anim = requestAnimationFrame(step); }
+        else { anim = null; end(); }
+      };
+      anim = requestAnimationFrame(step);
+    });
+  }
+  // 1인칭 → 3인칭: 펼친 카드를 접고, yaw는 그대로, pitch는 보던 방향대로 (수평이면 PITCH3, 위를 보던 중이면 +70, 아래면 -70).
+  // 보던 무리가 가운데 너머로 보임. 배율은 1로
+  function enterThird() {
+    if (view !== 1 || flying || LOCK1 || !cur) return Promise.resolve();
+    deselect();
+    d0 = fitD0();
+    const p1 = pitch > VIEW_EDGE ? PITCH3_UD : pitch < -VIEW_EDGE ? -PITCH3_UD : PITCH3;
+    return shift("in", { y0: yaw, y1: yaw, p0: pitch, p1, z0: zoom, d: 0 });
+  }
+  // 3인칭 → 1인칭. item이 없으면(가운데 카드, V 키, 단추, Esc) 지금 용어에서 3인칭 pitch대로 (-50~50도면 수평, 넘으면 위나 아래를 봄).
+  // 이웃 카드나 두 단계 카드면 들어가면서 그 카드 쪽으로 돌아, 한 번의 움직임으로 그 카드를 보며 끝나고 그 카드를 펼침
+  function exitThird(item) {
+    if (view !== 3 || flying) return Promise.resolve();
+    const card = item && item.id ? item : null;
+    let y1 = yaw, p1 = pitch > VIEW_EDGE ? DIR.up.pitch : pitch < -VIEW_EDGE ? DIR.down.pitch : 0;
+    if (card && (card.dir === "up" || card.dir === "down")) p1 = DIR[card.dir].pitch;
+    else if (card) {
+      const k = k3;
+      k3 = 0;                                               // 1인칭 자리(무리 안 간격 1배)로 잼
+      const p = posOf(card);
+      k3 = k;
+      y1 = yaw + wrap180(Math.atan2(p[0], -p[2]) / DEG - yaw);
+      p1 = Math.max(-89, Math.min(89, Math.atan2(-p[1], Math.hypot(p[0], p[2])) / DEG));
+    }
+    return shift("out", { y0: yaw, y1, p0: pitch, p1, z0: 1, d: dist3 }).then(() => { if (card && items.includes(card)) select(card.id); });
+  }
+  // V 키와 「3인칭」 단추: 배율과 상관없이 바꿈
+  function toggleView() {
+    if (LOCK1 || flying) return Promise.resolve();
+    return view === 1 ? enterThird() : view === 3 ? exitThird(null) : Promise.resolve();
+  }
+  // 바로 바꿈 (시작의 &view=3, 자체 검사). pt를 주면 3인칭 pitch로 씀
+  function setViewNow(v, pt) {
+    stopAnim();
+    if (zoomAnim) { cancelAnimationFrame(zoomAnim); zoomAnim = null; }
+    flying = false;
+    zoom = 1;
+    if (v === 3) {
+      deselect();
+      d0 = fitD0();
+      view = 3; k3 = 1; dist3 = d0;
+      if (pt !== undefined) pitch = Math.max(-PITCH3_LIM, Math.min(PITCH3_LIM, pt));
+    } else { view = 1; k3 = 0; dist3 = 0; cam = [0, 0, 0]; }
+    viewUI();
+    render();
+  }
+
   /* ---------- 조작 ---------- */
   // drag: 공간을 잡아 끄는 방식 (오른쪽으로 끌면 공간이 오른쪽으로 돎). 4px 넘게 움직여야 drag로 봄
   let down = null, dragged = false;
@@ -1210,9 +1474,15 @@
     const dx = e.clientX - down.x, dy = e.clientY - down.y;
     if (!dragged && Math.hypot(dx, dy) < 4) return;
     if (!dragged) { dragged = true; scene.classList.add("drag"); scene.setPointerCapture(e.pointerId); stopAnim(); }
-    // 배율로 나눔 (M3.5 정리): 확대하면 시야각이 좁아지므로, 같은 px을 끌어도 덜 돌아야 공간이 손을 따라옴
-    yaw -= dx * DRAG / zoom;
-    pitch = Math.max(-89, Math.min(89, pitch + dy * DRAG / zoom));
+    if (view === 3) {
+      // 3인칭 (M3.6): 가운데를 중심으로 눈이 돎. 가까운 쪽 무리가 손을 따라감 (돌림판의 앞쪽을 잡아 돌리듯)
+      yaw += dx * ORBIT;
+      pitch = Math.max(-PITCH3_LIM, Math.min(PITCH3_LIM, pitch - dy * ORBIT));
+    } else {
+      // 배율로 나눔 (M3.5 정리): 확대하면 시야각이 좁아지므로, 같은 px을 끌어도 덜 돌아야 공간이 손을 따라옴
+      yaw -= dx * DRAG / zoom;
+      pitch = Math.max(-89, Math.min(89, pitch + dy * DRAG / zoom));
+    }
     down.x = e.clientX; down.y = e.clientY;
     render();
   });
@@ -1229,6 +1499,7 @@
     return norm([c[0] * Math.cos(a) - z1 * Math.sin(a), yy, c[0] * Math.sin(a) + z1 * Math.cos(a)]);
   }
   function setZoom(z, at) {
+    if (view !== 1) return;                               // 3인칭은 배율 1의 P로 그림 (M3.6)
     z = Math.max(ZMIN, Math.min(ZMAX, z));
     if (Math.abs(z - zoom) < 1e-6) return;
     const w = at && !flying ? dirAt(at[0], at[1]) : null;
@@ -1249,11 +1520,12 @@
         pitch = Math.max(-89, Math.min(89, pitch - (-j21 * ex + j11 * ey) / det));
       }
     }
-    $("zoomBtn").textContent = `배율 ${zoom.toFixed(1)}`;
+    zoomLabel();
     render();
   }
   // 키보드와 「배율」 단추: 화면 가운데 기준으로 부드럽게 (움직임 줄이기면 바로)
   function zoomTo(z) {
+    if (view !== 1) return;
     z = Math.max(ZMIN, Math.min(ZMAX, z));
     if (zoomAnim) cancelAnimationFrame(zoomAnim);
     zoomAnim = null;
@@ -1266,15 +1538,42 @@
     };
     zoomAnim = requestAnimationFrame(step);
   }
-  // 휠 한 칸(deltaY 100px)에 1.1배. trackpad 두 손가락 오므리기는 ctrlKey가 붙은 wheel로 오므로 같이 받고 browser의 페이지 확대를 막음
+  // 휠은 모두 「칸 수 n」(축소 쪽이 +)으로 바꿔 다룸 (M3.6). 한 칸에 1.1배.
+  // 마우스 휠: deltaY(줄, 쪽 단위는 px로)를 ±100으로 자른 값 / 100. trackpad 두 손가락 오므리기는 ctrlKey가 붙은 wheel로 오므로 같이 받고
+  // browser의 페이지 확대를 막음: deltaY를 ±10으로 자른 값 / 9.53이라 배율이 exp(-deltaY / 100)씩 바뀌어 browser 기본 확대와 같은 빠르기.
+  // 1인칭: 확대는 휠 자리 기준. 축소는 1배에서 멈추고, 1배에서 한 칸을 더 모으면 3인칭으로. 3인칭: 거리를 바꾸고 1인칭으로는 돌아가지 않음.
+  // 휠 쉼: 휠 축소로 1배에 닿은 뒤와 3인칭으로 바뀐 뒤에는 휠이 0.3초 끊길 때까지 오는 휠을 버림 (trackpad 관성이 1~2초 이어져서)
+  let wheelAt = -Infinity, wheelRest = false, wheelAcc = 0;
   window.addEventListener("wheel", (e) => {
     if (!e.ctrlKey && !e.target.closest("#scene")) return;
     e.preventDefault();
-    const dy = Math.max(-100, Math.min(100, e.deltaY * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 100 : 1)));
+    const now = performance.now(), gap = now - wheelAt;
+    wheelAt = now;
+    if (wheelRest && gap < WHEEL_REST) return;
+    wheelRest = false;
+    if (gap > WHEEL_ACC) wheelAcc = 0;
+    const n = e.ctrlKey ? Math.max(-10, Math.min(10, e.deltaY)) / 9.53
+      : Math.max(-100, Math.min(100, e.deltaY * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 100 : 1))) / 100;
+    if (!n) return;
     if (zoomAnim) { cancelAnimationFrame(zoomAnim); zoomAnim = null; }
-    setZoom(zoom * Math.pow(ZSTEP, -dy / 100), [e.clientX, e.clientY]);
+    if (view === 3) { if (!flying) setDist(dist3 * Math.pow(ZSTEP, n)); return; }
+    if (view !== 1) return;
+    if (n < 0) { wheelAcc = 0; setZoom(zoom * Math.pow(ZSTEP, -n), [e.clientX, e.clientY]); return; }
+    if (zoom > ZMIN + 1e-6) {
+      setZoom(zoom * Math.pow(ZSTEP, -n), [e.clientX, e.clientY]);   // 1배에서 멈추고 남는 양은 버림
+      if (zoom <= ZMIN + 1e-6) {
+        wheelRest = true;
+        wheelAcc = 0;
+        if (!LOCK1) { hintTill = now + 2000; setTimeout(render, 2050); }   // 「한 번 더 축소하면 3인칭」을 잠깐 보임
+      }
+      return;
+    }
+    if (LOCK1 || flying) return;
+    wheelAcc += n;
+    if (wheelAcc >= 1 - 1e-9) { wheelAcc = 0; wheelRest = true; enterThird(); }
   }, { passive: false });
-  $("zoomBtn").addEventListener("click", () => zoomTo(1));
+  zoomBtn.addEventListener("click", () => (view === 3 ? distTo(d0) : zoomTo(1)));
+  viewBtn.addEventListener("click", () => toggleView());
 
   document.addEventListener("keydown", (e) => {
     const tag = e.target.tagName;
@@ -1283,20 +1582,32 @@
     if (k === "/") { qEl.focus(); e.preventDefault(); return; }
     if (k === "Backspace") { goBack(1); e.preventDefault(); return; }
     if ((k === "Enter" || k === " ") && e.target.matches && e.target.matches(".lk[data-go]")) { selectOrGo(e.target.dataset.go); e.preventDefault(); return; }
-    if (k === "Escape") { deselect(); return; }
-    if (k === "+" || k === "=") { zoomTo(zoom * ZSTEP); e.preventDefault(); return; }
-    if (k === "-" || k === "_") { zoomTo(zoom / ZSTEP); e.preventDefault(); return; }
-    if (k === "0") { zoomTo(1); e.preventDefault(); return; }
+    // Esc: 1인칭은 펼친 정의를 접고, 3인칭은 지금 용어에서 1인칭으로 (M3.6. 「?」 상자가 열려 있으면 상자의 처리가 먼저 받아 여기로 오지 않음)
+    if (k === "Escape") { if (view === 3) exitThird(null); else deselect(); return; }
+    // V: 3인칭과 1인칭을 오감 (M3.6). 한글 입력 상태에서는 e.key가 「ㅍ」로 와서 e.code로 받음
+    if (e.code === "KeyV" && !e.ctrlKey && !e.metaKey && !e.altKey) { toggleView(); e.preventDefault(); return; }
+    if (view !== 1 && view !== 3) return;                 // 전환 중
+    if (k === "+" || k === "=") { if (view === 3) distTo(dist3 / ZSTEP); else zoomTo(zoom * ZSTEP); e.preventDefault(); return; }
+    // -: 1배에서 누르면 3인칭으로 (키는 관성이 없어 한 번에 바꿈). 누르고 있을 때의 자동 반복으로는 바꾸지 않아 1배에서 멈춤
+    if (k === "-" || k === "_") {
+      if (view === 3) distTo(dist3 * ZSTEP);
+      else if (zoom > ZMIN + 1e-6) zoomTo(zoom / ZSTEP);
+      else if (!e.repeat) enterThird();
+      e.preventDefault();
+      return;
+    }
+    if (k === "0") { if (view === 3) distTo(d0); else zoomTo(1); e.preventDefault(); return; }
     if (flying) return;
     const num = "123456".indexOf(k);
     if (k.length === 1 && num >= 0) { face(DIRS[num].key); e.preventDefault(); return; }
-    // 화살표 한 번에 15도 ÷ 배율 (M3.5 정리). 2.5배(세로 시야각 약 23도)에서 15도씩 돌면 화면 높이의 65%가 한 번에 지나갔음
-    const st = TURN / zoom;
+    // 화살표 한 번에 15도 ÷ 배율 (M3.5 정리). 2.5배(세로 시야각 약 23도)에서 15도씩 돌면 화면 높이의 65%가 한 번에 지나갔음.
+    // 3인칭은 배율 1이라 15도씩 눈이 돎 (pitch는 ±80도까지)
+    const st = TURN / zoom, lim = view === 3 ? PITCH3_LIM : 89;
     const turn = { ArrowLeft: [-st, 0], ArrowRight: [st, 0], ArrowUp: [0, st], ArrowDown: [0, -st] }[k];
     if (turn) {
       stopAnim();
       yaw += turn[0];
-      pitch = Math.max(-89, Math.min(89, pitch + turn[1]));
+      pitch = Math.max(-lim, Math.min(lim, pitch + turn[1]));
       render();
       e.preventDefault();
     }
@@ -1361,24 +1672,27 @@
   const helpBtn = $("helpBtn"), helpBox = $("helpBox");
   function setHelp(open) { helpBox.hidden = !open; helpBtn.setAttribute("aria-expanded", String(open)); }
   helpBtn.addEventListener("click", () => setHelp(helpBox.hidden));
+  // 상자를 닫은 Esc는 다른 처리로 보내지 않음 (M3.6): 보내면 같은 Esc가 펼친 카드를 접고, 찾기 칸 글자를 지우고(browser 기본 동작도),
+  // 3인칭에서는 1인칭으로 나가 버렸음 (80dd1b8에서 실제 키 입력으로 확인)
   document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && !helpBox.hidden) { setHelp(false); helpBtn.focus(); }
+    if (e.key === "Escape" && !helpBox.hidden) { setHelp(false); helpBtn.focus(); e.stopPropagation(); e.preventDefault(); }
   }, true);
   document.addEventListener("pointerdown", (e) => {
     if (!helpBox.hidden && !helpBox.contains(e.target) && !helpBtn.contains(e.target)) setHelp(false);
   });
   // 폭 1100px보다 좁거나 높이 760px보다 낮으면 지도와 범례를 처음부터 접어 둠
   if (innerWidth < 1100 || innerHeight < 760) { setMapOpen(false); setLegendOpen(false); }
-  // 창 크기가 바뀌면 화면 가운데와 「현재 내 위치」 상자 자리를 다시 재서 관계선 끝을 맞춤 (M3.3)
-  window.addEventListener("resize", () => { measureScreen(); render(); fitPanels(); });
+  // 창 크기가 바뀌면 화면 가운데와 「현재 내 위치」 상자 자리를 다시 재서 관계선 끝을 맞춤 (M3.3). 3인칭의 d0도 다시 구함 (M3.6)
+  window.addEventListener("resize", () => { measureScreen(); refitD0(); render(); fitPanels(); });
   // 지나온 길이 채워져 위 막대가 두 줄이 되는 때처럼 막대 높이만 바뀌어도 다시 맞춤
-  new ResizeObserver(() => fitPanels()).observe($("bar"));
-  // 공간 안: 펼친 정의 칸의 밑줄 용어는 목록과 같게 처리하고, 빈 공간을 누르면 펼친 정의를 접음
+  new ResizeObserver(() => { fitPanels(); refitD0(); }).observe($("bar"));
+  // 공간 안: 펼친 정의 칸의 밑줄 용어는 목록과 같게 처리하고, 빈 공간을 누르면 펼친 정의를 접음.
+  // 3인칭에서는 빈 공간을 눌러도 아무것도 하지 않음 (drag 시작과 헷갈리지 않게, M3.6)
   scene.addEventListener("click", (e) => {
     if (dragged) return;
     const lk = e.target.closest(".lk[data-go]");
     if (lk) { selectOrGo(lk.dataset.go); return; }
-    if (!e.target.closest(".card")) deselect();
+    if (!e.target.closest(".card") && view === 1) deselect();
   });
   $("listBtn").addEventListener("click", () => {
     list.hidden = !list.hidden;
@@ -1524,7 +1838,338 @@
     while (!cond() && performance.now() - t0 < ms) await sleep(30);
     return cond();
   };
+  /* 3인칭 화면 검사 (M3.6, docs/m3.6-third-person.md 15절 3~5번): 지금 창 크기에서 우주의 모든 용어를 3인칭 d0, pitch PITCH3,
+     yaw 0~345도(15도마다)로 놓고 카드와 이름표의 화면 상자를 계산함. 3. 여섯 무리 이름표가 위 막대와 아래 상자(접힌 자리) 사이에 드는지,
+     4. 바로 이웃 카드 이름, 무리 이름표, 축 끝 이름이 화면에서 11px 이상인지, 5. 바로 이웃 카드끼리 작은 쪽 넓이의 15%보다 겹친 (용어, yaw)의
+     비율(casePct)과 그 창 크기의 기준(caseMax, OVERLAP_MAX. 없으면 null). 겹친 예는 errors가 아니라 overlapAt에 담음.
+     끝나면 처음 구역, 용어, 시점으로 돌림. 자체 검사가 부르고, tools/selftest.mjs의 layout이 창 크기마다 부름 (fpv.check3) */
+  async function check3() {
+    await waitIdle();
+    const keep = { h: D.name, t: cur, view, yaw, pitch, dist: dist3, zoom };
+    setViewNow(3, PITCH3);
+    const top = $("bar").getBoundingClientRect().bottom, bot = hudTop0();
+    // overlap은 15%보다 겹친 카드 쌍의 수, cases는 그런 쌍이 하나라도 있는 (용어, yaw)의 수, inGroup은 그 쌍 가운데 같은 무리끼리인 것,
+    // casePct는 cases / (용어 수 × yaw 수)의 %, caseMax는 그 기준, overlapAt은 겹친 예(10개까지). errors는 이름표 자리와 글자 크기만
+    const out = { size: `${scr.cx * 2}×${scr.cy * 2}`, d0: Math.round(d0), bar: Math.round(top), hud: Math.round(bot), terms: 0,
+      label: 0, small: 0, overlap: 0, cases: 0, inGroup: 0, casePct: 0, caseMax: null, worst: 0, worstAt: "", overlapAt: [], errors: [] };
+    const bad = (key, msg) => { out[key]++; if (out.errors.length < 20) out.errors.push(msg); };
+    const YAWS = Array.from({ length: 24 }, (_, i) => i * 15);
+    const aim = (y) => { yaw = y; cam = fwd().map((c) => -c * dist3); };   // paint()를 거치지 않으므로 눈 자리를 직접 맞춤
+    // 축 끝 이름(48px)은 용어와 상관없어 yaw마다 한 번
+    for (const y of YAWS) {
+      aim(y);
+      for (const l of axisLabels) {
+        const c = camSpace(l.p);
+        if (c[2] > -AX_R * 0.12) continue;
+        const s = PZ() / -c[2], px = 48 * s * boost(s, KF_AXL);
+        if (px < 11) bad("small", `yaw ${y}: 축 끝 이름 「${DIR[l.dir].name}」 ${px.toFixed(1)}px`);
+      }
+    }
+    // 화면 상자: 가운데, 원근 배율 s, 크기 보정 m, 반폭, 반높이. 눈 뒤면 null
+    const shot = (it) => {
+      const c = camSpace(posOf(it));
+      if (c[2] > -R * 0.12) return null;
+      const s = PZ() / -c[2], m = boost(s, it.kf);
+      return { it, x: scr.cx + c[0] * s, y: scr.cy + c[1] * s, s, m, hw: it.w * s * m / 2, hh: it.h * s * m / 2 };
+    };
+    for (const h of INDEX.map((x) => x.name)) {
+      useRegion(h);
+      for (const t of D.terms) {
+        setTerm(t.id);
+        out.terms++;
+        const tag = `${h}/${t.id}`, labs = items.filter((it) => it.kf === KF_LBL), near = items.filter((it) => it.ring === 1);
+        for (const it of labs) { it.w = it.el.offsetWidth; it.h = it.el.offsetHeight; }   // 카드 크기는 makeLines()가 이미 잼
+        for (const y of YAWS) {
+          aim(y);
+          for (const it of labs) {
+            const b = shot(it), name = it.el.textContent;
+            if (!b) { bad("label", `${tag} yaw ${y}: 「${name}」 이름표가 눈 뒤로 넘어감`); continue; }
+            if (b.y - b.hh < top || b.y + b.hh > bot)
+              bad("label", `${tag} yaw ${y}: 「${name}」 이름표 y ${(b.y - b.hh).toFixed(0)}~${(b.y + b.hh).toFixed(0)} (위 막대 ${top.toFixed(0)}, 아래 상자 ${bot.toFixed(0)})`);
+            if (12 * b.s * b.m < 11) bad("small", `${tag} yaw ${y}: 「${name}」 이름표 ${(12 * b.s * b.m).toFixed(1)}px`);
+          }
+          const bx = near.map(shot).filter(Boolean), n0 = out.overlap;
+          for (const b of bx) if (15 * b.s * b.m < 11) bad("small", `${tag} yaw ${y}: ${b.it.id} 카드 이름 ${(15 * b.s * b.m).toFixed(1)}px`);
+          for (let i = 0; i < bx.length; i++) for (let j = i + 1; j < bx.length; j++) {
+            const A = bx[i], B = bx[j];
+            const ox = Math.min(A.x + A.hw, B.x + B.hw) - Math.max(A.x - A.hw, B.x - B.hw);
+            const oy = Math.min(A.y + A.hh, B.y + B.hh) - Math.max(A.y - A.hh, B.y - B.hh);
+            if (ox <= 0 || oy <= 0) continue;
+            const f = ox * oy / (4 * Math.min(A.hw * A.hh, B.hw * B.hh));
+            if (f > out.worst) { out.worst = f; out.worstAt = `${tag} yaw ${y}: ${A.it.id} / ${B.it.id}`; }
+            if (f > 0.15) {
+              out.overlap++;
+              if (A.it.dir === B.it.dir) out.inGroup++;
+              if (out.overlapAt.length < 10) out.overlapAt.push(`${tag} yaw ${y}: ${A.it.id}와 ${B.it.id}가 ${(f * 100).toFixed(0)}% 겹침`);
+            }
+          }
+          if (out.overlap > n0) out.cases++;
+        }
+      }
+    }
+    out.worst = +(out.worst * 100).toFixed(1);
+    out.casePct = +(out.cases / (out.terms * YAWS.length) * 100).toFixed(1);
+    out.caseMax = out.size in OVERLAP_MAX ? OVERLAP_MAX[out.size] : null;
+    useRegion(keep.h);
+    setTerm(keep.t);
+    setViewNow(keep.view === 3 ? 3 : 1);
+    yaw = keep.yaw; pitch = keep.pitch;
+    if (keep.view === 3) dist3 = clampDist(keep.dist); else setZoom(keep.zoom);
+    render();
+    return out;
+  }
+  /* 3인칭 시점 검사 (M3.6, 15절 1, 2, 5~15번 가운데 합성 event로 할 수 있는 것). 실제 입력(CDP의 휠, 클릭, 키) 검사는 tools/selftest.mjs의 input이 함.
+     start는 자체 검사를 시작할 때의 시점 (주소의 &view=3 확인용) */
+  async function selftest3(errors, start) {
+    const res = {};
+    const bad = (key, msg) => { res[key] = "실패"; errors.push(`3인칭 ${msg}`); };
+    const pass = (...keys) => keys.forEach((k) => { if (!res[k]) res[k] = "통과"; });
+    const wheel = (dy) => scene.dispatchEvent(new WheelEvent("wheel", { deltaY: dy, clientX: scr.cx, clientY: scr.cy, bubbles: true, cancelable: true }));
+    const key = (k, o = {}, el = document.body) => el.dispatchEvent(new KeyboardEvent("keydown", { key: k, bubbles: true, cancelable: true, ...o }));
+    const vKey = () => key("ㅍ", { code: "KeyV" });                 // 한글 입력 상태의 V
+    const settle = async () => { await waitFor(() => !flying && (view === 1 || view === 3), 4000); paint(); };
+    const near = (a, b, e = 1e-6) => Math.abs(a - b) <= e;
+    const homeH = D.name, home = D.terms[0].id;
+    // 주소 (11번): &view=3이면 3인칭 d0, 배율 1로 시작(&zoom은 쓰지 않음). &zoom은 1~2.5배로 자름. urlOf()는 zoom을 지우고 view는 1only일 때만 남김
+    const sq = new URLSearchParams(startSearch);
+    if (sq.get("view") === "3" && !LOCK1 && !(start.view === 3 && near(start.dist, start.d0, 0.5) && start.zoom === 1))
+      bad("url", `&view=3인데 3인칭 d0, 배율 1로 시작하지 않음 (${JSON.stringify(start)})`);
+    if (sq.has("zoom") && sq.get("view") !== "3" && !(start.zoom >= ZMIN && start.zoom <= ZMAX)) bad("url", `&zoom이 1~2.5배로 잘리지 않음 (${start.zoom})`);
+    const u = new URLSearchParams(urlOf(home));
+    if (u.has("zoom") || u.has("yaw") || u.has("pitch") || (u.get("view") || "") !== (LOCK1 ? "1only" : "")) bad("url", `urlOf()가 남긴 조건 ${u}`);
+    pass("url");
+    setViewNow(1);
+    instantTo(home);
+    // &view=1only (11번): 「3인칭」 단추가 없고, 휠, - 키, V 키로 3인칭이 되지 않고 1배에서 멈춤
+    if (LOCK1) {
+      if (!viewBtn.hidden) bad("lock", "&view=1only인데 「3인칭」 단추가 보임");
+      await sleep(WHEEL_ACC + 50);
+      for (let i = 0; i < 3; i++) { wheel(100); await sleep(WHEEL_REST + 80); }
+      key("-");
+      vKey();
+      await sleep(50);
+      if (view !== 1 || !near(zoom, 1)) bad("lock", `&view=1only인데 휠이나 키로 시점이 바뀜 (시점 ${view}, 배율 ${zoom})`);
+      pass("lock");
+      return res;
+    }
+    // 들어가기 (2번, 12번, 13번): 2.5배, yaw 30, 펼친 카드가 있을 때 한글 입력 상태의 V → 3인칭 d0, yaw 그대로, pitch -28, 배율 1, 펼친 카드 접힘.
+    // 움직임 줄이기 설정이면 바로 바뀜. V로 돌아오면 같은 yaw의 수평. 위(60도)를 보던 중이면 +70으로 들어가 89로, 아래(-60도)면 -70으로 들어가 -89로 돌아옴
+    // 전환 중간(0.3초)에도 위 막대의 칸(단추 눌림, 배율 칸, 보는 방향 칸)은 전환 전 그대로이고, 끝날 때 함께 바뀜
+    const barNow = () => `${viewBtn.getAttribute("aria-pressed")} / ${zoomBtn.textContent} / ${facing.textContent}`;
+    const barHeld = async (lbl) => {
+      const b0 = barNow();
+      vKey();
+      if (reduce) return;
+      await sleep(VIEW_MS / 2);
+      if (view !== "in" && view !== "out") bad("enter", `${lbl} 전환 중간인데 시점 ${view}`);
+      else if (barNow() !== b0) bad("enter", `${lbl} 전환 중간에 위 막대의 칸이 바뀜 (전 「${b0}」, 중간 「${barNow()}」)`);
+    };
+    hintTill = 0;                                                  // 앞의 확대 검사가 띄운 「한 번 더 축소하면 3인칭」 알림을 지움
+    yaw = 30; pitch = 0; setZoom(ZMAX);
+    const c1 = items.find((it) => it.ring === 1);
+    if (c1) select(c1.id);
+    await barHeld("들어가는");
+    if (reduce && view !== 3) bad("reduce", "움직임 줄이기 설정인데 전환이 바로 일어나지 않음");
+    await settle();
+    if (!(view === 3 && near(dist3, d0, 0.5) && near(yaw, 30) && near(pitch, PITCH3) && zoom === 1 && selected === null))
+      bad("enter", `2.5배에서 V 키로 들어간 자세 (시점 ${view}, 거리 ${dist3.toFixed(0)}/${d0.toFixed(0)}, yaw ${yaw}, pitch ${pitch}, 배율 ${zoom}, 펼친 카드 ${selected})`);
+    if (viewBtn.getAttribute("aria-pressed") !== "true" || viewBtn.textContent !== "3인칭" || !facing.textContent.startsWith("3인칭") ||
+      !zoomBtn.textContent.startsWith("거리") || !$("legendNote").textContent.startsWith("가운데 카드"))
+      bad("enter", `3인칭인데 단추 ${viewBtn.getAttribute("aria-pressed")} 「${viewBtn.textContent}」, 보는 방향 「${facing.textContent}」, 배율 칸 「${zoomBtn.textContent}」`);
+    await barHeld("나오는");
+    await settle();
+    if (!(view === 1 && near(pitch, 0) && near(yaw, 30))) bad("enter", `3인칭에서 V 키로 같은 방향의 1인칭으로 돌아오지 않음 (시점 ${view}, yaw ${yaw}, pitch ${pitch})`);
+    if (barNow() !== `false / 배율 1.0 / 보는 방향: ${facingName()}` || $("legendNote").textContent !== legendNote(1))
+      bad("enter", `1인칭으로 돌아왔는데 위 막대 「${barNow()}」, 선 범례 「${$("legendNote").textContent}」`);
+    for (const [p0, want, back] of [[60, PITCH3_UD, 89], [-60, -PITCH3_UD, -89]]) {
+      pitch = p0;
+      vKey();
+      await settle();
+      const got = pitch;
+      vKey();
+      await settle();
+      if (!near(got, want) || !near(pitch, back)) bad("enter", `pitch ${p0}에서 들어가면 ${want}, 돌아오면 ${back}이어야 함 (${got}, ${pitch})`);
+    }
+    pass("enter", "reduce");
+    // 휠 (1번, 8번): 1.21배에서 축소 두 칸이면 1배에서 멈추고, 이어지는 휠(0.3초 안)로는 바뀌지 않음. 0.3초 쉰 뒤 한 칸 → 3인칭.
+    // 바뀐 직후 이어지는 휠은 거리를 바꾸지 않고, 쉰 뒤의 휠은 거리를 1.1배로. 거리는 [dmin, dmax]를 벗어나지 않고, dmin에서 더 확대해도 3인칭
+    pitch = 0;
+    setZoom(ZSTEP * ZSTEP);
+    await sleep(WHEEL_ACC + 50);                                   // 앞의 휠과 떨어뜨림
+    wheel(100); await sleep(40); wheel(100);
+    const at1 = near(zoom, 1);
+    await sleep(120); wheel(100); await sleep(120); wheel(100);
+    const rest = view === 1;
+    await sleep(WHEEL_REST + 100); wheel(100);
+    const went = view === "in" || view === 3;
+    for (let i = 0; i < 8; i++) { await sleep(100); wheel(100); }   // 바뀐 직후 이어지는 휠 (trackpad 관성)
+    await settle();
+    const kept = near(dist3, d0, 0.5);
+    await sleep(WHEEL_REST + 100); wheel(100);
+    const moved = near(dist3, d0 * ZSTEP, 0.5);
+    if (!(at1 && rest && went && kept && moved))
+      bad("wheel", `휠로 들어가기와 휠 쉼 (1배에서 멈춤 ${at1}, 쉼 ${rest}, 들어감 ${went}, 들어간 직후 거리 그대로 ${kept}, 쉰 뒤 거리 바뀜 ${moved})`);
+    for (let i = 0; i < 12; i++) wheel(100);
+    const atMax = near(dist3, DMAX * d0, 0.5);
+    for (let i = 0; i < 30; i++) wheel(-100);
+    const atMin = near(dist3, DMIN * d0, 0.5) && view === 3;
+    if (!atMax || !atMin) bad("wheel", `3인칭 휠 거리 (dmax에서 멈춤 ${atMax}, dmin에서 멈추고 3인칭 그대로 ${atMin})`);
+    pass("wheel");
+    // 두 단계 카드 (5절): d0에서는 숨고(누를 수도 없음), 0.8·d0보다 가까우면 다 보임
+    const fh = D.terms.find((t) => DIRS.some((d) => farNeighbors(t.id, nbOf(t.id))[d.key].length)) || D.terms[0];
+    instantTo(fh.id);
+    yaw = 30; pitch = PITCH3;
+    setDist(d0); paint();
+    const f2 = items.filter((it) => it.ring === 2), hidF = f2.every((it) => it.el.style.visibility === "hidden");
+    setDist(0.8 * d0); paint();
+    const showF = farShow() > 0.999 && f2.some((it) => it.el.style.visibility !== "hidden");
+    if (f2.length && (!hidF || !showF)) bad("far", `두 단계 카드 (d0에서 숨음 ${hidF}, 0.8·d0에서 보임 ${showF})`);
+    pass("far");
+    // 자리 (6번): 카드, 이름표, 가운데 카드가 자기 자리(투영한 곳)에서 2px 안에 그려지는지 (거리 둘, pitch 셋, yaw 여덟)
+    const mid = (el) => { const b = el.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; };
+    let worst3 = 0, seen3 = 0;
+    for (const dd of [d0, 0.75 * d0]) for (const pt of [PITCH3, PITCH3_UD, -PITCH3_UD]) for (let y = 0; y < 360; y += 45) {
+      setDist(dd); yaw = y; pitch = pt; paint();
+      for (const it of items) {
+        if (it.el.style.visibility === "hidden") continue;
+        const [x, y2] = mid(it.el), [px, py] = project(posOf(it));
+        if (px >= 0 && px <= innerWidth && py >= 0 && py <= innerHeight) { seen3++; worst3 = Math.max(worst3, Math.hypot(x - px, y2 - py)); }
+      }
+    }
+    if (worst3 > 2 || !seen3) bad("place", `카드나 이름표가 자기 자리에서 최대 ${worst3.toFixed(1)}px 어긋남 (${seen3}곳)`);
+    pass("place");
+    // 관계선 (7번): 카드마다 선이 하나씩, 바로 이웃 선은 가운데 카드 테두리에서, 두 단계 선은 거쳐 가는 카드 테두리에서 나감 (4px 안)
+    await sleep(reduce ? 50 : LINE_MS + 1400);                    // 도착할 때 자라는 선이 다 그려지기를 기다림
+    setDist(0.75 * d0); yaw = 30; pitch = PITCH3; paint();
+    const gapTo = (r, x, y) => Math.hypot(Math.max(r.left - x, 0, x - r.right), Math.max(r.top - y, 0, y - r.bottom));
+    const inBox = (r, x, y) => x > r.left && x < r.right && y > r.top && y < r.bottom;
+    const cb = centerItem.el.getBoundingClientRect();
+    let shown3 = 0;
+    if (lines.length !== items.filter((it) => it.ring).length) bad("lines", `카드 ${items.filter((it) => it.ring).length}장, 관계선 ${lines.length}개`);
+    for (const l of lines) {
+      if (!l.shown) continue;
+      shown3++;
+      const [x0, y0, x1, y1] = l.seg, r = l.it.el.getBoundingClientRect(), rf = l.from ? l.from.el.getBoundingClientRect() : cb;
+      if (inBox(r, x1, y1) || gapTo(r, x1, y1) > 4) bad("lines", `${l.it.id} 선 끝이 카드 테두리에 닿지 않음`);
+      if (inBox(rf, x0, y0) || gapTo(rf, x0, y0) > 4) bad("lines", `${l.it.id} 선이 ${l.from ? "거쳐 가는 카드" : "가운데 카드"} 테두리에서 나가지 않음`);
+    }
+    if (!shown3) bad("lines", "보이는 관계선이 없음");
+    pass("lines");
+    // 누르기 (9번): 가운데 카드 → 같은 용어의 1인칭, 배율 1, 수평. 이웃 카드 → 1인칭으로 돌아와 그 카드를 화면 가운데에 두고 펼침(위 무리는 89도).
+    // 「더 보기」 → 3인칭 그대로 그 방향의 쪽이 펼쳐짐
+    instantTo(home);
+    setDist(d0); yaw = 30; pitch = PITCH3; paint();
+    dragged = false;
+    centerItem.el.querySelector("button").click();
+    await settle();
+    if (!(view === 1 && cur === home && zoom === 1 && near(pitch, 0) && near(yaw, 30) && selected === null))
+      bad("click", `가운데 카드를 누르면 지금 용어의 1인칭으로 돌아와야 함 (시점 ${view}, 용어 ${cur}, yaw ${yaw}, pitch ${pitch})`);
+    for (const dk of ["front", "right", "up"]) {
+      const it = items.find((x) => x.ring === 1 && x.dir === dk);
+      if (!it) continue;
+      await enterThird();
+      it.el.querySelector("button").click();
+      await settle();
+      const [px, py] = project(posOf(it)), off = Math.hypot(px - scr.cx, py - scr.cy);
+      if (!(view === 1 && selected === it.id && cur === home && (dk === "up" ? near(pitch, 89) : off < 2)))
+        bad("click", `${DIR[dk].name} 카드를 누르면 1인칭으로 돌아와 그 카드를 보며 펼쳐야 함 (시점 ${view}, 펼친 카드 ${selected}, pitch ${pitch.toFixed(1)}, 화면 가운데에서 ${off.toFixed(0)}px)`);
+      deselect();
+    }
+    const crowd = D.terms.find((t) => DIRS.some((d) => nbOf(t.id)[d.key].length > SHOW));
+    if (crowd) {
+      setViewNow(1);
+      instantTo(crowd.id);
+      await enterThird();
+      const mv = items.find((it) => it.nav === "more");
+      mv.el.querySelector("button").click();
+      if (!(view === 3 && expanded[mv.dir] === 0 && items.some((it) => it.nav === "fold" && it.dir === mv.dir)))
+        bad("click", "3인칭에서 「더 보기」를 누르면 3인칭 그대로 그 방향의 쪽이 펼쳐져야 함");
+    }
+    pass("click");
+    // 순간 이동 (10번): 3인칭에서 찾기, 2D 지도 두 번 누르기, 뒤로, 구역 고르기로 용어가 바뀌어도 3인칭이고 거리, yaw, pitch가 그대로
+    setViewNow(1);
+    instantTo(home);
+    record(home, "replace");
+    await enterThird();
+    setDist(1.2 * d0); yaw = 40; pitch = -35; paint();
+    const pose = () => view === 3 && near(dist3, 1.2 * d0, 0.5) && near(yaw, 40) && near(pitch, -35);
+    const moves = [], tgt = D.terms[D.terms.length - 1].id, m2 = D.terms[Math.floor(D.terms.length / 2)].id;
+    choose(`${D.name}/${tgt}`);
+    await waitFor(() => !flying && cur === tgt);
+    moves.push(["찾기", cur === tgt && pose()]);
+    mapPick(m2); mapPick(m2);
+    await waitFor(() => !flying && cur === m2);
+    moves.push(["2D 지도", cur === m2 && pose()]);
+    backBtn.click();
+    await waitFor(() => !flying && cur === tgt, 6000);
+    moves.push(["뒤로", cur === tgt && pose()]);
+    const other = INDEX.map((x) => x.name).find((n) => n !== D.name);
+    if (other) {
+      const sel = $("pick");
+      sel.value = other;
+      sel.dispatchEvent(new Event("change"));
+      await waitFor(() => !flying && D.name === other, 6000);
+      moves.push(["구역 고르기", D.name === other && pose()]);
+    }
+    const miss = moves.filter((m) => !m[1]).map((m) => m[0]);
+    if (miss.length) bad("teleport", `${miss.join(", ")}로 옮긴 뒤 3인칭 거리, yaw, pitch가 그대로가 아님`);
+    pass("teleport");
+    setViewNow(1);
+    if (D.name !== homeH) await jump(home, "none", homeH);
+    // Esc (14번): 3인칭에서 Esc → 지금 용어의 1인칭. 「?」 상자가 열려 있으면 Esc는 상자만 닫고, 펼친 카드, 찾기 칸 글자, 시점은 그대로
+    instantTo(home);
+    await enterThird();
+    key("Escape");
+    await settle();
+    const escOut = view === 1 && cur === home;
+    const c3 = items.find((it) => it.ring === 1);
+    if (c3) select(c3.id);
+    setHelp(true);
+    key("Escape");
+    const esc1 = helpBox.hidden && selected === (c3 ? c3.id : null) && view === 1;
+    deselect();
+    await enterThird();
+    setHelp(true);
+    key("Escape");
+    await sleep(30);
+    const esc3 = helpBox.hidden && view === 3;
+    setViewNow(1);
+    qEl.value = "emb";
+    qEl.focus();
+    setHelp(true);
+    key("Escape", {}, qEl);
+    const escQ = helpBox.hidden && qEl.value === "emb";
+    qEl.value = ""; qEl.blur(); closeSugg();
+    if (!(escOut && esc1 && esc3 && escQ)) bad("esc", `Esc (3인칭에서 1인칭으로 ${escOut}, 「?」 상자만 닫음: 펼친 카드 ${esc1}, 3인칭 ${esc3}, 찾기 칸 ${escQ})`);
+    pass("esc");
+    // - 키 자동 반복 (15번): 1배에서 누르고 있으면(e.repeat) 3인칭이 되지 않고, 한 번 누르면 3인칭
+    key("-", { repeat: true });
+    await sleep(30);
+    const held = view === 1;
+    key("-");
+    await settle();
+    if (!held || view !== 3) bad("minus", `- 키 (누르고 있을 때 1배에서 멈춤 ${held}, 한 번 누르면 3인칭 ${view === 3})`);
+    pass("minus");
+    setViewNow(1);
+    // 화면 (3~5번): 지금 창 크기에서 모든 용어
+    const g = await check3();
+    res.screen = { size: g.size, d0: g.d0, bar: g.bar, hud: g.hud, terms: g.terms, overlapCases: g.cases, overlapCasePct: g.casePct,
+      overlapCaseMax: g.caseMax, overlapPairs: g.overlap, inGroup: g.inGroup, worstOverlap: g.worst, worstAt: g.worstAt };
+    if (g.label) bad("labels", `무리 이름표가 위 막대나 아래 상자에 걸림 ${g.label}곳`);
+    if (g.small) bad("text", `화면에서 11px보다 작은 글자 ${g.small}곳`);
+    g.errors.slice(0, 5).forEach((m) => errors.push("3인칭 화면: " + m));
+    pass("labels", "text");
+    // 겹침 (5번, 사용자 결정 A안): 이웃 카드가 15%보다 겹친 (용어, yaw)의 비율이 창 크기별 기준(OVERLAP_MAX) 이하. 기준이 없는 창 크기면 비율만 적음
+    if (g.caseMax === null) res.overlap = `기준 없는 창 크기 (${g.casePct}%)`;
+    else if (g.casePct > g.caseMax)
+      bad("overlap", `이웃 카드가 겹친 곳 ${g.casePct}% (${g.size} 기준 ${g.caseMax}% 이하). 예: ${g.overlapAt.slice(0, 3).join(" | ")}`);
+    pass("overlap");
+    instantTo(home);
+    return res;
+  }
   async function selftest() {
+    const start = { view, dist: dist3, d0, zoom, pitch };    // 주소의 &view=3 확인용 (M3.6). 아래 검사는 1인칭에서 함
+    if (view !== 1) setViewNow(1);
     const errors = [], crowded = [];
     let cards = 0, firstCrowd = null, farCards = 0, farTerms = 0, farHost = null, bridgeCards = 0;
     const home = D.name, names = INDEX.map((x) => x.name), counts = {};
@@ -1790,8 +2435,8 @@
     const off = (el) => { const [x, y] = mid(el); return Math.hypot(x - cx, y - cy); };
     const CROSS = { front: ["h", "v1"], back: ["h", "v1"], right: ["h", "v2"], left: ["h", "v2"], up: ["v1", "v2"], down: ["v1", "v2"] };
     let worst = 0, axisBad = 0;
-    // 확대 축소 (M3.5): 0.5배, 1배, 2.5배에서 모두 같은 검사를 함
-    for (const zz of [1, ZMIN, ZMAX]) {
+    // 확대 축소 (M3.5): 1배와 2.5배에서 같은 검사를 함 (M3.6부터 1배보다 작게 하지 않음)
+    for (const zz of [1, ZMAX]) {
     setZoom(zz);
     for (const d of DIRS) {
       yaw = d.yaw === null ? 0 : d.yaw;
@@ -1821,11 +2466,11 @@
       }
     }
     }
-    // 휠 자리 기준 확대: 화면 가운데에서 비킨 점에 보이던 방향이 1배 → 2.5배 → 0.5배 → 1배에서 같은 자리에 남는지
+    // 휠 자리 기준 확대: 화면 가운데에서 비킨 점에 보이던 방향이 1배 → 2.5배 → 1.5배 → 1배에서 같은 자리에 남는지
     setZoom(1); yaw = 20; pitch = 10; paint();
     const at = [cx + innerWidth * 0.3, cy - innerHeight * 0.25], wd = dirAt(at[0], at[1]);
     let anchor = 0;
-    for (const zz of [ZMAX, ZMIN, 1]) {
+    for (const zz of [ZMAX, 1.5, 1]) {
       setZoom(zz, at); paint();
       const [px, py] = project(wd.map((c) => c * R));
       anchor = Math.max(anchor, Math.hypot(px - at[0], py - at[1]));
@@ -1906,6 +2551,9 @@
       if (uniMapOk !== "통과") errors.push(`우주 지도: 구역만 ${zoomed}, 되돌림 ${whole}, ${key} 막대 정의 ${shown}, 순간 이동 ${went}`);
       await jump(U[home].terms[0].id, "none", home);
     }
+    // 3인칭 보기 (M3.6)
+    const third = await selftest3(errors, start);
+    const thirdText = Object.entries(third).filter(([, v]) => typeof v === "string").map(([k, v]) => `${k} ${v}`).join(", ");
     // history를 못 쓰는 환경 (M3.5 정리): &nohistory=1이면 위의 이동 검사를 모두 프로그램 안의 기록으로 했고, browser 기록은 건드리지 않았어야 함
     const histMode = useHistory ? "browser" : "프로그램 안";
     if (NO_HISTORY && (useHistory || history.state !== null || location.search !== startSearch))
@@ -1915,7 +2563,8 @@
       motion: reduce ? "줄임" : "켜짐", search: `${searchOk}/${total}`, hud: hudToggle, map: mapOk, pick, flight, back, listPick,
       far: farCards, farTerms, farPick, lines: lineOk, lineKinds, shownLines, place: placeOk, axis, zoom: zoomOk,
       bridgePairs: bridgePairs.length, bridgeCards, region: regionOk, bridge: bridgeOk, universe: uniMapOk, history: histMode,
-      mapHit: { whole: `${hitWhole}/${allKeys.length}`, region: `${hitRegion === null ? "-" : hitRegion}/${hereKeys.length}`, miss: hitMiss.slice(0, 5) }, errors };
+      mapHit: { whole: `${hitWhole}/${allKeys.length}`, region: `${hitRegion === null ? "-" : hitRegion}/${hereKeys.length}`, miss: hitMiss.slice(0, 5) },
+      view: LOCK1 ? "1only" : start.view === 3 ? "3으로 시작" : "1", third, errors };
     const pre = document.createElement("pre");
     pre.id = "selftest";
     pre.hidden = true;
@@ -1927,7 +2576,9 @@
       `찾기 ${result.search}, 아래 상자 토글 ${hudToggle}, 2D 지도 ${mapOk}, ` +
       `한 번 눌러 정의 보기 ${pick}, 한 번 더 눌러 날아가기 ${flight}, 지나온 길로 돌아가기 ${back}, ` +
       `접힌 카드 목록에서 고르기 ${listPick}, 두 단계 카드 고르기 ${farPick}, 관계선 ${lineOk}, 자리 ${placeOk}, 세 축 ${axis}, 확대 축소 ${zoomOk}, ` +
-      `구역 고르기 ${regionOk}, 다리 ${bridgeOk}, 우주 지도 ${uniMapOk}, 움직임 ${result.motion}, 방문 기록 ${histMode}\n오류 ${errors.length}개` +
+      `구역 고르기 ${regionOk}, 다리 ${bridgeOk}, 우주 지도 ${uniMapOk}, 움직임 ${result.motion}, 방문 기록 ${histMode}\n` +
+      `3인칭 (시점 ${result.view}): ${thirdText}${third.screen ? `, 화면 ${third.screen.size} d0 ${third.screen.d0} 겹친 곳 ${third.screen.overlapCasePct}%` +
+        (third.screen.overlapCaseMax === null ? "" : ` (기준 ${third.screen.overlapCaseMax}% 이하)`) + ` 가장 큰 겹침 ${third.screen.worstOverlap}%` : ""}\n오류 ${errors.length}개` +
       (errors.length ? "\n\n" + errors.slice(0, 20).join("\n") : ""));
   }
 
@@ -1948,10 +2599,15 @@
     // 시작 구역: 주소의 h, 없으면 LLM app 구역
     const want = q.get("h"), name = U[want] ? want : (U["llm-app"] ? "llm-app" : INDEX[0].name);
     enter(name, q.get("t"), "replace");
+    d0 = fitD0();
     // 공유용 시작 시점 (?yaw=90&pitch=0)
     if (q.has("yaw")) yaw = Number(q.get("yaw")) || 0;
     if (q.has("pitch")) pitch = Math.max(-89, Math.min(89, Number(q.get("pitch")) || 0));
-    if (q.has("zoom")) setZoom(Number(q.get("zoom")) || 1);   // 시작 배율 (M3.5, ?zoom=1.5)
+    // 시점 (M3.6): &view=3이면 3인칭 d0로 시작(pitch를 주면 그 값, 없으면 PITCH3)하고 &zoom은 쓰지 않음.
+    // &view=1only이면 3인칭을 끔: 「3인칭」 단추를 숨기고, 휠 축소와 - 키는 1배에서 멈추고, V 키는 아무것도 하지 않음
+    if (LOCK1) viewBtn.hidden = true;
+    if (q.get("view") === "3" && !LOCK1) setViewNow(3, q.has("pitch") ? pitch : PITCH3);
+    else if (q.has("zoom")) setZoom(Number(q.get("zoom")) || 1);   // 시작 배율 (M3.5, ?zoom=1.5). 1~2.5배로 자름
     render();
     if (q.get("selftest") === "1") selftest();
   })();
@@ -1965,8 +2621,12 @@
     regions: () => INDEX.map((h) => h.name),
     bridges: (key) => (bridgeMap.get(key) || []).map((b) => ({ to: `${b.h}/${b.id}`, same: b.same })),
     zoom: (z, at) => setZoom(z, at),
+    // 3인칭 (M3.6): view(1 또는 3)는 V 키, 단추와 같은 전환(끝나면 resolve), dist는 3인칭 거리를 바로 바꿈, check3은 지금 창 크기의 화면 검사
+    view: (v) => (v === 3 ? enterThird() : v === 1 ? exitThird(null) : Promise.resolve()),
+    dist: (d) => setDist(d),
+    check3: () => check3(),
     state: () => ({ hierarchy: D && D.name, zoom, term: cur, selected, yaw, pitch, cam: cam.slice(), flying, trail: trail.map((s) => s.t),
-      trailRegions: trail.map((s) => s.h) })
+      trailRegions: trail.map((s) => s.h), view, dist: view === 1 ? 0 : dist3, d0, lock: LOCK1 })
   };
 })();
 </script>
