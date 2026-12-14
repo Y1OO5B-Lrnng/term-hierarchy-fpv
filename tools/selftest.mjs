@@ -172,7 +172,7 @@ if (mode === "input") {
     if (!n || n.nav !== "next") errors.push(`「다음 쪽」을 Enter로 누르면 새 「다음 쪽」 단추로 초점이 가야 함 (${JSON.stringify(n)})`);
     if (!f || f.id !== f2 || f.dir !== crowd.dir) errors.push(`「접기」를 Enter로 누르면 그 방향의 첫 카드로 초점이 가야 함 (${JSON.stringify(f)})`);
   }
-  // ── 3인칭 (M3.6, docs/m3.6-third-person.md 15절 번호) ──
+  // ── 3인칭 (M3.6, README 「M3.6 기준」 번호) ──
   const T3 = {};
   const fail = (n, msg) => errors.push(`3인칭 ${n}번: ${msg}`);
   // 1번 휠: 1.21배에서 축소 두 칸 → 1배. 이어지는 휠(0.3초 안)은 버림. 쉰 뒤 한 칸 → in을 거쳐 3. 바뀐 직후 이어지는 휠은 버림. 쉰 뒤 한 칸 → d0 × 1.1
@@ -416,7 +416,7 @@ if (mode === "layout") {
     if (s.view !== 3 || !s.d0 || !near(s.dist, s.d0, 0.5)) errors.push(`${tag}: &view=3으로 열면 3인칭 거리 d0여야 함 (view ${s.view}, d ${s.dist}, d0 ${s.d0})`);
     if (o.bar.h > 104) errors.push(`${tag} 3인칭: 위 막대 높이 ${o.bar.h.toFixed(0)}px (104px 이하여야 함)`);
     if (w >= 900 && rh > 34) errors.push(`${tag} 3인칭: 폭 900px 이상인데 위 막대가 한 줄이 아님 (높이 ${rh.toFixed(0)}px)`);
-    // 15절 3, 4, 5번: 크기마다 용어 459개 × yaw 24곳. d0를 창 크기마다 맞추므로 이름표 자리(label)와 글자 크기(small)는 모든 크기에서 0이어야 함.
+    // M3.6 기준 3, 4, 5번: 크기마다 용어 459개 × yaw 24곳. d0를 창 크기마다 맞추므로 이름표 자리(label)와 글자 크기(small)는 모든 크기에서 0이어야 함.
     // 겹침 비율은 기준(caseMax)이 있는 크기(1600×900, 800×600)만 검사하고 다른 크기는 적기만 함
     const g = await ev("fpv.check3()");
     info[tag].check3 = { d0: Math.round(g.d0), bar: Math.round(g.bar), hud: Math.round(g.hud), terms: g.terms, label: g.label, small: g.small,
