@@ -6,7 +6,8 @@
 <title>용어 계층도 1인칭 보기</title>
 <style>
   /* 우주에 떠 있는 무중력 상태에서 용어 하나를 가운데 두고 여섯 방향의 이웃 용어를 봄.
-     M1 정지 화면, M2 떠서 날아가는 이동, 지나온 길, 검색 순간 이동, M3 2D 지도, M3.1 거리감, M3.2 세 축의 선.
+     M1 정지 화면, M2 떠서 날아가는 이동, 지나온 길, 검색 순간 이동, M3 2D 지도, M3.1 거리감, M3.2 세 축의 선,
+     M3.3 관계선, M3.4 한 우주(구역 4개와 다리), M3.5 확대 축소와 정리(작은 화면, 방문 기록 없는 곳, 키보드 focus).
      term-hierarchy와 같은 규칙: HTML 파일 하나, 외부 library 없음. 3D는 CSS 3D transform만 씀 */
   :root {
     /* term-hierarchy 설명 박스와 같은 색 (Jupyter 다크 테마) */
@@ -126,14 +127,28 @@
   @keyframes warp { 0% { opacity: 0; } 30% { opacity: .9; } 100% { opacity: 0; } }
 
   /* ---------- 위 막대, 찾기, 지나온 길, 아래 설명, 목록 보기 ---------- */
-  #bar { position: fixed; left: 0; right: 0; top: 0; z-index: 10; display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center;
-         padding: 10px 16px 18px; font-size: 13px; background: linear-gradient(rgba(2, 3, 10, .9), rgba(2, 3, 10, 0)); }
+  /* 위 막대 (M3.5 정리): 조작 단추 줄(.row)과 지나온 길 줄. 폭 900px 이상이면 단추 줄이 한 줄이고 오른쪽에 단추 하나(M3.6) 자리가 남음.
+     폭 1200px보다 좁으면 제목은 화면 낭독기에만 남김(창 제목에도 있음). 900px보다 좁으면 단추 줄이 두 줄까지 접힘 */
+  #bar { position: fixed; left: 0; right: 0; top: 0; z-index: 10; padding: 8px 16px 14px; font-size: 13px;
+         background: linear-gradient(rgba(2, 3, 10, .9), rgba(2, 3, 10, 0)); }
+  #bar .row { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; }
+  #bar .row > * { flex: none; white-space: nowrap; }
+  @media (min-width: 900px) { #bar .row { flex-wrap: nowrap; } }
+  @media (max-width: 1199.98px) {
+    #bar h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    #q { width: 150px; }
+  }
   #bar h1 { margin: 0; font-size: 15px; font-weight: 600; }
   #bar select, #bar button { font: inherit; color: var(--text); background: rgba(20, 26, 48, .9); border: 1px solid rgba(255, 255, 255, .22);
                              border-radius: 6px; padding: 2px 8px; }
   #bar button[disabled] { opacity: .4; }
   #facing { color: var(--label); }
-  .help { color: var(--dim); font-size: 12px; }
+  #helpBtn { min-width: 26px; font-weight: 600; }
+  #helpBtn[aria-expanded="true"] { background: rgba(120, 150, 255, .35); }
+  #helpBox { position: absolute; right: 16px; top: calc(100% - 10px); z-index: 12; width: min(460px, calc(100vw - 32px)); padding: 8px 14px;
+             border-radius: 10px; background: rgba(8, 10, 22, .96); border: 1px solid rgba(255, 255, 255, .2); font-size: 12px; color: var(--jp-ui-font-color2); }
+  #helpBox[hidden] { display: none; }
+  #helpBox ul { margin: 0; padding-left: 18px; line-height: 1.75; }
   .find { position: relative; }
   #q { font: inherit; width: 190px; color: var(--text); background: rgba(20, 26, 48, .9); border: 1px solid rgba(255, 255, 255, .22);
        border-radius: 6px; padding: 2px 8px; }
@@ -160,6 +175,7 @@
   #hud .here { margin-top: 6px; font-size: 12px; color: var(--label); }
   /* 2D 지도 (M3): 왼쪽 아래. term-hierarchy 2D 계층도의 배치를 작게 그리고 지금 위치를 표시.
      M3.4부터 우주 전체(구역 4개를 2×2로)를 그리고, 「구역만」을 누르면 지금 구역만 크게 봄 */
+  #map, #legend { box-sizing: border-box; }
   #map { position: fixed; left: 12px; bottom: 12px; z-index: 10; width: 300px; padding: 6px 8px 8px; border-radius: 10px; background: rgba(8, 10, 22, .78);
          border: 1px solid rgba(255, 255, 255, .14); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
   #map .head { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 12px; color: var(--label); }
@@ -275,16 +291,31 @@
 <div id="warp" aria-hidden="true"></div>
 
 <header id="bar">
-  <h1>용어 계층도 1인칭 보기</h1>
-  <label>구역 <select id="pick"></select></label>
-  <span class="find"><input id="q" type="search" placeholder="용어 찾기 ( / )" autocomplete="off" spellcheck="false" role="combobox"
-    aria-label="용어 찾기" aria-autocomplete="list" aria-controls="sugg" aria-expanded="false"><ul id="sugg" role="listbox" hidden></ul></span>
-  <button id="backBtn" type="button" disabled>뒤로</button>
-  <button id="zoomBtn" type="button" title="누르면 1배로 돌아감 (0 키)">배율 1.0</button>
-  <span id="facing" aria-live="polite"></span>
-  <button id="listBtn" type="button" aria-expanded="false" aria-controls="list">목록 보기</button>
-  <span class="help">drag나 화살표 키: 둘러보기 / 1 앞, 2 오른쪽, 3 뒤, 4 왼쪽, 5 위, 6 아래 / 카드 누르기: 정의 보기, 한 번 더: 날아가기 / 「/」: 찾기 / 휠, +, -: 확대 축소, 0: 1배 / Backspace: 뒤로 / Esc: 정의 접기</span>
+  <!-- 조작 단추 줄. 폭 900px 이상이면 한 줄이고, M3.6의 「1인칭 / 3인칭」 단추 하나가 더 들어갈 자리를 남김 (M3.5 정리) -->
+  <div class="row">
+    <h1>용어 계층도 1인칭 보기</h1>
+    <label>구역 <select id="pick"></select></label>
+    <span class="find"><input id="q" type="search" placeholder="용어 찾기 ( / )" autocomplete="off" spellcheck="false" role="combobox"
+      aria-label="용어 찾기" aria-autocomplete="list" aria-controls="sugg" aria-expanded="false"><ul id="sugg" role="listbox" hidden></ul></span>
+    <button id="backBtn" type="button" disabled>뒤로</button>
+    <button id="zoomBtn" type="button" title="누르면 1배로 돌아감 (0 키)">배율 1.0</button>
+    <span id="facing" aria-live="polite"></span>
+    <button id="listBtn" type="button" aria-expanded="false" aria-controls="list">목록 보기</button>
+    <button id="helpBtn" type="button" aria-expanded="false" aria-controls="helpBox" aria-label="조작 안내" title="조작 안내">?</button>
+  </div>
   <nav id="trail" aria-label="지나온 길"></nav>
+  <!-- 조작 안내: 위 막대에 늘 펼쳐 두면 좁은 화면에서 막대가 여러 줄이 되어 카드를 가려서, 「?」 단추로 펼치는 상자로 옮김 (M3.5 정리) -->
+  <div id="helpBox" hidden>
+    <ul>
+      <li>drag나 화살표 키: 둘러보기 (확대하면 덜 돎)</li>
+      <li>1 앞, 2 오른쪽, 3 뒤, 4 왼쪽, 5 위, 6 아래: 그 방향 보기</li>
+      <li>카드 누르기: 정의 보기, 한 번 더: 날아가기. Tab으로 카드를 고르면 그 방향으로 돎</li>
+      <li>「/」: 찾기</li>
+      <li>휠, trackpad 오므리기, +, -: 확대 축소, 0: 1배</li>
+      <li>Backspace, 「뒤로」: 뒤로 가기</li>
+      <li>Esc: 정의 접기, 이 안내 닫기</li>
+    </ul>
+  </div>
 </header>
 
 <section id="hud" aria-live="polite"></section>
@@ -312,7 +343,8 @@
   const STAR_R = 2600, STARS = 520;   // 별이 놓이는 구의 반지름과 개수
   const SHOW = 5;                     // 한 방향에 처음 보여 줄 카드 수 (나머지는 「더 보기」)
   const PAGE = 13;                    // 「더 보기」로 펼쳤을 때 한 쪽에 보여 줄 카드 수 (5열 3줄에서 2칸은 「다음 쪽」, 「접기」)
-  const DRAG = 0.15;                  // drag 1px당 회전 각도
+  const DRAG = 0.15;                  // drag 1px당 회전 각도 (1배일 때. 배율로 나눔)
+  const TURN = 15;                    // 화살표 키 한 번의 회전 각도 (1배일 때. 배율로 나눔)
   const R2 = R * 1.75;                // 두 단계 이웃 카드까지 거리 (M3.1). 멀어서 작게 보이고, 날아갈 때 바로 이웃 카드보다 천천히 다가옴
   const R_WARN = R * 0.85;            // 혼동 주의 카드까지 거리. 헷갈리기 쉬운 짝은 같은 방향의 다른 카드보다 조금 가까이
   const FAR = 6;                      // 한 방향에 보여 줄 두 단계 이웃 카드 수
@@ -493,7 +525,9 @@
     axisLabels.forEach(placeAxisLabel);
     cull(stars, -STAR_R * 0.1);
     cull(axisDashes, -AX_R * 0.1);
-    facing.textContent = "보는 방향: " + facingName();
+    // aria-live 칸이라 바뀔 때만 씀. 화면을 그릴 때마다(초당 60번) 다시 쓰면 화면 낭독기가 같은 말을 되풀이할 수 있음 (M3.5 정리)
+    const fc = "보는 방향: " + facingName();
+    if (facing.textContent !== fc) facing.textContent = fc;
     if (paintLines(performance.now())) render();          // 관계선이 그려지는 중이면 다음 화면도 그림
   }
   let queued = false;
@@ -696,12 +730,15 @@
       `<span class="nm">${t.html.name}</span><span class="hint">${n.bridge ? "한 번 더 누르면 그 구역으로 순간 이동" : "한 번 더 누르면 이동"}</span></button>` +
       `<div class="detail"><div class="cap">${cap}</div>${n.bridge ? `<div class="why">${esc(n.why)}</div>` : ""}` +
       `${n.bridge ? defIn(t, n.h) : t.html.def}</div></div>`;
+    el.dataset.id = n.id; el.dataset.dir = dirKey;          // 실제 입력 검사(tools/selftest.mjs)가 카드를 찾는 열쇠
     const item = { el, dir: dirKey, a, b, id: n.id, ring, r: ring === 2 ? R2 : n.warn ? R_WARN : R, via: n.via, warn: n.warn,
       kind: n.kind, head: n.head, bridge: !!n.bridge, region: n.h, tid: n.tid, same: n.same };   // w, h는 관계선이 쓰는 카드 크기라 구역은 region
     const btn = el.querySelector("button");
     btn.setAttribute("aria-label", `${dir.name}${ring === 2 ? `, 두 단계 (${via} 거쳐)` : ""}, ${plainOf(tick(n.cap))}: ${plainOf(t.html.name)}`);
     btn.addEventListener("click", () => { if (!dragged) pickCard(n.id, item); });
-    btn.addEventListener("focus", () => { if (!flying && facingDir() !== dirKey) face(dirKey); });
+    // Tab으로 카드에 가면 그 방향으로 돎. 마우스로 누를 때는 돌지 않음: 누르는 순간 돌면 손을 떼기 전에 카드가 밀려나
+    // 누른 것이 무시되고 시점만 돌았음 (M3.5 정리에서 찾아 고침)
+    btn.addEventListener("focus", () => { if (!flying && btn.matches(":focus-visible") && facingDir() !== dirKey) face(dirKey); });
     // 카드를 가리키면 그 카드의 관계선을 밝게 (M3.3)
     const hover = (on) => { const l = lines.find((x) => x.it === item); if (l) l.el.classList.toggle("hover", on); };
     el.addEventListener("pointerenter", () => hover(true));
@@ -709,18 +746,27 @@
     world.appendChild(el);
     items.push(item);
   }
-  // 「더 보기」, 「다음 쪽」, 「접기」 카드. act는 expanded를 바꾸는 함수
-  function addNav(dirKey, a, b, text, act) {
+  // 「더 보기」, 「다음 쪽」, 「접기」 카드. nav는 단추 종류("more", "next", "fold"), act는 expanded를 바꾸는 함수.
+  // build()가 카드를 새로 만들어서, 키보드로 눌렀으면 초점이 사라짐. 그래서 새로 만든 같은 종류의 단추로,
+  // 없으면 그 방향의 첫 카드로 초점을 옮김 (M3.5 정리)
+  function addNav(dirKey, a, b, text, nav, act) {
     const el = document.createElement("div");
     el.className = "card more";
-    el.innerHTML = `<div class="float"><button type="button">${esc(text)}</button></div>`;
-    el.querySelector("button").addEventListener("click", () => {
+    el.dataset.dir = dirKey;
+    el.innerHTML = `<div class="float"><button type="button" data-nav="${nav}">${esc(text)}</button></div>`;
+    const btn = el.querySelector("button");
+    btn.addEventListener("click", () => {
       if (dragged || flying) return;
+      const kb = btn.matches(":focus-visible");
       act();
       build();
+      if (kb) {
+        const it = items.find((x) => x.dir === dirKey && x.nav === nav) || items.find((x) => x.dir === dirKey && x.ring === 1);
+        if (it) it.el.querySelector("button").focus({ preventScroll: true });
+      }
     });
     world.appendChild(el);
-    items.push({ el, dir: dirKey, a, b });
+    items.push({ el, dir: dirKey, a, b, nav });
   }
   // 한 방향의 카드를 화면에 나란한 격자로 놓음. a, b는 방향 벡터에 더하는 화면 오른쪽, 아래 성분.
   // 접힌 상태: 5장과 「더 보기」를 3열로. 펼친 상태: 한 쪽에 PAGE장과 「다음 쪽」, 「접기」를 5열 3줄로
@@ -736,11 +782,11 @@
       const navs = [];
       if (all.length > SHOW && !open) {
         shown = all.slice(0, SHOW);
-        navs.push([`더 보기 (+${all.length - SHOW})`, () => { expanded[dir.key] = 0; }]);
+        navs.push([`더 보기 (+${all.length - SHOW})`, "more", () => { expanded[dir.key] = 0; }]);
       } else if (open) {
         shown = all.slice(page * PAGE, (page + 1) * PAGE);
-        if (pages > 1) navs.push([`다음 쪽 (${(page + 1) % pages + 1}/${pages})`, () => { expanded[dir.key] = (page + 1) % pages; }]);
-        navs.push(["접기", () => { delete expanded[dir.key]; }]);
+        if (pages > 1) navs.push([`다음 쪽 (${(page + 1) % pages + 1}/${pages})`, "next", () => { expanded[dir.key] = (page + 1) % pages; }]);
+        navs.push(["접기", "fold", () => { delete expanded[dir.key]; }]);
       }
       const slots = shown.length + navs.length;
       const cols = open ? 5 : 3, rows = Math.max(1, Math.ceil(slots / cols));
@@ -755,7 +801,7 @@
         return [((k % cols) - (inRow - 1) / 2) * SX, top + SY / 2 + row * SY];
       };
       shown.forEach((n, k) => addCard(dir.key, ...at(k), n, k));
-      navs.forEach(([text, act], k) => addNav(dir.key, ...at(shown.length + k), text, act));
+      navs.forEach(([text, nav, act], k) => addNav(dir.key, ...at(shown.length + k), text, nav, act));
       fr.forEach((n, k) => addCard(dir.key, (k - (fr.length - 1) / 2) * 0.2, top - 0.135, n, k + 1, 2));
     }
     makeLines(arrive);
@@ -774,6 +820,7 @@
       `<div class="chips">${DIRS.map((d) => `<button type="button" data-face="${d.key}"${nb[d.key].length ? "" : " disabled"}>` +
         `${d.name} ${nb[d.key].length}</button>`).join("")}</div></div>`;
     hudBox = hud.getBoundingClientRect();                  // 관계선이 나가는 자리 (M3.3)
+    fitPanels();
     render();
   }
   // 공간에 있는 카드를 글 목록으로. 두 단계 이웃(M3.1)은 방향마다 바로 이웃 밑에 거쳐 가는 용어와 함께 적음
@@ -955,8 +1002,24 @@
 
   /* ---------- 방문 기록 ----------
      how: "push" 새로 간 곳 (지나온 길과 browser 방문 기록에 더함), "replace" 이 용어 하나로 지나온 길을 새로 시작,
-          "none" 기록은 그대로 (browser 뒤로 가기로 돌아온 경우, 자체 검사) */
+          "none" 기록은 그대로 (뒤로 가기로 돌아온 경우, 자체 검사).
+     browser 방문 기록(history API)을 못 쓰는 환경이 있음: sandbox가 걸린 srcdoc iframe(claude.ai 아티팩트판, M4)에서는
+     pushState와 replaceState가 SecurityError를 냄. 그때는 프로그램 안의 기록(지나온 길 trail)만으로 같은 동작을 함.
+     주소에 &nohistory=1을 붙이면 history가 오류를 내는 것처럼 돌림 (검사용) */
   const entry = (id) => ({ h: D.name, t: id, name: plainOf(byId[id].html.name) });
+  const NO_HISTORY = new URLSearchParams(location.search).get("nohistory") === "1";
+  let useHistory = true;                // history가 한 번이라도 오류를 내면 false로 바꾸고 다시 쓰지 않음
+  function histDo(fn) {
+    if (!useHistory) return false;
+    try {
+      if (NO_HISTORY) throw new DOMException("history를 쓰지 않음 (&nohistory=1)", "SecurityError");
+      fn();
+      return true;
+    } catch (err) {
+      useHistory = false;
+      return false;
+    }
+  }
   function urlOf(id) {
     const q = new URLSearchParams(location.search);
     q.set("h", D.name); q.set("t", id); q.delete("yaw"); q.delete("pitch");
@@ -967,13 +1030,22 @@
       const last = trail[trail.length - 1];
       if (!last || last.h !== D.name || last.t !== id) {
         trail = [...trail, entry(id)].slice(-200);
-        history.pushState({ h: D.name, t: id, trail }, "", urlOf(id));
+        histDo(() => history.pushState({ h: D.name, t: id, trail }, "", urlOf(id)));
       }
     } else if (how === "replace") {
       trail = [entry(id)];
-      history.replaceState({ h: D.name, t: id, trail }, "", urlOf(id));
+      histDo(() => history.replaceState({ h: D.name, t: id, trail }, "", urlOf(id)));
     }
     fillTrail();
+  }
+  // 뒤로 가기 한 곳: Backspace, 「뒤로」 단추, 지나온 길의 칸(n칸 뒤). history를 쓰면 browser 기록을 되돌려 popstate가 처리하고,
+  // 못 쓰면 지나온 길을 n칸 줄이고 그 칸으로 순간 이동함
+  function goBack(n = 1) {
+    if (flying || n < 1 || trail.length <= n) return Promise.resolve();
+    if (histDo(() => history.go(-n))) return Promise.resolve();
+    const s = trail[trail.length - 1 - n];
+    trail = trail.slice(0, trail.length - n);
+    return jump(s.t, "none", s.h).then(fillTrail);
   }
 
   /* ---------- 이동 ---------- */
@@ -1006,6 +1078,7 @@
     if (reduce) { arrive(); yaw = 0; pitch = 0; cam = [0, 0, 0]; setTerm(id); return Promise.resolve(); }
     flying = true;
     scene.classList.add("fade");
+    // 도중에 오류가 나도 flying을 되돌림. 남아 있으면 그 뒤의 이동이 모두 막힘 (M3.5 정리)
     return sleep(160).then(() => {
       arrive();
       const start = [0, 0, R * 0.5];
@@ -1013,7 +1086,7 @@
       setTerm(id);
       scene.classList.remove("fade");
       return glide(start, [0, 0, 0], 420, easeOut);
-    }).then(() => { flying = false; });
+    }).finally(() => { flying = false; scene.classList.remove("fade"); });
   }
   // 카드를 누르면: 그 카드 쪽으로 돌면서 날아가고, 카드가 커지다가 빛이 번쩍한 뒤 새 용어 자리에 미끄러져 도착함.
   // 무중력이라 날아온 방향을 계속 바라봄: 위로 날면 새 용어의 상위 범주가, 뒤로 날면 선행 개념이 이어서 보임.
@@ -1043,9 +1116,15 @@
         warp.classList.add("flash");
         const start = norm(p).map((c) => -c * R * 0.5);
         cam = start;
-        record(id, "push");
-        setTerm(id);
-        glide(start, [0, 0, 0], 480, easeOut).then(() => { flying = false; done(); });
+        try {
+          record(id, "push");
+          setTerm(id);
+        } catch (err) {
+          flying = false;                             // 오류가 나도 flying을 되돌림 (jump와 같음)
+          done();
+          throw err;
+        }
+        glide(start, [0, 0, 0], 480, easeOut).finally(() => { flying = false; done(); });
       };
       anim = requestAnimationFrame(step);
     });
@@ -1131,8 +1210,9 @@
     const dx = e.clientX - down.x, dy = e.clientY - down.y;
     if (!dragged && Math.hypot(dx, dy) < 4) return;
     if (!dragged) { dragged = true; scene.classList.add("drag"); scene.setPointerCapture(e.pointerId); stopAnim(); }
-    yaw -= dx * DRAG;
-    pitch = Math.max(-89, Math.min(89, pitch + dy * DRAG));
+    // 배율로 나눔 (M3.5 정리): 확대하면 시야각이 좁아지므로, 같은 px을 끌어도 덜 돌아야 공간이 손을 따라옴
+    yaw -= dx * DRAG / zoom;
+    pitch = Math.max(-89, Math.min(89, pitch + dy * DRAG / zoom));
     down.x = e.clientX; down.y = e.clientY;
     render();
   });
@@ -1201,7 +1281,7 @@
     if (tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA") return;
     const k = e.key;
     if (k === "/") { qEl.focus(); e.preventDefault(); return; }
-    if (k === "Backspace") { if (trail.length > 1 && !flying) history.back(); e.preventDefault(); return; }
+    if (k === "Backspace") { goBack(1); e.preventDefault(); return; }
     if ((k === "Enter" || k === " ") && e.target.matches && e.target.matches(".lk[data-go]")) { selectOrGo(e.target.dataset.go); e.preventDefault(); return; }
     if (k === "Escape") { deselect(); return; }
     if (k === "+" || k === "=") { zoomTo(zoom * ZSTEP); e.preventDefault(); return; }
@@ -1210,7 +1290,9 @@
     if (flying) return;
     const num = "123456".indexOf(k);
     if (k.length === 1 && num >= 0) { face(DIRS[num].key); e.preventDefault(); return; }
-    const turn = { ArrowLeft: [-15, 0], ArrowRight: [15, 0], ArrowUp: [0, 15], ArrowDown: [0, -15] }[k];
+    // 화살표 한 번에 15도 ÷ 배율 (M3.5 정리). 2.5배(세로 시야각 약 23도)에서 15도씩 돌면 화면 높이의 65%가 한 번에 지나갔음
+    const st = TURN / zoom;
+    const turn = { ArrowLeft: [-st, 0], ArrowRight: [st, 0], ArrowUp: [0, st], ArrowDown: [0, -st] }[k];
     if (turn) {
       stopAnim();
       yaw += turn[0];
@@ -1234,12 +1316,20 @@
     else if (fc && !fc.disabled) face(fc.dataset.face);
   });
   mapSvg.addEventListener("click", (e) => { const id = mapHit(e.clientX, e.clientY); if (id) mapPick(id); });
-  mapBtn.addEventListener("click", () => {
-    mapOpen = !mapOpen;
+  function setMapOpen(open) {
+    mapOpen = open;
     mapEl.classList.toggle("closed", !mapOpen);
     mapBtn.textContent = mapOpen ? "접기" : "펴기";
     mapBtn.setAttribute("aria-expanded", String(mapOpen));
-  });
+    fitPanels();
+  }
+  function setLegendOpen(open) {
+    $("legend").classList.toggle("closed", !open);
+    $("legendBtn").textContent = open ? "접기" : "펴기";
+    $("legendBtn").setAttribute("aria-expanded", String(open));
+    fitPanels();
+  }
+  mapBtn.addEventListener("click", () => setMapOpen(!mapOpen));
   // 우주 전체와 지금 구역만 보기를 오감 (M3.4)
   $("mapZoom").addEventListener("click", () => {
     mapRegion = !mapRegion;
@@ -1247,13 +1337,42 @@
     $("mapZoom").setAttribute("aria-pressed", String(mapRegion));
     updateMap();
   });
-  $("legendBtn").addEventListener("click", () => {
-    const closed = $("legend").classList.toggle("closed");
-    $("legendBtn").textContent = closed ? "펴기" : "접기";
-    $("legendBtn").setAttribute("aria-expanded", String(!closed));
+  $("legendBtn").addEventListener("click", () => setLegendOpen($("legend").classList.contains("closed")));
+  // 작은 화면 (M3.5 정리): 지도는 왼쪽, 범례는 오른쪽에서 「현재 내 위치」 상자 옆에 자리(200px 이상)가 있으면 그 폭에 맞추고,
+  // 없으면 상자 위로 올리고 위 막대 아래까지만 높이를 줌. 목록은 위 막대 바로 아래에서 시작
+  function fitPanels() {
+    const bar = $("bar").getBoundingClientRect(), top = bar.bottom + 6, gap = 8, edge = 12;
+    list.style.top = top + "px";
+    const h = hud.getBoundingClientRect();
+    const place = (el, side, room) => {
+      el.style.width = el.style.maxWidth = el.style.maxHeight = el.style.overflow = el.style.bottom = "";
+      if (room >= 200) {
+        el.style[side === "left" ? "width" : "maxWidth"] = Math.min(300, room) + "px";
+      } else {
+        el.style.bottom = (innerHeight - h.top + gap) + "px";
+        el.style.maxHeight = Math.max(60, h.top - gap - top) + "px";
+        el.style.overflow = "auto";
+      }
+    };
+    place(mapEl, "left", h.left - edge - gap);
+    place($("legend"), "right", innerWidth - h.right - edge - gap);
+  }
+  // 「?」 단추: 조작 안내 상자를 펴고 접음. Esc나 상자 바깥을 누르면 접음
+  const helpBtn = $("helpBtn"), helpBox = $("helpBox");
+  function setHelp(open) { helpBox.hidden = !open; helpBtn.setAttribute("aria-expanded", String(open)); }
+  helpBtn.addEventListener("click", () => setHelp(helpBox.hidden));
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && !helpBox.hidden) { setHelp(false); helpBtn.focus(); }
+  }, true);
+  document.addEventListener("pointerdown", (e) => {
+    if (!helpBox.hidden && !helpBox.contains(e.target) && !helpBtn.contains(e.target)) setHelp(false);
   });
+  // 폭 1100px보다 좁거나 높이 760px보다 낮으면 지도와 범례를 처음부터 접어 둠
+  if (innerWidth < 1100 || innerHeight < 760) { setMapOpen(false); setLegendOpen(false); }
   // 창 크기가 바뀌면 화면 가운데와 「현재 내 위치」 상자 자리를 다시 재서 관계선 끝을 맞춤 (M3.3)
-  window.addEventListener("resize", () => { measureScreen(); render(); });
+  window.addEventListener("resize", () => { measureScreen(); render(); fitPanels(); });
+  // 지나온 길이 채워져 위 막대가 두 줄이 되는 때처럼 막대 높이만 바뀌어도 다시 맞춤
+  new ResizeObserver(() => fitPanels()).observe($("bar"));
   // 공간 안: 펼친 정의 칸의 밑줄 용어는 목록과 같게 처리하고, 빈 공간을 누르면 펼친 정의를 접음
   scene.addEventListener("click", (e) => {
     if (dragged) return;
@@ -1272,12 +1391,12 @@
     if (U[h] && h !== D.name) jump(U[h].terms[0].id, "push", h);
     else pick.value = D.name;
   });
-  backBtn.addEventListener("click", () => { if (trail.length > 1 && !flying) history.back(); });
+  backBtn.addEventListener("click", () => goBack(1));
   trailEl.addEventListener("click", (e) => {
     const b = e.target.closest("[data-back]");
-    if (b && !flying) history.go(-Number(b.dataset.back));
+    if (b) goBack(Number(b.dataset.back));
   });
-  // browser의 뒤로, 앞으로 가기와 지나온 길의 칸 누르기는 모두 여기로 옴
+  // history를 쓸 때: browser의 뒤로, 앞으로 가기와 goBack()은 모두 여기로 옴
   window.addEventListener("popstate", async (e) => {
     const s = e.state;
     if (!s || !s.t || !U[s.h] || !U[s.h].byId[s.t]) return;
@@ -1730,7 +1849,7 @@
       sel.dispatchEvent(new Event("change"));
       const went = await waitFor(() => !flying && D.name === otherName && cur === U[otherName].terms[0].id);
       const linked = trail.length === 2 && trail[0].h === home && trail[1].h === otherName;
-      history.back();
+      backBtn.click();                                       // 「뒤로」 단추 (history를 쓰면 browser 뒤로 가기와 같은 길)
       const back2 = await waitFor(() => !flying && D.name === home && cur === U[home].terms[0].id && trail.length === 1, 6000);
       regionOk = went && linked && back2 ? "통과" : "실패";
       if (regionOk !== "통과") errors.push(`구역 고르기: ${otherName}으로 가서 지나온 길이 이어지고 뒤로 가기로 돌아와야 함 (간 곳 ${went}, 길 ${linked}, 돌아옴 ${back2})`);
@@ -1787,10 +1906,15 @@
       if (uniMapOk !== "통과") errors.push(`우주 지도: 구역만 ${zoomed}, 되돌림 ${whole}, ${key} 막대 정의 ${shown}, 순간 이동 ${went}`);
       await jump(U[home].terms[0].id, "none", home);
     }
+    // history를 못 쓰는 환경 (M3.5 정리): &nohistory=1이면 위의 이동 검사를 모두 프로그램 안의 기록으로 했고, browser 기록은 건드리지 않았어야 함
+    const histMode = useHistory ? "browser" : "프로그램 안";
+    if (NO_HISTORY && (useHistory || history.state !== null || location.search !== startSearch))
+      errors.push(`&nohistory=1인데 browser 방문 기록을 씀 (state ${JSON.stringify(history.state)}, 주소 ${location.search})`);
+    if (!NO_HISTORY && !useHistory) errors.push("browser 방문 기록을 쓸 수 있는데 프로그램 안의 기록으로 바뀜");
     const result = { hierarchy: home, terms: total, regions: counts, cards, crowded: crowded.length,
       motion: reduce ? "줄임" : "켜짐", search: `${searchOk}/${total}`, hud: hudToggle, map: mapOk, pick, flight, back, listPick,
       far: farCards, farTerms, farPick, lines: lineOk, lineKinds, shownLines, place: placeOk, axis, zoom: zoomOk,
-      bridgePairs: bridgePairs.length, bridgeCards, region: regionOk, bridge: bridgeOk, universe: uniMapOk,
+      bridgePairs: bridgePairs.length, bridgeCards, region: regionOk, bridge: bridgeOk, universe: uniMapOk, history: histMode,
       mapHit: { whole: `${hitWhole}/${allKeys.length}`, region: `${hitRegion === null ? "-" : hitRegion}/${hereKeys.length}`, miss: hitMiss.slice(0, 5) }, errors };
     const pre = document.createElement("pre");
     pre.id = "selftest";
@@ -1803,11 +1927,12 @@
       `찾기 ${result.search}, 아래 상자 토글 ${hudToggle}, 2D 지도 ${mapOk}, ` +
       `한 번 눌러 정의 보기 ${pick}, 한 번 더 눌러 날아가기 ${flight}, 지나온 길로 돌아가기 ${back}, ` +
       `접힌 카드 목록에서 고르기 ${listPick}, 두 단계 카드 고르기 ${farPick}, 관계선 ${lineOk}, 자리 ${placeOk}, 세 축 ${axis}, 확대 축소 ${zoomOk}, ` +
-      `구역 고르기 ${regionOk}, 다리 ${bridgeOk}, 우주 지도 ${uniMapOk}, 움직임 ${result.motion}\n오류 ${errors.length}개` +
+      `구역 고르기 ${regionOk}, 다리 ${bridgeOk}, 우주 지도 ${uniMapOk}, 움직임 ${result.motion}, 방문 기록 ${histMode}\n오류 ${errors.length}개` +
       (errors.length ? "\n\n" + errors.slice(0, 20).join("\n") : ""));
   }
 
   /* ---------- 시작 ---------- */
+  const startSearch = location.search;  // &nohistory=1 검사가 주소가 그대로인지 봄
   (async () => {
     makeStars();
     makeAxes();
