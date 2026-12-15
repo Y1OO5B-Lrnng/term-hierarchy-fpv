@@ -2,16 +2,6 @@
 
 항목 이름(범주-번호), 단계, 옛 M 번호의 대응은 README 「단계」 절. 옛 HANDOFF(`6793338`)의 후보는 이렇게 바뀜: A1~A4 → 아래 「배포-1 전에 정할 전제」, B1 → 개관-5, B2·B3 → 공간-7, B4 → 다듬기-6, B5 → 개관-7, B6 → 측정-1, C1·C4 → 다듬기-4, C2·C5·C6 → 다듬기-5, C3 → 공간-8, B7·C7 → 아래 「후보」, D → 「되돌리지 않기로 한 것」, E → README 「순서의 까닭」
 
-## 개관-5 지도 보기: S2~S5 끝냄, commit 전
-- 목표: README 「지도 보기」 절대로 만듦. 위치 단추, 전체 화면 평면 지도(semantic zoom), 3인칭 → 지도 휠 사다리, 작은 지도와 구역 칸 없애기
-- 결정 (2026-12-15 사용자, 정할 것 5가지 모두 추천안): 1.5·d0에서 축소 한 칸 모으기로 지도를 엶, 지도에서 두 번 누르면 그 용어의 3인칭, 지도 안의 휠은 배율을 이어서 바꾸고 문턱에서 글자 수준이 바뀜, 구역 배치는 다리 수로 계산, `&view=1only`의 지도는 측정-1까지 켜 둠
-- 끝낸 것: S1은 main에 있음. S2~S5를 branch `overview-5`의 working tree에서 끝냄 (commit하지 않음). README 「지도 보기」를 만든 대로 고치고 「개관-5 결과」를 씀. 자체 검사 11가지 통과, 오류 0개 (2026-12-15)
-- 내가 정한 것 (사용자 확인 전, 까닭은 README 「개관-5 결과」): 도착 자세 d0/yaw 0/pitch -28, 지도 동안 배율·3인칭·목록 단추 끔, `+` `-` `0` 키, 휠 쉼 그대로, `ATLAS` 글자 상수, 「›」 구분자, 불투명 배경, 정의 칸 비키기
-- 다음 한 걸음: 사용자가 화면을 보고 정하면 `overview-5`에 경로를 지정해 commit (index.html, README.md, HANDOFF.md, tools/selftest.mjs) → main에 합쳐 push (Pages 공개). 그다음 개관-6 설계 절
-- 지켜야 할 지시: commit과 push는 사용자가 요청할 때만, 경로를 지정해서. main에 push하면 GitHub Pages에 1분 안쪽으로 공개됨
-- 수정한 파일: index.html, README.md, HANDOFF.md, tools/selftest.mjs
-- 확인 방법: `powershell -File tools\selftest.ps1` (다른 검사와 함께 돌리면 `-HttpPort`, `-DevPort`를 다르게), 배포는 `gh api repos/Y1OO5B-Lrnng/term-hierarchy-fpv/pages/builds/latest`
-
 ## 배포-1 전에 정할 전제 (옛 A1~A4, 아직 고르지 않음)
 - 배포-1 목표 화면: 데스크톱만, 최소 800×600 (추천) / 터치까지. claude.ai 아티팩트 패널(iframe)의 실제 크기를 재 본 뒤 확정
 - 배포-1 묶는 방식: 여러 파일 아티팩트에서 iframe이 `data/*.json`을 읽는지 먼저 시험 / 안 되면 build script로 JSON을 HTML에 넣음. 자체 검사 956줄(index.html 3,309줄 가운데, 개관-5 뒤)을 넣을지도 정함
@@ -23,6 +13,7 @@
 - 자체 검사 코드를 `?selftest=1`일 때만 읽는 파일로 나누기: 「HTML 한 파일」 원칙을 어떻게 볼지와 배포-1 묶는 방식과 함께 정함
 - README 길이 (약 740줄): 단계가 끝날 때 그 단계의 결과 절을 `docs/`로 옮기고 단계표에는 요약만 둘지
 - 「휠로 시점 바꾸기 끄기」 설정: 휠 자동 전환이 불편하면
+- 개관-5에서 Claude가 정한 것 8가지 (사용자 확인 전, 까닭은 README 「개관-5 결과」, main `04d40d6`): 도착 자세 d0/yaw 0/pitch -28, 지도 동안 배율·3인칭·목록 단추 끔, `+` `-` `0` 키, 휠 쉼 그대로, `ATLAS` 글자 상수, 「›」 구분자, 불투명 배경, 정의 칸 비키기. 바꿀 것이 있으면 다듬기 항목으로 둠. 다음 큰 항목은 개관-6 설계 절
 - 지도에서 FastAPI 구역을 가운데로 (2026-12-15 사용자): `web-api-backend` 구역으로 봄. 지금은 다리 수로 정한 2×2의 오른쪽 아래(`regionGrid`). 2×2에는 가운데 칸이 없어서, 이 구역을 가운데에 고정하는 규칙(예: 3×3 가운데, 다른 구역은 둘레)이 필요함. 아래 구역 늘리기와 함께 정함
 - 구역 늘리기 (2026-12-15 사용자): 네트워크, 웹 프로그래밍, OS, 배포, Linux 용어를 기존 구역(`network`, `web-api-backend`)에 넣거나 새 구역으로 둠. 원본은 term-hierarchy의 계층도라 거기서 먼저 만들고 다시 뽑기와 다리 판정을 함 (데이터-2 llm-model과 같은 길). 어느 것을 기존 구역에 넣을지 정해야 함
 - VS Code 안에서 페이지 보기 (2026-12-15): 밖에서 Simple Browser나 통합 browser를 열 길이 없음. 사용자 설정 `workbench.browser.openLocalhostLinks`를 켜면 localhost 링크가 VS Code 탭으로 열림. 켤지 사용자가 정함 (지금은 Ctrl+Shift+P → 「Simple Browser: Show」)
