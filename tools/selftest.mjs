@@ -1,14 +1,15 @@
 // 자체 검사 실행기: headless Edge를 DevTools protocol(CDP)로 조종함 (보통은 tools/selftest.ps1이 부름)
 // 쓰는 법: node tools/selftest.mjs <url> <DevTools port> [mode] [사진 폴더]
 //   mode 없음, reduce: ?selftest=1 페이지를 열고 #selftest 결과 JSON을 출력함 (reduce는 움직임 줄이기 설정)
-//   input: 실제 마우스와 키보드 입력(Input.dispatchMouseEvent, dispatchKeyEvent)으로 카드 누르기와 Tab 초점을 검사함 (다듬기-1)
-//   layout: 1600×900, 1280×720, 1000×700, 800×600에서 위 막대, 아래 상자, 2D 지도, 선 범례의 자리를 검사함 (다듬기-1).
+//   input: 실제 마우스, 휠, 키보드 입력(Input.dispatchMouseEvent, dispatchKeyEvent)으로 카드 누르기와 Tab 초점(다듬기-1), 3인칭(개관-4), 지도 보기(개관-5)를 검사함
+//   layout: 1600×900, 1280×720, 1000×700, 900×700, 800×600에서 위 막대, 아래 상자, 선 범례의 자리(다듬기-1)와 지도 보기 화면(개관-5)을 검사함.
 //           사진 폴더를 주면 크기마다 화면을 찍어 둠
 // 가상 시간(--virtual-time-budget)을 쓰면 requestAnimationFrame이 멈춰 날아가기 animation이 끝나지 않으므로 실제 시간으로 기다림
-import { writeFileSync } from "node:fs";
+import { writeFileSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
 
 const [url, port, mode = "", shotDir] = process.argv.slice(2);
+if (shotDir) mkdirSync(shotDir, { recursive: true });       // 없는 사진 폴더를 주면 첫 사진에서 멈췄음 (개관-5)
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let ws;
 for (let i = 0; i < 150; i++) {                            // Edge가 앞 실행의 프로필을 놓는 데 10초 넘게 걸리는 때가 있어 30초까지 기다림
@@ -73,7 +74,7 @@ const KEY_V = { key: "v", code: "KeyV", windowsVirtualKeyCode: 86 }, KEY_HV = { 
 const KEY_ESC = { key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 }, KEY_MINUS = { key: "-", code: "Minus", windowsVirtualKeyCode: 189, text: "-" };
 // 휠 한 칸은 deltaY 100. 화면 가운데(1600×900의 #scene 안)에서 보냄. 양수가 축소
 const wheel = (dy, x = 800, y = 450) => send("Input.dispatchMouseEvent", { type: "mouseWheel", x, y, deltaX: 0, deltaY: dy });
-const st = () => ev("(() => { const s = fpv.state(); return { view: s.view, dist: s.dist, d0: s.d0, zoom: s.zoom, yaw: s.yaw, pitch: s.pitch, term: s.term, selected: s.selected, flying: s.flying, pop: s.pop }; })()");
+const st = () => ev("(() => { const s = fpv.state(); return { view: s.view, dist: s.dist, d0: s.d0, zoom: s.zoom, yaw: s.yaw, pitch: s.pitch, term: s.term, selected: s.selected, flying: s.flying, pop: s.pop, map: s.map }; })()");
 // 전환(0.6초)이나 날아가기가 끝날 때까지 기다림
 async function settled() {
   for (let i = 0; i < 80; i++) { const s = await st(); if ((s.view === 1 || s.view === 3) && !s.flying) return s; await sleep(50); }
@@ -221,9 +222,30 @@ if (mode === "input") {
     break;
   }
   }
-  // 8번: 축소 휠을 많이 보내면 1.5·d0, 확대 휠을 많이 보내면 0.5·d0에서 멈추고 3인칭 그대로
+  // 8번: 축소 휠을 많이 보내면 1.5·d0, 확대 휠을 많이 보내면 0.5·d0에서 멈추고 3인칭 그대로.
+  // 지도 (개관-5): 1.5·d0에 닿은 뒤 이어지는 휠로는 지도가 열리지 않고, 0.4초 쉰 뒤 축소 한 칸이면 열림. 지도 안의 휠은 지도 배율만 바꾸고,
+  // Esc면 3인칭 1.5·d0 그대로. 확대 휠은 그 뒤 0.4초 쉬고 보냄 (1.5·d0에 닿으면 휠 쉼이 켜져, 쉬지 않고 이어 보낸 휠은 버려짐)
+  const gapsOf = (a) => Math.max(0, ...a.filter((g) => typeof g === "number"));
+  const wg0 = (await ev("__wg")).length;
   for (let i = 0; i < 12; i++) { await wheel(100); await sleep(40); }
   await sleep(150); const sMax = await st();
+  const gapMax = gapsOf((await ev("__wg")).slice(wg0 + 1));
+  await sleep(400); await wheel(100); await sleep(500);
+  const sMap = await st(), mz0 = await ev("fpv.map.state().s");
+  await wheel(100); await sleep(150);
+  const sIn = await st(), mz1 = await ev("fpv.map.state().s");
+  await keyEv(KEY_ESC); await sleep(500);
+  const sEsc = await st();
+  const r4 = (x) => +(x.dist / x.d0).toFixed(4);
+  T3.wheelMap = { held: sMax.map, gapMax, open: sMap.map, openView: sMap.view, mapZoom: +(mz1 / mz0).toFixed(4), inDist: r4(sIn), escMap: sEsc.map, escView: sEsc.view, escDist: r4(sEsc) };
+  if (sMax.map) fail(8, `1.5·d0에 닿은 뒤 이어지는 휠로 지도가 열리면 안 됨 (페이지가 받은 가장 긴 휠 간격 ${gapMax}ms${gapMax >= 300 ? ": 0.3초를 넘어 검사 환경 탓일 수 있음" : ""})`);
+  else if (!sMap.map || sMap.view !== 3) fail(8, `1.5·d0에서 0.4초 쉰 뒤 축소 한 칸이면 지도가 열려야 함 (${JSON.stringify(T3.wheelMap)})`);
+  else {
+    if (!near(mz1 / mz0, 1 / 1.2, 1e-3) || !sIn.map || !near(r4(sIn), 1.5, 1e-3)) fail(8, `지도 안의 축소 휠 한 칸은 지도 배율만 1/1.2배로 바꿔야 함 (${JSON.stringify(T3.wheelMap)})`);
+    if (sEsc.map || sEsc.view !== 3 || !near(r4(sEsc), 1.5, 1e-3)) fail(8, `지도에서 Esc면 3인칭 1.5·d0로 돌아와야 함 (${JSON.stringify(T3.wheelMap)})`);
+  }
+  if ((await st()).map) await ev("fpv.map.close(true); 0");
+  await sleep(400);
   for (let i = 0; i < 25; i++) { await wheel(-100); await sleep(40); }
   await sleep(150); const sMin = await st();
   T3.wheelRange = { max: +(sMax.dist / sMax.d0).toFixed(4), min: +(sMin.dist / sMin.d0).toFixed(4), view: sMin.view };
@@ -366,21 +388,126 @@ if (mode === "input") {
   T3.busy = { view: s.view, distRatio: s.d0 ? +(s.dist / s.d0).toFixed(4) : null };
   if (s.view !== 3 || !near(s.dist / s.d0, 1, 1e-3)) fail("전환 중", `V를 누르고 0.1초 안의 V와 휠은 버려 3인칭 d0에 도착해야 함 (${JSON.stringify(T3.busy)})`);
   info.third = T3;
+
+  // ── 지도 보기 (개관-5, README 「지도 보기」): 실제 마우스, 휠, 키 ──
+  const M5 = {};
+  const failM = (msg) => errors.push(`지도: ${msg}`);
+  const mst = () => ev(`(() => { const m = fpv.map.state(), s = fpv.state(); return { open: m.open, hidden: m.hidden, s: m.s, x: m.x, y: m.y, sel: m.sel, info: m.info,
+    view: s.view, term: s.term, h: s.hierarchy, dist: s.d0 ? +(s.dist / s.d0).toFixed(4) : 0, yaw: s.yaw, pitch: s.pitch, zoom: s.zoom, focus: document.activeElement && document.activeElement.id }; })()`);
+  const KEY_M = { key: "m", code: "KeyM", windowsVirtualKeyCode: 77 }, KEY_HM = { key: "ㅡ", code: "KeyM", windowsVirtualKeyCode: 77 };
+  // 1. 위치 단추를 실제로 누르면 시점 그대로 지도가 열리고 초점이 지도로. 「닫기」를 누르면 닫히고 초점이 위치 단추로
+  await open("?h=llm-app&t=embedding&yaw=30");
+  let b5 = await hitOf("#locBtn");
+  if (b5) { await mouseClick(b5.x, b5.y); await sleep(600); }
+  M5.open = await mst();
+  if (!b5 || !M5.open.open || M5.open.view !== 1 || !near(M5.open.yaw, 30, 0.01) || M5.open.focus !== "atlasSvg")
+    failM(`위치 단추를 누르면 시점 그대로 지도가 열리고 초점이 지도로 가야 함 (${JSON.stringify(M5.open)})`);
+  b5 = await hitOf("#atlasX");
+  if (b5) { await mouseClick(b5.x, b5.y); await sleep(600); }
+  M5.close = await mst();
+  if (!b5 || M5.close.open || !M5.close.hidden || M5.close.focus !== "locBtn" || M5.close.view !== 1 || !near(M5.close.yaw, 30, 0.01))
+    failM(`「닫기」를 누르면 닫히고 초점이 위치 단추로 돌아와야 함 (${JSON.stringify(M5.close)})`);
+  // 2. M(영문 m과 한글 입력 상태의 ㅡ)으로 열고 닫음. 누르고 있을 때의 자동 반복으로는 오가지 않음
+  await keyEv(KEY_M); await sleep(500);
+  const mA = await mst();
+  await send("Input.dispatchKeyEvent", { type: "keyDown", ...KEY_HM, autoRepeat: true }); await sleep(100);
+  await send("Input.dispatchKeyEvent", { type: "keyUp", key: KEY_HM.key, code: "KeyM", windowsVirtualKeyCode: 77 });
+  const mR = await mst();
+  await keyEv(KEY_HM); await sleep(500);
+  const mB = await mst();
+  M5.keyM = { m: mA.open, repeat: mR.open, hm: mB.open };
+  if (!mA.open || !mR.open || mB.open) failM(`M으로 열리고, 자동 반복으로는 그대로, ㅡ(KeyM)으로 닫혀야 함 (${JSON.stringify(M5.keyM)})`);
+  // 3. 빈 곳에서 왼쪽 위로 (120, 60)px drag하면 지도가 그만큼 옮겨지고, 손을 떼도 막대를 고르지 않음.
+  //    지도 안의 확대 휠 한 칸은 휠 자리 기준 1.2배 (휠 자리에 있던 지도의 점이 그 자리에 남음)
+  await keyEv(KEY_M); await sleep(500);
+  const empty5 = await ev(`(() => { const v = fpv.map.view(); for (let y = v.t + 80; y < v.b - 20; y += 10) for (let x = v.l + 140; x < v.r - 20; x += 10)
+    if (!fpv.map.hit(x, y)) return { x, y }; return null; })()`);
+  if (!empty5) failM("drag를 시작할 빈 곳이 없음");
+  else {
+    const p0 = await mst();
+    await drag(empty5.x, empty5.y, -120, -60);
+    const p1 = await mst();
+    M5.drag = { from: empty5, dx: +(p1.x - p0.x).toFixed(1), dy: +(p1.y - p0.y).toFixed(1), sel: p1.sel, open: p1.open };
+    if (!near(p1.x - p0.x, -120, 1) || !near(p1.y - p0.y, -60, 1) || p1.sel || !p1.open) failM(`빈 곳에서 (-120, -60)px drag면 지도가 그만큼 옮겨지고 막대는 고르지 않아야 함 (${JSON.stringify(M5.drag)})`);
+  }
+  const v5 = await ev("fpv.map.view()"), c5 = { x: Math.round((v5.l + v5.r) / 2), y: Math.round((v5.t + v5.b) / 2) };
+  await sleep(400);
+  const w0 = await mst();
+  await wheel(-100, c5.x, c5.y); await sleep(150);
+  const w1 = await mst();
+  const ptOf = (m) => [(c5.x - m.x) / m.s, (c5.y - m.y) / m.s], pa = ptOf(w0), pb = ptOf(w1);
+  M5.wheel = { ratio: +(w1.s / w0.s).toFixed(4), shift: +Math.hypot(pb[0] - pa[0], pb[1] - pa[1]).toFixed(4), open: w1.open };
+  if (!near(w1.s / w0.s, 1.2, 1e-3) || M5.wheel.shift > 0.01 || !w1.open) failM(`지도 안의 확대 휠 한 칸은 휠 자리 기준 1.2배여야 함 (${JSON.stringify(M5.wheel)})`);
+  // 4. 구역 단추를 실제로 눌러 network를 맞추고, network의 막대를 실제로 한 번 누르면 정의, 한 번 더 누르면 지도가 닫히고
+  //    그 용어의 3인칭 d0, yaw 0, pitch -28. 지나온 길이 두 구역에 걸쳐 이어짐
+  b5 = await hitOf('#atlasRegions [data-region="network"]');
+  if (!b5) failM("network 구역 단추를 누를 수 없음");
+  else {
+    await mouseClick(b5.x, b5.y); await sleep(500);
+    const key5 = await ev("fpv.map.keys().find((k) => k.startsWith('network/'))");
+    const bar5 = await ev(`fpv.map.bar(${JSON.stringify(key5)})`);
+    await mouseClick(Math.round(bar5.cx), Math.round(bar5.cy)); await sleep(300);
+    const g1 = await mst();
+    await mouseClick(Math.round(bar5.cx), Math.round(bar5.cy)); await sleep(200);
+    await settled(); await sleep(600);
+    const g3 = await mst(), tr = await ev("fpv.state().trailRegions");
+    M5.go = { key: key5, picked: g1.sel, info: g1.info, open: g3.open, at: `${g3.h}/${g3.term}`, view: g3.view, dist: g3.dist, yaw: g3.yaw, pitch: g3.pitch, trail: tr.slice(-2) };
+    if (g1.sel !== key5 || !g1.info || g1.view !== 1 || !g1.open) failM(`막대를 한 번 누르면 지도에서 정의만 보여야 함 (${JSON.stringify(M5.go)})`);
+    if (g3.open || M5.go.at !== key5 || g3.view !== 3 || !near(g3.dist, 1, 1e-3) || !near(g3.yaw, 0, 1e-6) || !near(g3.pitch, -28, 1e-6) || tr.slice(-2).join() !== "llm-app,network")
+      failM(`막대를 한 번 더 누르면 지도가 닫히고 그 용어의 3인칭 d0, yaw 0, pitch -28이어야 하고 지나온 길이 이어져야 함 (${JSON.stringify(M5.go)})`);
+  }
+  // 5. 화살표와 Enter: 지도를 열고 ↓(구획의 끝이면 ↑)로 지금 용어 옆의 용어를 고르고, Enter면 그 용어의 3인칭
+  await open("?h=llm-app&t=embedding");
+  await keyEv(KEY_M); await sleep(500);
+  await keyEv({ key: "ArrowDown", code: "ArrowDown", windowsVirtualKeyCode: 40 }); await sleep(100);
+  let a1 = await mst();
+  if (!a1.sel) { await keyEv({ key: "ArrowUp", code: "ArrowUp", windowsVirtualKeyCode: 38 }); await sleep(100); a1 = await mst(); }
+  await keyEv({ key: "Enter", code: "Enter", windowsVirtualKeyCode: 13, text: "\r" }); await sleep(200);
+  await settled(); await sleep(600);
+  const a2 = await mst();
+  M5.arrow = { sel: a1.sel, info: a1.info, open: a2.open, at: `${a2.h}/${a2.term}`, view: a2.view };
+  if (!a1.sel || a1.sel === "llm-app/embedding" || !a1.info || a2.open || M5.arrow.at !== a1.sel || a2.view !== 3)
+    failM(`화살표로 고르고 Enter면 그 용어의 3인칭이어야 함 (${JSON.stringify(M5.arrow)})`);
+  // 6. 3인칭 1.5·d0에서 실제 - 키: 자동 반복이면 그대로, 한 번이면 지도. Esc면 3인칭 1.5·d0 그대로
+  await open3("?h=llm-app&t=embedding&view=3");
+  await ev("fpv.dist(1.5 * fpv.state().d0); 0"); await sleep(100);
+  for (let i = 0; i < 4; i++) { await send("Input.dispatchKeyEvent", { type: "keyDown", ...KEY_MINUS, autoRepeat: true }); await sleep(40); }
+  await send("Input.dispatchKeyEvent", { type: "keyUp", key: "-", code: "Minus", windowsVirtualKeyCode: 189 }); await sleep(200);
+  const k1 = await mst();
+  await keyEv(KEY_MINUS); await sleep(500);
+  const k2 = await mst();
+  await keyEv(KEY_ESC); await sleep(500);
+  const k3 = await mst();
+  M5.minus = { repeat: k1.open, once: k2.open, esc: k3.open, view: k3.view, dist: k3.dist };
+  if (k1.open || !k2.open || k3.open || k3.view !== 3 || !near(k3.dist, 1.5, 1e-3))
+    failM(`3인칭 1.5·d0에서 - 키는 자동 반복으로는 그대로, 한 번이면 지도, Esc면 3인칭 1.5·d0여야 함 (${JSON.stringify(M5.minus)})`);
+  // 7. &map=0이면 위치 단추가 없고 M, - 키, 휠로 열리지 않음. &map=1이면 지도를 연 채로 시작
+  await open3("?h=llm-app&t=embedding&view=3&map=0");
+  await ev("fpv.dist(1.5 * fpv.state().d0); 0"); await sleep(100);
+  await keyEv(KEY_M); await keyEv(KEY_MINUS); await sleep(400); await wheel(100); await sleep(200);
+  const off = await mst(), offBtn = await ev("document.getElementById('locBtn').hidden");
+  await open("?h=llm-app&t=embedding&map=1");
+  const on1 = await mst();
+  M5.flags = { offOpen: off.open, offView: off.view, offBtnHidden: offBtn, map1: on1.open };
+  if (off.open || !offBtn || off.view !== 3) failM(`&map=0이면 위치 단추가 없고 M, - 키, 휠로 지도가 열리지 않아야 함 (${JSON.stringify(M5.flags)})`);
+  if (!on1.open) failM(`&map=1이면 지도를 연 채로 시작해야 함 (${JSON.stringify(M5.flags)})`);
+  info.map = M5;
   done({ kind: "input", motion: "켜짐", info, errors });
 }
 
 if (mode === "layout") {
-  // 크기마다: 선 범례와 2D 지도를 처음부터 접는지, 아래 상자(접힘, 펼침)와 지도, 범례가 서로 덮지 않는지, 위 막대 높이와 한 줄인지
-  // 900×700은 「900px 이상이면 위 막대가 한 줄」 규칙의 경계라 가장 빠듯함
+  // 크기마다: 선 범례를 처음부터 접는지, 아래 상자(접힘, 펼침)와 범례가 서로 덮지 않는지, 위 막대 높이와 한 줄인지, 지도 보기 화면(개관-5)
+  // 900×700은 「900px 이상이면 위 막대가 한 줄」 규칙의 경계라 가장 빠듯함. 개관-5에서 왼쪽 아래 작은 2D 지도가 없어져 그 자리 검사를 뺌
   const SIZES = [[1600, 900], [1280, 720], [1000, 700], [900, 700], [800, 600]];
-  const FACING = ["3인칭: 지금 용어를 밖에서 봄", "한 번 더 축소하면 3인칭", "보는 방향: 앞 (다음 개념)", "보는 방향: 오른쪽 (관련)", "보는 방향: 뒤 (선행 개념)", "보는 방향: 왼쪽 (형제)"];
+  const FACING = ["3인칭: 지금 용어를 밖에서 봄", "한 번 더 축소하면 3인칭", "한 번 더 축소하면 지도", "지도: Esc나 M으로 돌아감",
+    "보는 방향: 앞 (다음 개념)", "보는 방향: 오른쪽 (관련)", "보는 방향: 뒤 (선행 개념)", "보는 방향: 왼쪽 (형제)"];
   const shot = async (name) => { if (shotDir) writeFileSync(join(shotDir, name), Buffer.from((await send("Page.captureScreenshot", { format: "png" })).result.data, "base64")); };
   const boxes = `(() => { const r = (id) => { const b = document.getElementById(id).getBoundingClientRect(); return { l: b.left, t: b.top, r: b.right, b: b.bottom }; };
     const row = [...document.querySelectorAll('#bar .row > *')].filter((e) => e.offsetParent && getComputedStyle(e).position !== 'absolute').map((e) => e.getBoundingClientRect());
     const bar = document.getElementById('bar').getBoundingClientRect();
-    return { hud: r('hud'), map: r('map'), legend: r('legend'), list: { t: parseFloat(getComputedStyle(document.getElementById('list')).top) }, bar: { t: bar.top, b: bar.bottom, h: bar.height, r: bar.right },
+    return { hud: r('hud'), legend: r('legend'), list: { t: parseFloat(getComputedStyle(document.getElementById('list')).top) }, bar: { t: bar.top, b: bar.bottom, h: bar.height, r: bar.right },
       rowTop: Math.min(...row.map((b) => b.top)), rowBottom: Math.max(...row.map((b) => b.bottom)), rowLines: new Set(row.map((b) => Math.round(b.top / 12))).size,
-      rowRight: Math.max(...row.map((b) => b.right)), mapOpen: !document.getElementById('map').classList.contains('closed'),
+      rowRight: Math.max(...row.map((b) => b.right)), loc: r('locBtn'),
       legendOpen: !document.getElementById('legend').classList.contains('closed') }; })()`;
   const hit = (a, b) => a.l < b.r - 0.5 && b.l < a.r - 0.5 && a.t < b.b - 0.5 && b.t < a.b - 0.5;
   for (const [w, h] of SIZES) {
@@ -389,20 +516,22 @@ if (mode === "layout") {
     await open("?h=llm-app&t=prompt");
     let o = await ev(boxes);
     const fold = w < 1100 || h < 760;
-    if (o.mapOpen === fold || o.legendOpen === fold) errors.push(`${tag}: 2D 지도와 선 범례가 처음에 ${fold ? "접혀" : "펼쳐져"} 있어야 함 (지도 ${o.mapOpen}, 범례 ${o.legendOpen})`);
+    if (o.legendOpen === fold) errors.push(`${tag}: 선 범례가 처음에 ${fold ? "접혀" : "펼쳐져"} 있어야 함 (범례 ${o.legendOpen})`);
     const rowH = o.rowBottom - o.rowTop;
     info[tag] = { bar: Math.round(o.bar.h), row: Math.round(rowH), free: Math.round(o.bar.r - 16 - o.rowRight) };
     if (w >= 900 && rowH > 34) errors.push(`${tag}: 폭 900px 이상인데 위 막대가 한 줄이 아님 (높이 ${rowH.toFixed(0)}px)`);
     if (o.bar.h > 104) errors.push(`${tag}: 위 막대 높이 ${o.bar.h.toFixed(0)}px (104px 이하여야 함)`);
-    // 「보는 방향」 칸에 가장 긴 문장을 넣어도 900px 이상이면 위 막대가 한 줄이고 남는 폭 ≥ 0, 「3인칭」 단추가 같은 줄에 있는지 (개관-4)
+    // 「보는 방향」 칸에 가장 긴 문장을 넣어도 900px 이상이면 위 막대가 한 줄이고 남는 폭 ≥ 0, 「3인칭」 단추가 같은 줄에 있는지 (개관-4).
+    // 위치 단추(개관-5)는 가장 넓을 때(max-width까지 늘린 긴 이름)로 잼
     if (w >= 900) {
       const fit = await ev(`(() => { const f = document.getElementById('facing'), keep = f.textContent, out = [];
+        const loc = document.querySelector('#locBtn .loc'), keepLoc = loc.textContent; loc.textContent = '네트워크 프로그래밍 › ' + '가'.repeat(40);
         for (const t of ${JSON.stringify(FACING)}) { f.textContent = t;
           const row = [...document.querySelectorAll('#bar .row > *')].filter((e) => e.offsetParent && getComputedStyle(e).position !== 'absolute').map((e) => e.getBoundingClientRect());
           const top = Math.min(...row.map((b) => b.top)), bottom = Math.max(...row.map((b) => b.bottom)), right = Math.max(...row.map((b) => b.right));
           const vb = document.getElementById('viewBtn').getBoundingClientRect();
           out.push({ t, h: bottom - top, free: document.getElementById('bar').getBoundingClientRect().right - 16 - right, vbTop: vb.top - top, vbShown: !!vb.width }); }
-        f.textContent = keep; return out; })()`);
+        f.textContent = keep; loc.textContent = keepLoc; return out; })()`);
       info[tag].freeLongest = Math.round(Math.min(...fit.map((x) => x.free)));
       for (const x of fit) {
         if (x.h > 34 || x.free < 0) errors.push(`${tag}: 「${x.t}」를 넣으면 위 막대가 한 줄에 들지 않음 (높이 ${x.h.toFixed(0)}px, 남는 폭 ${x.free.toFixed(0)}px)`);
@@ -411,20 +540,37 @@ if (mode === "layout") {
     }
     if (o.list.t < o.bar.b - 1) errors.push(`${tag}: 목록 보기가 위 막대 밑으로 들어감`);
     if (shotDir) writeFileSync(join(shotDir, `${w}x${h}.png`), Buffer.from((await send("Page.captureScreenshot", { format: "png" })).result.data, "base64"));
-    // 아래 상자 접힘과 펼침, 지도와 범례 펼침과 접힘의 네 가지 조합에서 서로 덮지 않는지
+    // 아래 상자 접힘과 펼침, 범례 펼침과 접힘의 네 가지 조합에서 서로 덮지 않는지
     for (const hudOpen of [false, true]) for (const panels of [false, true]) {
       await ev(`(() => { const want = (on, id, btn) => { if (!document.getElementById(id).classList.contains('closed') !== on) document.getElementById(btn).click(); };
-        want(${panels}, 'map', 'mapBtn'); want(${panels}, 'legend', 'legendBtn');
+        want(${panels}, 'legend', 'legendBtn');
         const hb = document.querySelector('#hud .where'); if (hb.getAttribute('aria-expanded') !== '${hudOpen}') hb.click(); })()`);
       await sleep(120);
       o = await ev(boxes);
-      const st = `${tag} 아래 상자 ${hudOpen ? "펼침" : "접힘"}, 지도와 범례 ${panels ? "펼침" : "접힘"}`;
-      if (hit(o.hud, o.map)) errors.push(`${st}: 2D 지도가 「현재 내 위치」 상자를 덮음`);
+      const st = `${tag} 아래 상자 ${hudOpen ? "펼침" : "접힘"}, 범례 ${panels ? "펼침" : "접힘"}`;
       if (hit(o.hud, o.legend)) errors.push(`${st}: 선 범례가 「현재 내 위치」 상자를 덮음`);
-      if (hit(o.map, o.legend)) errors.push(`${st}: 2D 지도와 선 범례가 겹침`);
-      for (const k of ["map", "legend"]) if (o[k].t < o.bar.b - 1) errors.push(`${st}: ${k === "map" ? "2D 지도" : "선 범례"}가 위 막대 밑으로 들어감`);
+      if (o.legend.t < o.bar.b - 1) errors.push(`${st}: 선 범례가 위 막대 밑으로 들어감`);
       if (shotDir && hudOpen && panels) writeFileSync(join(shotDir, `${w}x${h}-open.png`), Buffer.from((await send("Page.captureScreenshot", { format: "png" })).result.data, "base64"));
     }
+    // 지도 보기 (개관-5): 크기마다 열어 구역 단추 줄이 위 막대 바로 아래에서 화면 안에 들고, 지금 구역이 보는 칸 안에 맞고,
+    // 보이는 글자(구역, 구획, 용어 이름)가 9px 이상인지. Esc로 닫힘
+    await ev("fpv.map.open(); 0"); await sleep(600);
+    const mp = await ev(`(() => { const head = document.getElementById('atlasHead').getBoundingClientRect(), bar = document.getElementById('bar').getBoundingClientRect();
+      const btns = [...document.querySelectorAll('#atlasHead button')].map((b) => b.getBoundingClientRect());
+      const v = fpv.map.view(), reg = fpv.map.region(fpv.state().hierarchy), m = fpv.map.state(), g = document.getElementById('atlasG');
+      const px = (sel) => { const el = g.querySelector(sel); return el && getComputedStyle(el).display !== 'none' ? parseFloat(getComputedStyle(el).fontSize) * m.s : 0; };
+      return { headT: head.top, headB: head.bottom, barB: bar.bottom, btnL: Math.min(...btns.map((b) => b.left)), btnR: Math.max(...btns.map((b) => b.right)),
+        btnB: Math.max(...btns.map((b) => b.bottom)), v, reg, s: m.s, px: [px('.arn'), px('.asn'), px('.atn')], open: m.open }; })()`);
+    info[tag].map = { s: +mp.s.toFixed(3), headTop: Math.round(mp.headT), headH: Math.round(mp.headB - mp.headT), viewTop: Math.round(mp.v.t), px: mp.px.map((p) => +p.toFixed(1)) };
+    if (!mp.open) errors.push(`${tag}: 지도가 열리지 않음`);
+    else {
+      if (Math.abs(mp.headT - mp.barB) > 1 || mp.btnL < 0 || mp.btnR > w || mp.btnB > mp.v.t) errors.push(`${tag} 지도: 구역 단추 줄이 위 막대 바로 아래 화면 안에 들어야 함 (${JSON.stringify(info[tag].map)})`);
+      if (mp.reg.l < mp.v.l - 1 || mp.reg.r > mp.v.r + 1 || mp.reg.t < mp.v.t - 1 || mp.reg.b > mp.v.b + 1) errors.push(`${tag} 지도: 지금 구역이 보는 칸 안에 들어야 함 (${JSON.stringify({ reg: mp.reg, view: mp.v })})`);
+      if (mp.px.some((p) => p && p < 9 - 0.01)) errors.push(`${tag} 지도: 9px보다 작은 글자 (구역, 구획, 용어 ${mp.px.map((p) => p.toFixed(1)).join(", ")})`);
+    }
+    await shot(`${w}x${h}-map.png`);
+    await keyEv(KEY_ESC); await sleep(500);
+    if (await ev("fpv.state().map")) errors.push(`${tag} 지도: Esc로 닫히지 않음`);
     // 3인칭으로 열기 (개관-4): view 3, 거리 d0, 위 막대 높이와 한 줄
     await open("?h=llm-app&t=prompt&view=3");
     let s = await settled();

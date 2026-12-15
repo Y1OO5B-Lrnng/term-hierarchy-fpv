@@ -6,8 +6,9 @@
 <title>용어 계층도 1인칭 보기</title>
 <style>
   /* 우주에 떠 있는 무중력 상태에서 용어 하나를 가운데 두고 여섯 방향의 이웃 용어를 봄.
-     공간-1 정지 화면, 공간-2 떠서 날아가는 이동, 지나온 길, 검색 순간 이동, 개관-1 2D 지도, 공간-3 거리감, 공간-4 세 축의 선,
-     공간-5 관계선, 개관-2 한 우주(구역 4개와 다리), 개관-3 확대 축소, 다듬기-1 정리(작은 화면, 방문 기록 없는 곳, 키보드 focus), 개관-4 3인칭 보기, 공간-6 두 단계 카드 막음.
+     공간-1 정지 화면, 공간-2 떠서 날아가는 이동, 지나온 길, 검색 순간 이동, 개관-1 2D 지도(개관-5에서 지도 보기로 바뀜), 공간-3 거리감, 공간-4 세 축의 선,
+     공간-5 관계선, 개관-2 한 우주(구역 4개와 다리), 개관-3 확대 축소, 다듬기-1 정리(작은 화면, 방문 기록 없는 곳, 키보드 focus), 개관-4 3인칭 보기, 공간-6 두 단계 카드 막음,
+     다듬기-2 안내 글자와 두 단계 카드 줄, 다듬기-3 3인칭 정의 팝업, 개관-5 지도 보기(위치 단추, 전체 화면 지도, 휠 사다리 1인칭 → 3인칭 → 지도).
      항목 이름(범주-번호)과 옛 M 번호의 대응은 README 「단계」.
      term-hierarchy와 같은 규칙: HTML 파일 하나, 외부 library 없음. 3D는 CSS 3D transform만 씀 */
   :root {
@@ -156,7 +157,8 @@
   /* ---------- 위 막대, 찾기, 지나온 길, 아래 설명, 목록 보기 ---------- */
   /* 위 막대 (다듬기-1): 조작 단추 줄(.row)과 지나온 길 줄. 폭 900px 이상이면 단추 줄이 한 줄 (개관-4의 「3인칭」 단추가 남겨 둔 자리를 씀).
      폭 1200px보다 좁으면 제목은 화면 낭독기에만 남김(창 제목에도 있음). 900px보다 좁으면 단추 줄이 두 줄까지 접힘 */
-  #bar { position: fixed; left: 0; right: 0; top: 0; z-index: 10; padding: 8px 16px 14px; font-size: 13px;
+  /* z-index 12: 지도 판(개관-5, 11) 위에 남아 찾기, 「뒤로」, 위치 단추를 지도 위에서도 씀 */
+  #bar { position: fixed; left: 0; right: 0; top: 0; z-index: 12; padding: 8px 16px 14px; font-size: 13px;
          background: linear-gradient(rgba(2, 3, 10, .9), rgba(2, 3, 10, 0)); }
   #bar .row { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; }
   #bar .row > * { flex: none; white-space: nowrap; }
@@ -205,57 +207,84 @@
   #hud .where .nm { font-size: 18px; }
   #hud .where .tg { margin-left: 10px; font-size: 12px; color: var(--label); }
   #hud .here { margin-top: 6px; font-size: 12px; color: var(--label); }
-  /* 2D 지도 (개관-1): 왼쪽 아래. term-hierarchy 2D 계층도의 배치를 작게 그리고 지금 위치를 표시.
-     개관-2부터 우주 전체(구역 4개를 2×2로)를 그리고, 「구역만」을 누르면 지금 구역만 크게 봄 */
-  #map, #legend { box-sizing: border-box; }
-  #map { position: fixed; left: 12px; bottom: 12px; z-index: 10; width: 300px; padding: 6px 8px 8px; border-radius: 10px; background: rgba(8, 10, 22, .78);
-         border: 1px solid rgba(255, 255, 255, .14); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
-  #map .head { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 12px; color: var(--label); }
-  #map .head button, #legend .head button { font: inherit; font-size: 11px; color: var(--label); background: none; border: 1px solid rgba(190, 205, 255, .25);
-                      border-radius: 6px; padding: 0 6px; cursor: pointer; }
   /* 선 범례 (공간-5): 오른쪽 아래. 2D 계층도 범례와 같은 그림에, 2D에 없는 형제와 정의 선을 더함 */
-  #legend { position: fixed; right: 12px; bottom: 12px; z-index: 10; max-width: min(300px, calc(100vw - 24px)); padding: 6px 10px 8px; border-radius: 10px;
+  #legend { position: fixed; right: 12px; bottom: 12px; z-index: 10; box-sizing: border-box; max-width: min(300px, calc(100vw - 24px)); padding: 6px 10px 8px; border-radius: 10px;
             background: rgba(8, 10, 22, .78); border: 1px solid rgba(255, 255, 255, .14); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); font-size: 12px; }
   #legend .head { display: flex; justify-content: space-between; align-items: center; gap: 8px; color: var(--label); }
+  #legend .head button { font: inherit; font-size: 11px; color: var(--label); background: none; border: 1px solid rgba(190, 205, 255, .25);
+                         border-radius: 6px; padding: 0 6px; cursor: pointer; }
   #legend.closed #legendItems { display: none; }
   #legendItems > div { display: flex; align-items: center; gap: 6px; line-height: 1.75; color: var(--jp-ui-font-color2); }
   #legendItems > div svg { flex: none; }
   #legendItems .note { display: block; margin-top: 2px; font-size: 11px; line-height: 1.5; color: var(--dim); }
-  #map svg { display: block; width: 100%; height: auto; max-height: 40vh; margin-top: 4px; cursor: pointer; }
-  #map.closed svg, #map.closed .info, #map.closed .legend { display: none; }
-  #map .sec { fill: rgba(120, 150, 255, .06); stroke: rgba(190, 205, 255, .16); stroke-width: .6; }
-  #map .secn { fill: rgba(190, 205, 255, .6); font-size: 5px; font-family: var(--jp-ui-font-family); }
-  /* 막대 색: 지금 흰색, 바로 이웃 밝은 파랑, 두 단계 이웃 옅은 파랑 (공간-3), 지나온 곳 청록. 지나온 곳은 개관-1에서 중간 밝기 파랑이었는데
-     두 단계 이웃과 구별되지 않아 청록으로 바꿈 */
-  #map .t { fill: rgba(190, 205, 255, .22); }
-  #map .t.seen, #map .legend .seen { fill: rgba(110, 220, 190, .65); background: rgba(110, 220, 190, .65); }
-  #map .t.far, #map .legend .far { fill: rgba(140, 180, 255, .5); background: rgba(140, 180, 255, .5); }
-  #map .t.nb, #map .legend .nb { fill: rgba(140, 180, 255, .95); background: rgba(140, 180, 255, .95); }
-  #map .t.cur, #map .legend .cur { fill: #ffffff; background: #ffffff; }
-  #map .legend { display: flex; flex-wrap: wrap; gap: 0 8px; margin-top: 2px; font-size: 10px; line-height: 1.5; color: var(--dim); }
-  #map .legend i { display: inline-block; width: 9px; height: 4px; margin-right: 3px; border-radius: 1px; vertical-align: middle; }
-  #map .legend i.brl { height: 2px; background: rgba(77, 208, 225, .95); }
-  #map .t.pick { stroke: var(--jp-warn-color1); stroke-width: 1.2; }
-  /* 구역과 구획 이름이 길면 제목만 줄을 바꾸고, 단추는 줄지 않게 함 */
-  #map .head #mapTitle { flex: 1; min-width: 0; line-height: 1.4; }
-  #map .head .btns { display: flex; flex: none; gap: 4px; }
-  #map .head button { white-space: nowrap; }
-  #map .reg { fill: none; stroke: rgba(190, 205, 255, .18); stroke-width: .8; }
-  #map .reg.on { stroke: rgba(220, 232, 255, .85); stroke-width: 1.4; }
-  #map .regn { fill: rgba(190, 205, 255, .55); font-size: 7px; font-weight: 600; font-family: var(--jp-ui-font-family); }
-  #map .regn.on { fill: #ffffff; }
+
+  /* ---------- 지도 보기 (개관-5, README 「지도 보기」) ---------- */
+  /* 위 막대의 위치 단추: 지금 구역과 구획을 늘 글자로 보여, 개관-1부터 왼쪽 아래 작은 2D 지도가 하던 위치 단서를 맡음. 누르면 지도를 엶.
+     길면 구획 이름을 말줄임으로 자름 (폭 900px 이상에서 위 막대가 한 줄에 들게) */
+  #locBtn { display: inline-flex; align-items: center; gap: 4px; max-width: 250px; cursor: pointer; }
+  #locBtn .loc { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #locBtn[aria-expanded="true"] { background: rgba(120, 150, 255, .4); border-color: rgba(200, 220, 255, .75); }
+  @media (max-width: 1199.98px) { #locBtn { max-width: 190px; } }
+  /* 지도 판: 공간 위를 덮는 전체 화면. 위 막대(z-index 12)는 지도 위에 남아 찾기, 「뒤로」, 위치 단추를 그대로 씀.
+     열 때 지금 용어 막대를 중심으로 0.6배에서 커지며 나타나고, 닫을 때 거꾸로 (0.4초, 움직임 줄이기면 바로) */
+  #atlas { position: fixed; inset: 0; z-index: 11; background: var(--space0); transition: opacity .4s ease-out, transform .4s ease-out; }
+  #atlas[hidden] { display: none; }
+  #atlas.away { opacity: 0; transform: scale(.6); pointer-events: none; }
+  @media (prefers-reduced-motion: reduce) { #atlas { transition: none; } }
+  #atlasHead { position: absolute; left: 16px; right: 16px; top: 60px; z-index: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px;
+               font-size: 12px; color: var(--label); }
+  #atlasRegions { display: flex; flex-wrap: wrap; gap: 6px; }
+  #atlasHead button { font: inherit; font-size: 12px; color: var(--text); background: rgba(20, 26, 48, .9); border: 1px solid rgba(255, 255, 255, .22);
+                      border-radius: 6px; padding: 2px 9px; cursor: pointer; }
+  #atlasHead button .n { margin-left: 2px; font-size: 11px; color: var(--label); }
+  #atlasHead button[aria-current="location"] { border-color: rgba(220, 232, 255, .85); }
+  #atlasHead button:focus-visible { outline: 2px solid rgba(200, 220, 255, .85); outline-offset: 1px; }
+  #atlasX { margin-left: auto; }
+  #atlas .legend { display: flex; flex-wrap: wrap; gap: 0 8px; font-size: 11px; line-height: 1.5; color: var(--dim); }
+  #atlas .legend i { display: inline-block; width: 12px; height: 5px; margin-right: 3px; border-radius: 1px; vertical-align: middle; }
+  #atlas .legend i.cur { background: #ffffff; }
+  #atlas .legend i.nb { background: rgba(140, 180, 255, .95); }
+  #atlas .legend i.far { background: rgba(140, 180, 255, .5); }
+  #atlas .legend i.seen { background: rgba(110, 220, 190, .65); }
+  #atlas .legend i.brl { height: 2px; background: rgba(77, 208, 225, .95); }
+  #atlasSvg { position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab; touch-action: none; user-select: none; outline: none; }
+  #atlasSvg.drag { cursor: grabbing; }
+  #atlasSvg:focus-visible { outline: 2px solid rgba(200, 220, 255, .45); outline-offset: -3px; }
+  /* 글자는 지도 단위 크기라 배율과 함께 커짐. 수준(lv2 구획 이름, lv3 용어 이름)은 배율 문턱마다 붙임 (semantic zoom) */
+  #atlas text { font-family: var(--jp-ui-font-family); dominant-baseline: central; pointer-events: none; }
+  #atlas .areg { fill: rgba(120, 150, 255, .035); stroke: rgba(190, 205, 255, .28); stroke-width: 1; vector-effect: non-scaling-stroke; }
+  #atlas .areg.on { stroke: rgba(220, 232, 255, .85); stroke-width: 1.6; }
+  #atlas .arn { fill: rgba(190, 205, 255, .75); font-weight: 600; }
+  #atlas .arn.on { fill: #ffffff; }
+  #atlas .asec { fill: rgba(120, 150, 255, .06); stroke: rgba(190, 205, 255, .16); stroke-width: 1; vector-effect: non-scaling-stroke; }
+  #atlas .asn { display: none; fill: rgba(190, 205, 255, .8); }
+  #atlasSvg.lv2 .asn { display: inline; }
+  /* 막대 색 (개관-1 작은 지도와 같음): 지금 흰색, 바로 이웃 밝은 파랑, 두 단계 이웃 옅은 파랑 (공간-3), 지나온 곳 청록.
+     지금 용어는 화면에서 3px 테두리와 빛을 더해 우주 전체에서도 찾을 수 있게 함. 고른 막대는 주황 테두리 */
+  #atlas .at rect { fill: rgba(190, 205, 255, .22); }
+  #atlas .at.seen rect { fill: rgba(110, 220, 190, .65); }
+  #atlas .at.far rect { fill: rgba(140, 180, 255, .5); }
+  #atlas .at.nb rect { fill: rgba(140, 180, 255, .95); }
+  #atlas .at.cur rect { fill: #ffffff; stroke: #ffffff; stroke-width: 3; vector-effect: non-scaling-stroke; filter: drop-shadow(0 0 4px rgba(220, 232, 255, .9)); }
+  #atlas .at.pick rect { stroke: var(--jp-warn-color1); stroke-width: 2; vector-effect: non-scaling-stroke; }
+  #atlas .atn { display: none; fill: rgba(255, 255, 255, .92); }
+  #atlasSvg.lv3 .atn { display: inline; }
+  #atlas .at.cur .atn, #atlas .at.nb .atn { fill: #0b1020; }
   /* 구역 사이의 다리: 같은 뜻 청록 실선, 이름만 같음 주황 점선. 지금 용어의 다리는 밝게 */
-  #map .br { fill: none; stroke: rgba(77, 208, 225, .35); stroke-width: .7; }
-  #map .br.warn { stroke: rgba(255, 152, 0, .35); stroke-dasharray: 2 2; }
-  #map .br.on { stroke-width: 1.6; stroke: rgba(77, 208, 225, .95); }
-  #map .br.warn.on { stroke: rgba(255, 152, 0, .95); }
-  /* 「구역만」으로 볼 때는 다른 구역으로 나가는 선이 지도를 가로지르기만 하므로, 지금 용어의 다리만 남김 */
-  #map.zoom .br:not(.on) { display: none; }
-  #map .info { margin: 6px 0 2px; max-height: 150px; overflow: auto; font-size: 12px; }
-  #map .info[hidden] { display: none; }
-  #map .info .nm { text-align: center; font-size: 14px; }
-  #map .info .hint { margin-top: 2px; text-align: center; font-size: 10px; color: var(--hint); }
-  #map .info .def { font-size: 12px; line-height: 1.6; }
+  #atlas .abr { fill: none; stroke: rgba(77, 208, 225, .4); stroke-width: 1; vector-effect: non-scaling-stroke; }
+  #atlas .abr.warn { stroke: rgba(255, 152, 0, .4); stroke-dasharray: 4 3; }
+  #atlas .abr.on { stroke: rgba(77, 208, 225, .95); stroke-width: 2; }
+  #atlas .abr.warn.on { stroke: rgba(255, 152, 0, .95); }
+  /* 고른 막대의 이름과 # 정의 (화살표로 고를 때 화면 낭독기가 읽음) */
+  #atlasInfo { position: absolute; left: 50%; bottom: 14px; z-index: 1; transform: translateX(-50%); box-sizing: border-box; width: min(560px, calc(100vw - 28px));
+               max-height: 34vh; overflow: auto; padding: 8px 14px 10px; border-radius: 10px; background: rgba(8, 10, 22, .95);
+               border: 1px solid rgba(200, 220, 255, .45); box-shadow: 0 8px 28px rgba(0, 0, 0, .6); font-size: 12px; }
+  #atlasInfo[hidden] { display: none; }
+  #atlasInfo.top { bottom: auto; }                          /* 고른 막대를 덮으면 위로 (top은 JS가 구역 단추 줄 밑으로 정함) */
+  #atlasInfo .nm { text-align: center; font-size: 15px; }
+  #atlasInfo .here { text-align: center; font-size: 12px; color: var(--label); }
+  #atlasInfo .hint { margin-top: 2px; text-align: center; font-size: 10px; color: var(--hint); }
+  #atlasInfo .def { font-size: 12.5px; line-height: 1.7; }
   #hud .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
   #hud .chips button { font: inherit; font-size: 12px; color: var(--label); background: rgba(20, 26, 48, .9); border: 1px solid rgba(190, 205, 255, .25);
                        border-radius: 999px; padding: 1px 10px; cursor: pointer; }
@@ -326,7 +355,8 @@
   <!-- 조작 단추 줄. 폭 900px 이상이면 한 줄 (다듬기-1이 남겨 둔 자리에 개관-4의 「3인칭」 단추가 들어감) -->
   <div class="row">
     <h1>용어 계층도 1인칭 보기</h1>
-    <label>구역 <select id="pick"></select></label>
+    <!-- 위치 단추 (개관-5): 지금 구역과 구획. 누르면 지도 보기. 개관-2의 「구역」 고르기 칸을 대신함 (구역은 지도에서 고름) -->
+    <button id="locBtn" type="button" aria-expanded="false" aria-controls="atlas" title="지도 보기 (M 키)"><span class="loc"></span><span aria-hidden="true">▾</span></button>
     <span class="find"><input id="q" type="search" placeholder="용어 찾기 ( / )" autocomplete="off" spellcheck="false" role="combobox"
       aria-label="용어 찾기" aria-autocomplete="list" aria-controls="sugg" aria-expanded="false"><ul id="sugg" role="listbox" hidden></ul></span>
     <button id="backBtn" type="button" disabled>뒤로</button>
@@ -347,26 +377,32 @@
       <li>「/」: 찾기</li>
       <li>휠, trackpad 오므리기, +, -: 확대 (1~2.5배), 0: 1배</li>
       <li>1배에서 한 번 더 축소, V, 「3인칭」: 지금 용어를 밖에서 보기 (drag로 돌기, 휠로 거리. 가운데 카드: 정의 보기. 이웃 카드나 V, Esc로 1인칭)</li>
+      <li>위치 단추, M, 3인칭 가장 먼 거리에서 한 번 더 축소: 지도 (휠과 +, -: 배율, 0: 지금 구역, drag: 옮기기, 구역 단추나 구역의 빈 곳: 그 구역 맞추기, 막대 누르기: 정의, 한 번 더: 그 용어의 3인칭. 화살표로 고르고 Enter)</li>
       <li>Backspace, 「뒤로」: 뒤로 가기</li>
-      <li>Esc: 정의 접기, 3인칭 정의 닫기, 3인칭에서 1인칭으로, 이 안내 닫기</li>
+      <li>Esc: 정의 접기, 3인칭 정의 닫기, 지도 닫기, 3인칭에서 1인칭으로, 이 안내 닫기</li>
     </ul>
   </div>
 </header>
 
 <section id="hud" aria-live="polite"></section>
 <section id="pop" role="dialog" aria-modal="false" hidden></section>
-<aside id="map" aria-label="2D 지도">
-  <div class="head"><span id="mapTitle">2D 지도</span><span class="btns"><button id="mapZoom" type="button" aria-pressed="false">구역만</button><button id="mapBtn" type="button" aria-expanded="true">접기</button></span></div>
-  <div class="legend" aria-hidden="true"><span><i class="cur"></i>지금</span><span><i class="nb"></i>이웃</span><span><i class="far"></i>두 단계</span><span><i class="seen"></i>지나온 곳</span><span><i class="brl"></i>다리</span></div>
-  <!-- 정의 칸은 지도 위에 둠: 상자가 화면 아래에 붙어 있어서, 아래에 두면 정의가 나타날 때 지도가 위로 밀려 같은 자리를 다시 누를 수 없음 -->
-  <div id="mapInfo" class="info" hidden></div>
-  <svg id="mapSvg" aria-hidden="true"></svg>
-</aside>
 <aside id="legend" aria-label="선 범례">
   <div class="head"><span>선 범례</span><button id="legendBtn" type="button" aria-expanded="true">접기</button></div>
   <div id="legendItems"></div>
 </aside>
 <nav id="list" hidden aria-label="여섯 방향의 이웃 용어 목록"></nav>
+<!-- 지도 보기 (개관-5, README 「지도 보기」): 개관-1부터 왼쪽 아래에 있던 작은 2D 지도와 「구역만」을 대신함.
+     구역 단추 줄(구역 이름과 용어 수. 누르면 그 구역을 화면에 맞춤), 색 설명, 「닫기」. 막대 459개에는 Tab을 주지 않고 화살표로 고름 -->
+<section id="atlas" role="dialog" aria-modal="false" aria-label="지도: 우주의 구역, 구획, 용어" hidden>
+  <div id="atlasHead">
+    <div id="atlasRegions" role="group" aria-label="구역 (누르면 그 구역을 화면에 맞춤)"></div>
+    <span class="legend" aria-hidden="true"><span><i class="cur"></i>지금</span><span><i class="nb"></i>이웃</span><span><i class="far"></i>두 단계</span><span><i class="seen"></i>지나온 곳</span><span><i class="brl"></i>다리</span></span>
+    <button id="atlasX" type="button">닫기</button>
+  </div>
+  <svg id="atlasSvg" tabindex="0" role="application" aria-roledescription="지도"
+    aria-label="지도. 화살표: 구획 안 위아래, 구획 사이 좌우로 용어 고르기. Enter: 고른 용어의 3인칭으로. +, -: 배율. Esc: 닫기"><g id="atlasG"></g></svg>
+  <div id="atlasInfo" aria-live="polite" hidden></div>
+</section>
 <div id="msg" hidden><div></div></div>
 
 <script>
@@ -431,18 +467,16 @@
 
   /* ---------- 상태 ---------- */
   const $ = (id) => document.getElementById(id);
-  const scene = $("scene"), world = $("world"), hud = $("hud"), list = $("list"), pick = $("pick"), facing = $("facing");
+  const scene = $("scene"), world = $("world"), hud = $("hud"), list = $("list"), facing = $("facing");
   const qEl = $("q"), sugg = $("sugg"), trailEl = $("trail"), backBtn = $("backBtn"), warp = $("warp");
-  const mapEl = $("map"), mapSvg = $("mapSvg"), mapInfo = $("mapInfo"), mapTitle = $("mapTitle"), mapBtn = $("mapBtn");
   let INDEX = [], D = null, byId = {}, usedBy = {}, cur = null, nb = null, expanded = {}, searchIndex = [];
   let yaw = 0, pitch = 0, cam = [0, 0, 0], anim = null, items = [], stars = [];
   let flying = false, trail = [], found = [], pickIdx = -1;
   let selected = null;                // 정의를 펼쳐 둔 카드의 용어 id. 한 번에 하나만 펼침
   let hudOpen = false;                // 아래 상자를 펼쳤는지
-  let mapRects = new Map(), mapSel = null, mapOpen = true;   // 2D 지도의 막대("구역/id"), 정의를 보여 준 막대, 지도를 펼쳤는지
-  // 한 우주 (개관-2): 구역(계층도)마다 데이터, 구역 사이의 다리, 2D 지도에서 지금 구역만 크게 보는지
+  // 한 우주 (개관-2): 구역(계층도)마다 데이터, 구역 사이의 다리
   const U = {};                       // 구역 이름 → { name, title, short, sections, terms, byId, usedBy, ... }
-  let bridgeMap = new Map(), bridgePairs = [], mapRegion = false, mapView = null;
+  let bridgeMap = new Map(), bridgePairs = [];
   let far = {};                       // 방향마다 두 단계 이웃 [{ id, cap, warn, via }] (공간-3)
   const nbCache = new Map();          // 용어마다 neighbors() 결과. 계층도를 바꾸면 비움
   const axisDashes = [], axisLabels = [];   // 세 축의 점선과 축 끝 이름 (공간-4). 계층도와 상관없어 처음 한 번 만듦
@@ -451,6 +485,7 @@
   let view = 1;                       // 시점 (개관-4): 1 1인칭, 3 3인칭, "in" "out" 전환 중 (날아가기처럼 flying을 켜 입력을 받지 않음)
   let dist3 = 0, d0 = 0, k3 = 0;      // 3인칭에서 지금 용어와 눈 사이 거리, 들어간 거리, 3인칭 정도(0~1. 크기 보정, 흐림, 별이 이 값으로 서서히 바뀜)
   let centerItem = null, hintTill = 0;   // 3인칭의 가운데 카드(지금 용어), 「한 번 더 축소하면 3인칭」 알림을 보일 때까지
+  let hint3Till = 0;                     // 3인칭 가장 먼 거리에서 「한 번 더 축소하면 지도」 알림을 보일 때까지 (개관-5)
   const pop = $("pop");
   let popOpen = false, popTimer = 0;     // 3인칭 정의 팝업 (다듬기-3)이 열렸는지, 닫히는 animation 뒤에 숨기는 timer
   const zoomBtn = $("zoomBtn"), viewBtn = $("viewBtn");
@@ -955,7 +990,7 @@
   function fillTrail() {
     const n = trail.length, from = Math.max(0, n - 8);
     backBtn.disabled = n < 2;
-    updateMap();
+    updateAtlas();                                          // 지도의 「지나온 곳」 색
     if (n < 2) { trailEl.innerHTML = ""; return; }
     trailEl.innerHTML = "<span>지나온 길:</span>" + (from ? '<span class="sep">…</span>' : "") +
       trail.slice(from).map((s, j) => {
@@ -966,15 +1001,32 @@
       }).join("");
   }
 
-  /* ---------- 2D 지도 (개관-1, 개관-2부터 우주 전체) ----------
-     term-hierarchy 2D 계층도처럼 구획 판을 LAYOUT대로 세우고, 그 안에 용어를 행(r), 열(col), 들여쓰기(ind)대로 놓은 축소판.
-     개관-2부터 구역(계층도) 4개를 2×2로 놓아 우주 전체를 그리고, 구역 사이의 다리를 선으로 이음. 「구역만」을 누르면 지금 구역만 크게 봄.
-     용어 하나가 막대 하나(열쇠 "구역/id"): 지금 용어는 흰색, 바로 이웃은 밝은 파랑, 두 단계 이웃은 옅은 파랑, 지나온 곳은 청록.
-     카드와 같은 두 단계: 처음 누르면 지도 위에 이름과 # 정의를 보이고, 한 번 더 누르면 그 용어로 이동함 (다른 구역이면 순간 이동) */
-  const MAP = { CW: 30, IW: 4, RH: 3, HEAD: 7, GAP: 4, PAD: 3, RHEAD: 10, RGAP: 12 };   // 열 너비, 들여쓰기 한 단계, 행 높이, 구획 번호 자리, 구획 사이, 판 여백, 구역 이름 자리, 구역 사이
-  // 2D 지도에서 구역 자리 (2×2). 다리가 가장 많은 web API backend 구역을 네트워크, 객체지향 구역과 맞닿게 둠
-  const UNIVERSE = [["llm-app", "network"], ["oop", "web-api-backend"]];
-  let mapBridges = [], mapRegions = [], regionBoxes = {};
+  /* ---------- 지도 보기 (개관-5, README 「지도 보기」) ----------
+     위 막대의 위치 단추, M 키, 3인칭의 가장 먼 거리(1.5·d0)에서 한 칸 더 축소하면 공간 위를 덮는 전체 화면 지도를 엶.
+     개관-1부터 왼쪽 아래에 있던 작은 2D 지도, 「구역만」, 위 막대의 「구역」 고르기 칸을 대신함.
+     구역마다 term-hierarchy 2D 계층도처럼 구획 판을 LAYOUT대로 세우고 용어를 행(r), 열(col), 들여쓰기(ind)대로 놓은 배치(regionLayout,
+     작은 지도와 같음)를 지도 좌표로 쓰고, 구역 판은 다리 수로 정한 격자 자리에 둠. 구역 사이의 다리는 선.
+     휠은 배율, drag는 옮기기. 배율 문턱마다 글자 수준이 바뀜 (semantic zoom): 구역 이름은 늘, 구획 이름과 용어 이름은 화면에서 9px 이상일 때
+     (가장 크게 확대하면 용어 이름 14px). 막대 색은 작은 지도와 같음: 지금 흰색, 바로 이웃 밝은 파랑, 두 단계 이웃 옅은 파랑, 지나온 곳 청록.
+     막대를 한 번 누르면 이름과 # 정의, 한 번 더 누르면 지도를 닫고 그 용어의 3인칭 d0으로 감 (한 단계씩: 지도 → 3인칭 → 1인칭).
+     닫기(Esc, 「닫기」, 위치 단추, M)는 지도를 연 시점(1인칭이나 3인칭)으로 그대로 돌아감 */
+  // 지도 단위: 열 너비, 들여쓰기 한 단계, 행 높이, 구획 이름 자리, 구획 사이, 판 여백, 구역 이름 자리, 구역 사이 (작은 지도에서 구역 이름 자리 10, 구역 사이 12)
+  const MAP = { CW: 30, IW: 4, RH: 3, HEAD: 7, GAP: 4, PAD: 3, RHEAD: 16, RGAP: 14 };
+  const ATLAS = {
+    TERM_FS: 1.6, SEC_FS: 4.5, SEC_MAX: 15,     // 용어 이름(막대 높이 2.2 안), 구획 이름(이름 자리 7 안)의 글자 크기 (지도 단위). 구획 이름은 화면에서 15px까지만 커짐
+    REG_K: 9, REG_MIN: 11, REG_MAX: 18,         // 구역 이름 px: 9 × 배율을 11~18px로 자름 (모든 배율에서 보임)
+    MIN_PX: 9, TERM_MAX: 14,                    // 이보다 작아지는 글자 수준은 숨김. 가장 크게 확대하면 용어 이름 14px (최대 배율 14 / 1.6)
+    STEP: 1.2, MS: 400, FIT_MS: 300,            // 휠 한 칸(과 +, - 키)의 배율, 열고 닫는 전환, 구역 맞추기 animation
+    EDGE: 16, HIT: 8                            // 맞출 때 화면 가장자리 여백(px), 누른 자리에서 이 px 안의 가장 가까운 막대를 고름
+  };
+  const MAP_OFF = new URLSearchParams(location.search).get("map") === "0";   // &map=0: 지도를 끔 (1인칭 조건에서 끌지는 측정-1에서 정함. 그때까지 기본은 켬)
+  const atlas = $("atlas"), atlasSvg = $("atlasSvg"), atlasG = $("atlasG"), atlasInfo = $("atlasInfo"), atlasHead = $("atlasHead"), locBtn = $("locBtn");
+  let atlasOpen = false, atlasSel = null, atlasAnim = null, atlasTimer = 0, atlasFrom = null;
+  // 지도 좌표 → 화면: 화면 = (x, y) + 지도 좌표 × s. atlasMid는 보는 칸 가운데의 지도 좌표 (창 크기가 바뀌어도 그 점을 가운데에 둠)
+  let atlasT = { s: 1, x: 0, y: 0 }, atlasMid = [0, 0];
+  let atlasBars = new Map(), atlasSecs = [], atlasRegion = {}, atlasBox = [0, 0, 1, 1], atlasGrid = [], atlasBridges = [], atlasRegEls = [];
+  let atlasRegN = null, atlasSecN = null;
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   // 구역 하나의 배치: 구역 왼쪽 위를 (0, 0)으로 한 막대 자리와 구획 판, 너비와 높이.
   // 구획 안의 행은 2D 계층도와 같은 규칙: lr(구획 안 행을 직접 정한 값)이 있으면 그 값, 없으면 r - 구획 시작 r (1부터).
   // 개관-1에서는 lr을 보지 않아서, 객체지향 계층도에서 lr로 옮긴 용어 12개가 원래 행에 그려지고 같은 행의 용어와 겹쳤음 (개관-2 검사에서 찾아 고침)
@@ -1011,111 +1063,424 @@
     });
     return { pos, boxes, W: layout.length * PW, H };
   }
-  function buildMap() {
-    const { CW, RH, RHEAD, RGAP } = MAP;
+  // 구역 자리 (개관-5): 구역 N개를 열 ceil(√N)개의 격자에 놓는 모든 차례 가운데, 맞닿은 구역 사이의 다리 수 × 2 + 대각선 구역 사이의 다리 수가
+  // 가장 큰 차례. 점수가 같으면 INDEX 차례(행 우선, 빈 칸은 뒤)가 앞서는 차례. 지금 구역 4개는 대각선 쌍의 다리가 가장 적은
+  // [[llm-app, network], [oop, web-api-backend]] (다리 31쌍 가운데 대각선 6쌍)로, 개관-2에서 손으로 정한 2×2와 같음
+  function regionGrid(names) {
+    const n = names.length, cols = Math.max(1, Math.ceil(Math.sqrt(n))), rows = Math.ceil(n / cols), slots = cols * rows;
+    const cnt = new Map();
+    for (const p of bridgePairs) {
+      const a = p.a.split("/")[0], b = p.b.split("/")[0];
+      if (a !== b) { const k = [a, b].sort().join("|"); cnt.set(k, (cnt.get(k) || 0) + 1); }
+    }
+    const w = (i, j) => {                                   // 칸 i, j 사이의 무게: 맞닿음 2, 대각선 1
+      const dx = Math.abs(i % cols - j % cols), dy = Math.abs(Math.floor(i / cols) - Math.floor(j / cols));
+      return dx + dy === 1 ? 2 : dx === 1 && dy === 1 ? 1 : 0;
+    };
+    const order = new Array(slots).fill(-1), used = new Array(n).fill(false);
+    let best = [], bestScore = -1, placed = 0;
+    const walk = (k) => {
+      if (k === slots) {
+        let s = 0;
+        for (let i = 0; i < slots; i++) for (let j = i + 1; j < slots; j++)
+          if (order[i] >= 0 && order[j] >= 0) s += w(i, j) * (cnt.get([names[order[i]], names[order[j]]].sort().join("|")) || 0);
+        if (s > bestScore) { bestScore = s; best = order.slice(); }
+        return;
+      }
+      for (let i = 0; i < n; i++) if (!used[i]) { used[i] = true; order[k] = i; placed++; walk(k + 1); placed--; used[i] = false; }
+      if (slots - k > n - placed) { order[k] = -1; walk(k + 1); }   // 남은 칸이 남은 구역보다 많으면 빈 칸도 해 봄
+    };
+    walk(0);
+    return Array.from({ length: rows }, (_, r) => best.slice(r * cols, r * cols + cols).map((i) => (i < 0 ? null : names[i])));
+  }
+  // 글자를 칸 폭(지도 단위)에 맞게 자름. 글자 크기와 칸이 같은 배율로 커지므로 칸에 드는 글자 수는 배율과 상관없어, 지도를 만들 때 한 번 자름
+  const textCtx = document.createElement("canvas").getContext("2d");
+  function fitText(text, fs, maxW, font) {
+    textCtx.font = font;                                    // 100px 글꼴로 재서 fs로 줄임
+    const wOf = (s) => textCtx.measureText(s).width * fs / 100;
+    if (wOf(text) <= maxW) return text;
+    let lo = 0, hi = text.length;
+    while (lo < hi) { const m = (lo + hi + 1) >> 1; if (wOf(text.slice(0, m) + "…") <= maxW) lo = m; else hi = m - 1; }
+    return text.slice(0, lo).trimEnd() + "…";
+  }
+  // 지도의 용어 이름: 괄호 속 풀이(.pa, .en)와 혼동 표시(.mt)를 뺀 이름. 다 빼서 비면 전체 이름. 전체 이름은 막대의 title과 정의 칸에 씀
+  function shortName(t) {
+    const d = document.createElement("div");
+    d.innerHTML = t.html.name;
+    d.querySelectorAll(".pa, .en, .mt").forEach((e) => e.remove());
+    return d.textContent.trim() || plainOf(t.html.name);
+  }
+  function buildAtlas() {
+    const { CW, RH, HEAD, RHEAD, RGAP } = MAP, A = ATLAS;
     const names = INDEX.map((h) => h.name).filter((n) => U[n]);
-    const rows = UNIVERSE.map((r) => r.filter((n) => U[n])).filter((r) => r.length);
-    const rest = names.filter((n) => !rows.flat().includes(n));
-    for (let i = 0; i < rest.length; i += 2) rows.push(rest.slice(i, i + 2));
+    atlasGrid = regionGrid(names);
     const lay = Object.fromEntries(names.map((n) => [n, regionLayout(U[n])]));
-    const cols = Math.max(...rows.map((r) => r.length));
-    const colW = Array.from({ length: cols }, (_, c) => Math.max(0, ...rows.map((r) => (r[c] ? lay[r[c]].W : 0))));
+    const cols = Math.max(1, ...atlasGrid.map((r) => r.length));
+    const colW = Array.from({ length: cols }, (_, c) => Math.max(0, ...atlasGrid.map((r) => (r[c] ? lay[r[c]].W : 0))));
     const at = {};
     let y = 0;
-    for (const r of rows) {
+    for (const r of atlasGrid) {
       let x = 0;
-      r.forEach((n, c) => { at[n] = [x, y]; x += colW[c] + RGAP; });
-      y += Math.max(...r.map((n) => lay[n].H)) + RHEAD + RGAP;
+      r.forEach((n, c) => { if (n) at[n] = [x, y]; x += colW[c] + RGAP; });
+      y += Math.max(0, ...r.filter(Boolean).map((n) => lay[n].H)) + RHEAD + RGAP;
     }
     const TW = colW.reduce((s, w) => s + w, 0) + RGAP * (cols - 1), TH = y - RGAP;
-    const center = new Map();                                        // 막대 가운데 (다리 선의 끝)
-    let frames = "", bars = "";
-    regionBoxes = {};
-    for (const n of names) {
-      const [x0, y0] = at[n], L = lay[n], ty = y0 + RHEAD;
-      regionBoxes[n] = [x0 - 3, y0 - 1, L.W + 6, L.H + RHEAD + 4];
-      frames += `<rect class="reg" data-region="${n}" x="${x0 - 3}" y="${y0 - 1}" width="${L.W + 6}" height="${L.H + RHEAD + 4}" rx="3"/>` +
-        `<text class="regn" data-region="${n}" x="${x0}" y="${y0 + 7}">${esc(U[n].short)}</text>` +
-        L.boxes.map((b) => `<rect class="sec" x="${x0 + b.x}" y="${ty + b.y}" width="${b.w}" height="${b.h}" rx="2"/>` +
-          `<text class="secn" x="${x0 + b.x + 2}" y="${ty + b.y + 5.5}">${b.sn}</text>`).join("");
-      for (const t of U[n].terms) {
-        const [px, py] = L.pos.get(t.id), X = x0 + px, Y = ty + py;
-        center.set(`${n}/${t.id}`, [X + (CW - 6) / 2, Y + (RH - 0.8) / 2]);
-        bars += `<rect class="t" data-key="${esc(n + "/" + t.id)}" x="${X}" y="${Y.toFixed(1)}" width="${CW - 6}" height="${RH - 0.8}" rx="0.8">` +
-          `<title>${esc(plainOf(t.html.name))} (${esc(U[n].short)})</title></rect>`;
+    atlasBox = [-4, -4, TW + 8, TH + 8];
+    const font = `400 100px ${getComputedStyle(document.body).fontFamily}`, bw = CW - 6, bh = RH - 0.8;
+    let regs = "", secs = "", secNames = "", regNames = "", bars = "";
+    atlasRegion = {}; atlasSecs = []; atlasBars = new Map();
+    const center = new Map();                               // 막대 가운데 (다리 선의 끝)
+    for (const row of atlasGrid) for (const n of row) {
+      if (!n) continue;
+      const [x0, y0] = at[n], L = lay[n], ty = y0 + RHEAD, d = U[n];
+      const box = [x0 - 3, y0 - 1, L.W + 6, L.H + RHEAD + 4];
+      atlasRegion[n] = box;
+      regs += `<rect class="areg" data-region="${n}" x="${box[0]}" y="${box[1]}" width="${box[2]}" height="${box[3]}" rx="3"/>`;
+      regNames += `<text class="arn" data-region="${n}" x="${x0 + 1}" y="${y0 + RHEAD / 2}">${esc(d.short)}</text>`;
+      // 구획은 번호 차례로 둠 (화살표 좌우로 옮기는 차례). 구획 안의 용어는 위에서 아래, 왼쪽에서 오른쪽 차례 (화살표 위아래)
+      for (const b of [...L.boxes].sort((p, q) => p.sn - q.sn)) {
+        const title = (d.sections[b.sn - 1] || {}).t || String(b.sn);
+        secs += `<rect class="asec" x="${x0 + b.x}" y="${ty + b.y}" width="${b.w}" height="${b.h}" rx="2"/>`;
+        secNames += `<text class="asn" x="${x0 + b.x + 2}" y="${ty + b.y + HEAD / 2}">${esc(fitText(title, A.SEC_FS, (b.w - 4) * 0.97, font))}</text>`;
+        const ts = d.terms.filter((t) => t.section === b.sn).map((t) => { const [px, py] = L.pos.get(t.id); return { t, X: x0 + px, Y: ty + py }; })
+          .sort((p, q) => p.Y - q.Y || p.X - q.X);
+        const si = atlasSecs.length;
+        atlasSecs.push({ region: n, sn: b.sn, keys: ts.map((o) => `${n}/${o.t.id}`) });
+        for (const { t, X, Y } of ts) {
+          const key = `${n}/${t.id}`;
+          center.set(key, [X + bw / 2, Y + bh / 2]);
+          atlasBars.set(key, { x: X, y: Y, w: bw, h: bh, si, el: null });
+          bars += `<g class="at" data-key="${esc(key)}"><rect x="${X}" y="${Y.toFixed(2)}" width="${bw}" height="${bh}" rx="0.6"/>` +
+            `<text class="atn" x="${X + 0.7}" y="${(Y + bh / 2).toFixed(2)}">${esc(fitText(shortName(t), A.TERM_FS, (bw - 1.4) * 0.97, font))}</text>` +
+            `<title>${esc(plainOf(t.html.name))} (${esc(d.short)}, ${esc(secName(t, d))})</title></g>`;
+        }
       }
     }
     // 다리 선은 막대보다 먼저 그려 막대 밑을 지나게 함
     const lines = bridgePairs.filter((p) => center.has(p.a) && center.has(p.b)).map((p) => {
       const [x1, y1] = center.get(p.a), [x2, y2] = center.get(p.b);
-      return `<line class="br${p.same ? "" : " warn"}" data-a="${esc(p.a)}" data-b="${esc(p.b)}" x1="${x1}" y1="${y1.toFixed(1)}" x2="${x2}" y2="${y2.toFixed(1)}"/>`;
+      return `<line class="abr${p.same ? "" : " warn"}" data-a="${esc(p.a)}" data-b="${esc(p.b)}" x1="${x1}" y1="${y1.toFixed(2)}" x2="${x2}" y2="${y2.toFixed(2)}"/>`;
     }).join("");
-    mapView = `0 0 ${TW} ${TH}`;
-    mapSvg.setAttribute("viewBox", mapView);
-    mapSvg.innerHTML = frames + lines + bars;
-    mapRects = new Map([...mapSvg.querySelectorAll("rect.t")].map((r) => [r.dataset.key, r]));
-    mapBridges = [...mapSvg.querySelectorAll("line.br")];
-    mapRegions = [...mapSvg.querySelectorAll("[data-region]")];
-    mapSel = null;
-    mapInfo.hidden = true;
+    atlasG.innerHTML = regs + secs + lines + `<g font-size="${A.TERM_FS}">${bars}</g><g class="secN">${secNames}</g><g class="regN">${regNames}</g>`;
+    for (const g of atlasG.querySelectorAll("g.at")) atlasBars.get(g.dataset.key).el = g;
+    atlasBridges = [...atlasG.querySelectorAll("line.abr")];
+    atlasRegEls = [...atlasG.querySelectorAll("[data-region]")];
+    atlasRegN = atlasG.querySelector("g.regN");
+    atlasSecN = atlasG.querySelector("g.secN");
+    $("atlasRegions").innerHTML = names.map((n) => `<button type="button" data-region="${esc(n)}">${esc(U[n].short)}<span class="n">${U[n].terms.length}</span></button>`).join("");
+    atlasSel = null;
+    atlasInfo.hidden = true;
   }
-  function updateMap() {
-    if (!D || !nb || !byId[cur] || !mapRects.size) return;
+  // 막대 색, 지금 구역과 다리, 위치 단추의 글자 (용어가 바뀔 때마다)
+  function updateAtlas() {
+    if (!D || !nb || !byId[cur] || !atlasBars.size) return;
     const here = D.name, me = `${here}/${cur}`;
     const keyOf = (n) => (n.bridge ? `${n.h}/${n.tid}` : `${here}/${n.id}`);
     const near = new Set(DIRS.flatMap((d) => nb[d.key].map(keyOf)));
     const two = new Set(DIRS.flatMap((d) => (far[d.key] || []).map(keyOf)));   // 지금 용어와 바로 이웃은 이미 빠져 있음
     const seen = new Set(trail.map((s) => `${s.h}/${s.t}`));
-    for (const [key, r] of mapRects) {
-      r.classList.toggle("cur", key === me);
-      r.classList.toggle("nb", key !== me && near.has(key));
-      r.classList.toggle("far", two.has(key));
-      r.classList.toggle("seen", key !== me && !near.has(key) && !two.has(key) && seen.has(key));
-      r.classList.toggle("pick", key === mapSel);
+    for (const [key, b] of atlasBars) {
+      const c = b.el.classList;
+      c.toggle("cur", key === me);
+      c.toggle("nb", key !== me && near.has(key));
+      c.toggle("far", two.has(key));
+      c.toggle("seen", key !== me && !near.has(key) && !two.has(key) && seen.has(key));
+      c.toggle("pick", key === atlasSel);
     }
-    for (const el of mapRegions) el.classList.toggle("on", el.dataset.region === here);
-    for (const l of mapBridges) l.classList.toggle("on", l.dataset.a === me || l.dataset.b === me);
-    mapSvg.setAttribute("viewBox", mapRegion && regionBoxes[here] ? regionBoxes[here].join(" ") : mapView);
-    mapEl.classList.toggle("zoom", mapRegion);
-    mapTitle.textContent = `2D 지도: ${D.short}, ${secName(byId[cur])}`;
-  }
-  // 지도에서 용어 고르기: 처음이면 이름과 정의를 보이고, 이미 보이는 용어를 다시 고르면 그 용어로 이동 (다른 구역이면 순간 이동).
-  // key는 "구역/id". 지금 구역의 id만 주면 지금 구역으로 봄 (검사와 디버깅용)
-  function mapPick(key) {
-    if (!String(key).includes("/")) key = `${D.name}/${key}`;
-    const [h, id] = key.split("/"), here = h === D.name;
-    if (flying || !U[h] || !U[h].byId[id]) return;
-    if (mapSel === key) {
-      mapSel = null;
-      mapInfo.hidden = true;
-      updateMap();
-      if (!here) jump(id, "push", h);
-      else if (id !== cur) goTo(id);
-      return;
+    for (const el of atlasRegEls) el.classList.toggle("on", el.dataset.region === here);
+    for (const l of atlasBridges) l.classList.toggle("on", l.dataset.a === me || l.dataset.b === me);
+    for (const b of $("atlasRegions").children) { if (b.dataset.region === here) b.setAttribute("aria-current", "location"); else b.removeAttribute("aria-current"); }
+    const sec = secName(byId[cur]), where = `${D.short} › ${sec}`;   // 「›」: 구획 이름에 「·」가 든 구역이 있어 (network 「1 · 소켓과 주소」)
+    if (locBtn.dataset.where !== where) {
+      locBtn.dataset.where = where;
+      locBtn.firstElementChild.textContent = where;
+      locBtn.setAttribute("aria-label", `지도 보기 (M). 지금 위치: ${D.short}, ${sec}`);
     }
-    mapSel = key;
-    const t = U[h].byId[id];
-    mapInfo.innerHTML = `<div class="nm">${t.html.name} <span class="pa">${here ? "" : esc(U[h].short) + ", "}${esc(secName(t, U[h]))}</span></div>` +
-      `<div class="hint">${here && id === cur ? "지금 있는 곳" : here ? "한 번 더 누르면 이동" : "한 번 더 누르면 그 구역으로 순간 이동"}</div>${defIn(t, h)}`;
-    mapInfo.hidden = false;
-    updateMap();
   }
-  // 막대가 작아서, 누른 자리에서 가장 가까운 막대를 고름 (지도 좌표로 6 안쪽). 거리가 같으면 가운데가 더 가까운 막대.
-  // browser는 누른 자리를 px 정수로 넘김(소수점을 버림). 우주 전체 지도(개관-2)에서는 막대 높이가 1.4px쯤이라 버린 만큼 옆 막대로
-  // 넘어가므로, 정수 좌표는 그 px의 가운데(+0.5)로 봄
-  function mapHit(clientX, clientY) {
-    const m = mapSvg.getScreenCTM();
-    if (!m) return null;
-    const px = Number.isInteger(clientX) && Number.isInteger(clientY) ? [clientX + 0.5, clientY + 0.5] : [clientX, clientY];
-    const pt = new DOMPoint(px[0], px[1]).matrixTransform(m.inverse());
+  // 지도를 그리는 칸: 구역 단추 줄 아래부터 화면 끝까지 (가장자리 16px). 단추 줄은 위 막대 바로 아래에 둠 (fitPanels가 막대 높이를 따라 옮김)
+  function atlasView() {
+    const top = (parseFloat(atlasHead.style.top) || 0) + (atlasHead.offsetHeight || 30) + 8;
+    return { l: ATLAS.EDGE, t: top, r: innerWidth - ATLAS.EDGE, b: innerHeight - ATLAS.EDGE };
+  }
+  // 배율 범위: 우주 전체가 보는 칸에 드는 배율부터 용어 이름이 14px인 배율까지
+  function atlasLimits() {
+    const v = atlasView(), sMax = ATLAS.TERM_MAX / ATLAS.TERM_FS;
+    return { v, sMax, sMin: Math.min(sMax, (v.r - v.l) / atlasBox[2], (v.b - v.t) / atlasBox[3]) };
+  }
+  // 배율을 범위 안으로 자르고, 보는 칸 가운데가 우주 상자 밖으로 나가지 않게 함 (지도를 잃지 않게)
+  function atlasClampT(T) {
+    const { v, sMin, sMax } = atlasLimits(), s = clamp(T.s, sMin, sMax), cx = (v.l + v.r) / 2, cy = (v.t + v.b) / 2;
+    const mx = clamp((cx - T.x) / T.s, atlasBox[0], atlasBox[0] + atlasBox[2]), my = clamp((cy - T.y) / T.s, atlasBox[1], atlasBox[1] + atlasBox[3]);
+    return { s, x: cx - mx * s, y: cy - my * s };
+  }
+  function atlasSet(T) {
+    const A = ATLAS, s = T.s, v = atlasView();
+    atlasT = T;
+    atlasMid = [((v.l + v.r) / 2 - T.x) / s, ((v.t + v.b) / 2 - T.y) / s];
+    atlasG.setAttribute("transform", `translate(${T.x.toFixed(2)} ${T.y.toFixed(2)}) scale(${s.toFixed(5)})`);
+    // 글자 수준: 구획 이름은 4.5단위 글자가, 용어 이름은 1.6단위 글자가 화면에서 9px 이상일 때만
+    atlasSvg.classList.toggle("lv2", A.SEC_FS * s >= A.MIN_PX - 1e-6);
+    atlasSvg.classList.toggle("lv3", A.TERM_FS * s >= A.MIN_PX - 1e-6);
+    if (atlasRegN) atlasRegN.setAttribute("font-size", (clamp(A.REG_K * s, A.REG_MIN, A.REG_MAX) / s).toFixed(4));
+    if (atlasSecN) atlasSecN.setAttribute("font-size", (Math.min(A.SEC_FS * s, A.SEC_MAX) / s).toFixed(4));
+  }
+  // 부드럽게 옮김 (구역 맞추기, 화살표로 고른 막대 보이기). 배율은 비율로 섞어 확대 빠르기가 고름. 움직임 줄이기면 바로
+  function atlasTo(T, ms = ATLAS.FIT_MS) {
+    if (atlasAnim) cancelAnimationFrame(atlasAnim);
+    atlasAnim = null;
+    if (reduce || !ms) { atlasSet(T); return; }
+    const a = atlasT, t0 = performance.now();
+    const step = (now) => {
+      const k = Math.min(1, (now - t0) / ms), e = easeInOut(k);
+      atlasSet({ s: a.s * Math.pow(T.s / a.s, e), x: a.x + (T.x - a.x) * e, y: a.y + (T.y - a.y) * e });
+      atlasAnim = k < 1 ? requestAnimationFrame(step) : null;
+    };
+    atlasAnim = requestAnimationFrame(step);
+  }
+  // 상자(지도 좌표 [x, y, w, h])를 보는 칸에 맞춤. focus 점을 주면 상자가 다 보이는 한 그 점을 보는 칸 가운데에 가깝게 둠 (열 때 지금 용어)
+  function atlasFitT(box, focus) {
+    const { v, sMin, sMax } = atlasLimits(), w = v.r - v.l, h = v.b - v.t;
+    const s = clamp(Math.min(w / box[2], h / box[3]), sMin, sMax);
+    let x = v.l + (w - box[2] * s) / 2 - box[0] * s, y = v.t + (h - box[3] * s) / 2 - box[1] * s;
+    if (focus) {
+      const xr = [v.l - box[0] * s, v.r - (box[0] + box[2]) * s], yr = [v.t - box[1] * s, v.b - (box[1] + box[3]) * s];
+      if (xr[0] <= xr[1]) x = clamp((v.l + v.r) / 2 - focus[0] * s, xr[0], xr[1]);
+      if (yr[0] <= yr[1]) y = clamp((v.t + v.b) / 2 - focus[1] * s, yr[0], yr[1]);
+    }
+    return atlasClampT({ s, x, y });
+  }
+  // 처음 보이는 자리: 지금 구역을 맞추고 지금 용어를 가운데에 가깝게
+  function atlasHome() {
+    const me = atlasBars.get(`${D.name}/${cur}`);
+    return atlasFitT(atlasRegion[D.name] || atlasBox, me && [me.x + me.w / 2, me.y + me.h / 2]);
+  }
+  // 화면의 점 (px, py)을 그대로 두고 배율을 f배로 (휠 자리 기준)
+  function atlasZoomAt(f, px, py) {
+    if (atlasAnim) { cancelAnimationFrame(atlasAnim); atlasAnim = null; }
+    const { sMin, sMax } = atlasLimits(), s = clamp(atlasT.s * f, sMin, sMax);
+    if (Math.abs(s - atlasT.s) < 1e-9) return;
+    const k = s / atlasT.s;
+    atlasSet(atlasClampT({ s, x: px - (px - atlasT.x) * k, y: py - (py - atlasT.y) * k }));
+  }
+  // 막대가 화면에 그려지는 자리 (전환이 끝난 뒤의 자리. 전환의 중심, 검사)
+  function barRect(key) {
+    const b = atlasBars.get(key), T = atlasT;
+    if (!b) return null;
+    const l = T.x + b.x * T.s, t = T.y + b.y * T.s, r = l + b.w * T.s, bt = t + b.h * T.s;
+    return { l, t, r, b: bt, cx: (l + r) / 2, cy: (t + bt) / 2 };
+  }
+  // 지도 판이 전환 중이면(열고 닫는 0.4초 동안 scale) 화면 좌표를 전환이 끝난 뒤의 자리로 되돌림. 누른 자리와 막대 자리(barRect)를 같은 좌표로 셈.
+  // #atlas는 화면 전체(inset 0)라, 걸린 scale k는 그려진 너비 / layout 너비이고 그려진 왼쪽 위가 (R.left, R.top)
+  function atlasUnscale(x, y) {
+    const R = atlas.getBoundingClientRect(), k = atlas.offsetWidth ? R.width / atlas.offsetWidth : 1;
+    return k > 0 && Math.abs(k - 1) > 1e-6 ? [(x - R.left) / k, (y - R.top) / k] : [x, y];
+  }
+  // 정의 칸의 자리 (전환이 끝난 뒤의 자리)
+  function infoRect() {
+    const ib = atlasInfo.getBoundingClientRect(), [left, top] = atlasUnscale(ib.left, ib.top), [right, bottom] = atlasUnscale(ib.right, ib.bottom);
+    return { left, top, right, bottom };
+  }
+  // 고른 막대가 보는 칸(정의 칸에 가리지 않는 곳) 밖이면 배율은 그대로 두고 가운데로 옮김
+  function atlasReveal(key) {
+    const r = barRect(key);
+    if (!r) return;
+    const { v } = atlasLimits();
+    let top = v.t, bottom = v.b;
+    if (!atlasInfo.hidden) {
+      const ib = infoRect();
+      if (atlasInfo.classList.contains("top")) top = Math.max(top, ib.bottom + 8); else bottom = Math.min(bottom, ib.top - 8);
+    }
+    if (r.l >= v.l && r.r <= v.r && r.t >= top && r.b <= bottom) return;
+    const b = atlasBars.get(key), cx = (v.l + v.r) / 2, cy = (top + Math.max(top + 40, bottom)) / 2;
+    atlasTo(atlasClampT({ s: atlasT.s, x: cx - (b.x + b.w / 2) * atlasT.s, y: cy - (b.y + b.h / 2) * atlasT.s }));
+  }
+  // 정의 칸 자리: 화면 아래 가운데. 고른 막대를 덮으면 위(구역 단추 줄 밑)로 옮김. 덮은 채로 두면 같은 막대를 다시 눌러 그 용어로 갈 수 없음
+  // (개관-1 작은 지도에서 정의 칸이 지도를 밀어 올려 같은 막대를 다시 누를 수 없던 것과 같은 문제)
+  function placeInfo(key) {
+    atlasInfo.classList.remove("top");
+    atlasInfo.style.top = "";
+    const r = barRect(key);
+    if (!r || atlasInfo.hidden) return;
+    const ib = infoRect();
+    if (r.b > ib.top - 4 && r.t < ib.bottom + 4 && r.r > ib.left - 4 && r.l < ib.right + 4) {
+      atlasInfo.classList.add("top");
+      atlasInfo.style.top = atlasView().t + "px";
+    }
+  }
+  // 누른 자리의 막대: 막대가 작아서(우주 전체에서 높이 4px쯤) 누른 자리에서 가장 가까운 막대를 고름 (화면 8px 안. 위아래 거리는 2배로 셈).
+  // 거리가 같으면 가운데가 더 가까운 막대. browser는 누른 자리를 px 정수로 넘기므로(소수점을 버림) 정수 좌표는 그 px의 가운데(+0.5)로 봄.
+  // 막대가 없으면 누른 자리의 구역. 여는 전환 중에 눌러도 전환이 끝난 뒤의 자리로 되돌려 셈 (atlasUnscale)
+  function atlasHit(clientX, clientY) {
+    const p = atlasUnscale(...(Number.isInteger(clientX) && Number.isInteger(clientY) ? [clientX + 0.5, clientY + 0.5] : [clientX, clientY]));
+    const mx = (p[0] - atlasT.x) / atlasT.s, my = (p[1] - atlasT.y) / atlasT.s;
     let best = null, bd = Infinity, bc = Infinity;
-    for (const [key, r] of mapRects) {
-      const x = +r.getAttribute("x"), y = +r.getAttribute("y"), w = +r.getAttribute("width"), h = +r.getAttribute("height");
-      const d = Math.hypot(Math.max(x - pt.x, 0, pt.x - x - w), 2 * Math.max(y - pt.y, 0, pt.y - y - h));
-      const c = Math.hypot(x + w / 2 - pt.x, y + h / 2 - pt.y);
-      if (d < bd - 1e-9 || (Math.abs(d - bd) <= 1e-9 && c < bc)) { bd = d; bc = c; best = key; }
+    for (const [key, b] of atlasBars) {
+      const d = Math.hypot(Math.max(b.x - mx, 0, mx - b.x - b.w), 2 * Math.max(b.y - my, 0, my - b.y - b.h));
+      if (d > bd + 1e-9) continue;
+      const c = Math.hypot(b.x + b.w / 2 - mx, b.y + b.h / 2 - my);
+      if (d < bd - 1e-9 || c < bc) { bd = d; bc = c; best = key; }
     }
-    return bd <= 6 ? best : null;
+    if (best && bd * atlasT.s <= ATLAS.HIT) return { key: best };
+    for (const [n, r] of Object.entries(atlasRegion)) if (mx >= r[0] && mx <= r[0] + r[2] && my >= r[1] && my <= r[1] + r[3]) return { region: n };
+    return null;
+  }
+  function openAtlas() {
+    if (atlasOpen || MAP_OFF || !cur || flying || (view !== 1 && view !== 3) || !atlasBars.size) return;
+    closePop(true);
+    stopAnim();
+    if (zoomAnim) { cancelAnimationFrame(zoomAnim); zoomAnim = null; }
+    atlasOpen = true;
+    hint3Till = 0;
+    atlasFrom = document.activeElement;
+    clearTimeout(atlasTimer);
+    atlasSel = null;
+    atlasInfo.hidden = true;
+    // 전환 (0.4초): 지금 용어 막대를 중심으로 0.6배에서 커지며 나타남. 처음 모습(away)은 보이기 전에 붙임:
+    // 아래의 자리 계산이 먼저 opacity 1로 그리면, 그 뒤에 away를 붙였다 떼어도 「1→0 전환이 곧바로 거꾸로 감」이 되어 화면에 아무 변화가 없음
+    atlas.classList.toggle("away", !reduce);
+    atlas.hidden = false;
+    atlasHead.style.top = $("bar").getBoundingClientRect().bottom + "px";
+    updateAtlas();
+    atlasSet(atlasHome());
+    const me = barRect(`${D.name}/${cur}`);                 // 계산한 자리라 지금 걸린 scale과 상관없음
+    if (me) atlas.style.transformOrigin = `${me.cx.toFixed(0)}px ${me.cy.toFixed(0)}px`;
+    if (!reduce) { void atlas.offsetWidth; atlas.classList.remove("away"); }
+    atlasUI();
+    atlasSvg.focus({ preventScroll: true });                 // 화살표로 막대를 고를 수 있게. 화면 낭독기는 지도 판의 이름을 읽음
+  }
+  // now: animation 없이 바로. at: 닫히며 줄어드는 중심 막대 (고른 용어로 갈 때 그 막대)
+  function closeAtlas(now = false, at = null) {
+    if (!atlasOpen) return;
+    atlasOpen = false;
+    atlasSel = null;
+    if (atlasAnim) { cancelAnimationFrame(atlasAnim); atlasAnim = null; }
+    const back = atlas.contains(document.activeElement);
+    clearTimeout(atlasTimer);
+    if (now || reduce) { atlas.hidden = true; atlas.classList.remove("away"); }
+    else {
+      const r = barRect(at || `${D.name}/${cur}`);
+      if (r) atlas.style.transformOrigin = `${r.cx.toFixed(0)}px ${r.cy.toFixed(0)}px`;
+      atlas.classList.add("away");
+      atlasTimer = setTimeout(() => { if (!atlasOpen) { atlas.hidden = true; atlas.classList.remove("away"); } }, ATLAS.MS);
+    }
+    atlasUI();
+    if (back) {                                             // 지도 안에 있던 초점은 지도를 연 단추로 돌려줌 (휠이나 M으로 열었으면 놓음)
+      const f = atlasFrom;                                  // 고른 용어로 갈 때는 공간의 카드로 돌려주지 않음 (그 카드는 곧 없어지고, 초점을 받으면 그쪽으로 돎)
+      if (f && f !== document.body && f.isConnected && !atlas.contains(f) && !f.disabled && !(at && scene.contains(f))) f.focus({ preventScroll: true });
+      else document.activeElement.blur();
+    }
+    atlasFrom = null;
+    render();
+  }
+  const toggleAtlas = () => (atlasOpen ? closeAtlas() : openAtlas());
+  // 지도가 열린 동안 공간을 바꾸는 단추(배율, 3인칭, 목록 보기)는 끔. 찾기, 「뒤로」, 지나온 길, 위치 단추, 「?」는 그대로 씀
+  function atlasUI() {
+    locBtn.setAttribute("aria-expanded", String(atlasOpen));
+    zoomBtn.disabled = viewBtn.disabled = $("listBtn").disabled = atlasOpen;
+    facingUI();
+  }
+  // 막대 고르기: 이름과 구역, 구획, 안내, # 정의를 정의 칸에 보임 (aria-live라 화살표로 고를 때 화면 낭독기가 읽음)
+  function atlasSelect(key) {
+    const [h, id] = key.split("/"), d = U[h], t = d && d.byId[id];
+    if (!t) return;
+    atlasSel = key;
+    const mine = h === D.name && id === cur;
+    atlasInfo.innerHTML = `<div class="nm">${t.html.name}</div><div class="here">${esc(d.short)}, ${esc(secName(t, d))}</div>` +
+      `<div class="hint">${mine ? "지금 있는 곳. " : ""}${LOCK1 ? "한 번 더 누르면(Enter) 그 용어로 이동" : "한 번 더 누르면(Enter) 그 용어의 3인칭"}</div>${defIn(t, h)}`;
+    atlasInfo.hidden = false;
+    atlasInfo.scrollTop = 0;
+    placeInfo(key);
+    updateAtlas();
+  }
+  // 막대 누르기 (카드와 같은 두 단계): 처음이면 정의, 이미 고른 막대를 다시 누르면 그 용어로 감
+  function atlasPick(key) {
+    if (!atlasOpen || flying || !atlasBars.has(key)) return;
+    if (atlasSel === key) atlasGo(key);
+    else atlasSelect(key);
+  }
+  // 지도를 닫고 그 용어의 3인칭 d0, pitch -28, yaw 0 (&view=3으로 시작할 때와 같은 자세). 다른 구역이면 구역도 바뀜 (순간 이동).
+  // 3인칭을 끈 조건(&view=1only)에서는 그 용어의 1인칭
+  function atlasGo(key) {
+    const [h, id] = key.split("/");
+    if (!U[h] || !U[h].byId[id]) return;
+    closeAtlas(false, key);
+    const here = h === D.name && id === cur;
+    if (LOCK1) { if (!here) jump(id, "push", h); return; }
+    yaw = 0;
+    setViewNow(3, PITCH3);
+    if (!here) jump(id, "push", h);
+  }
+  // 화살표: 위아래는 같은 구획 안의 앞뒤 용어, 좌우는 앞뒤 구획(번호 차례, 끝에서 다음 구역)의 같은 차례 용어. 처음에는 지금 용어에서 시작
+  function atlasMove(k) {
+    const from = atlasSel || `${D.name}/${cur}`, b = atlasBars.get(from);
+    if (!b) return;
+    const sec = atlasSecs[b.si], i = sec.keys.indexOf(from);
+    let next = null;
+    if (k === "ArrowUp" || k === "ArrowDown") next = sec.keys[i + (k === "ArrowDown" ? 1 : -1)];
+    else if (k === "ArrowLeft" || k === "ArrowRight") {
+      const s2 = atlasSecs[b.si + (k === "ArrowRight" ? 1 : -1)];
+      if (s2) next = s2.keys[Math.min(i, s2.keys.length - 1)];
+    }
+    if (!next) return;
+    atlasSelect(next);
+    atlasReveal(next);
+  }
+  // 지도가 열린 동안의 키 (Esc는 따로, M과 「/」, Backspace는 공간과 같음)
+  function atlasKey(e) {
+    const k = e.key, t = e.target;
+    if ((k === "Enter" || k === " ") && t.matches && t.matches("#atlasInfo .lk[data-go]")) { t.click(); e.preventDefault(); return; }
+    if ((k === "Enter" || k === " ") && t.closest && t.closest("button")) return;   // 단추는 browser 기본 동작(누르기)
+    const v = atlasView(), cx = (v.l + v.r) / 2, cy = (v.t + v.b) / 2;
+    if (k === "+" || k === "=") atlasZoomAt(ATLAS.STEP, cx, cy);
+    else if (k === "-" || k === "_") atlasZoomAt(1 / ATLAS.STEP, cx, cy);
+    else if (k === "0") atlasTo(atlasHome());
+    else if (k.startsWith("Arrow")) atlasMove(k);
+    else if (k === "Enter" || k === " ") {
+      if (atlasSel) atlasGo(atlasSel);
+      else { atlasSelect(`${D.name}/${cur}`); atlasReveal(atlasSel); }
+    } else return;
+    e.preventDefault();
+  }
+  locBtn.addEventListener("click", () => toggleAtlas());
+  $("atlasX").addEventListener("click", () => closeAtlas());
+  $("atlasRegions").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-region]");
+    if (b && atlasRegion[b.dataset.region]) atlasTo(atlasFitT(atlasRegion[b.dataset.region]));
+  });
+  // 정의 칸의 밑줄 용어: 공간이 아닌 지도에서 그 용어를 고름 (다른 구역 용어는 "@구역/id")
+  atlasInfo.addEventListener("click", (e) => {
+    const lk = e.target.closest("[data-go]");
+    if (!lk) return;
+    const ext = extOf(lk.dataset.go), key = ext ? `${ext[1]}/${ext[2]}` : `${D.name}/${lk.dataset.go}`;
+    if (atlasBars.has(key)) { atlasSelect(key); atlasReveal(key); }
+  });
+  // drag: 지도를 옮김 (4px 넘게 움직여야 drag로 봄. drag 뒤의 click은 막대 누르기로 치지 않음)
+  let aDown = null, aDragged = false;
+  atlasSvg.addEventListener("pointerdown", (e) => { if (e.button === 0) { aDown = { x: e.clientX, y: e.clientY, id: e.pointerId }; aDragged = false; } });
+  atlasSvg.addEventListener("pointermove", (e) => {
+    if (!aDown || e.pointerId !== aDown.id) return;
+    const dx = e.clientX - aDown.x, dy = e.clientY - aDown.y;
+    if (!aDragged && Math.hypot(dx, dy) < 4) return;
+    if (!aDragged) { aDragged = true; atlasSvg.classList.add("drag"); atlasSvg.setPointerCapture(e.pointerId); if (atlasAnim) { cancelAnimationFrame(atlasAnim); atlasAnim = null; } }
+    atlasSet(atlasClampT({ s: atlasT.s, x: atlasT.x + dx, y: atlasT.y + dy }));
+    aDown.x = e.clientX; aDown.y = e.clientY;
+  });
+  const aEnd = () => { aDown = null; atlasSvg.classList.remove("drag"); setTimeout(() => { aDragged = false; }, 0); };
+  atlasSvg.addEventListener("pointerup", aEnd);
+  atlasSvg.addEventListener("pointercancel", aEnd);
+  // 누르기: 막대면 고르기(두 번이면 가기), 구역 판의 빈 곳이면 그 구역을 화면에 맞춤
+  atlasSvg.addEventListener("click", (e) => {
+    if (aDragged) return;
+    const hit = atlasHit(e.clientX, e.clientY);
+    if (hit && hit.key) atlasPick(hit.key);
+    else if (hit && hit.region) atlasTo(atlasFitT(atlasRegion[hit.region]));
+  });
+  // 창 크기나 위 막대 높이가 바뀌면 배율과 보던 가운데를 지킴
+  function atlasResize() {
+    if (!atlasOpen) return;
+    atlasHead.style.top = $("bar").getBoundingClientRect().bottom + "px";
+    const { v, sMin, sMax } = atlasLimits(), s = clamp(atlasT.s, sMin, sMax);
+    atlasSet(atlasClampT({ s, x: (v.l + v.r) / 2 - atlasMid[0] * s, y: (v.t + v.b) / 2 - atlasMid[1] * s }));
   }
 
   /* ---------- 방문 기록 ----------
@@ -1143,6 +1508,7 @@
     const q = new URLSearchParams(location.search);
     q.set("h", D.name); q.set("t", id); q.delete("yaw"); q.delete("pitch"); q.delete("zoom");
     if (q.get("view") !== "1only") q.delete("view");
+    if (q.get("map") !== "0") q.delete("map");              // &map=1(지도를 연 채로 시작)은 처음 한 번만. &map=0(지도 끔)은 &view=1only처럼 남김 (개관-5)
     return "?" + q.toString();
   }
   function record(id, how) {
@@ -1171,8 +1537,11 @@
   /* ---------- 이동 ---------- */
   function setTerm(id) {
     closePop(true);                                         // 정의 팝업은 다른 용어로 가면 닫음 (다듬기-3)
-    cur = id; nb = nbOf(id); far = farNeighbors(id, nb); expanded = {}; selected = null; mapSel = null;
-    build(true); fillHud(); fillList(); mapInfo.hidden = true; updateMap();
+    cur = id; nb = nbOf(id); far = farNeighbors(id, nb); expanded = {}; selected = null;
+    build(true); fillHud(); fillList();
+    // 지도 (개관-5): 고른 막대와 정의 칸을 비우고 막대 색을 새 용어로. 지도가 열린 채 옮겼으면(찾기, 「뒤로」, 지나온 길) 새 용어 막대를 보이게
+    atlasSel = null; atlasInfo.hidden = true; updateAtlas();
+    if (atlasOpen) atlasReveal(`${D.name}/${id}`);
   }
   function stopAnim() { if (anim) cancelAnimationFrame(anim); anim = null; }
   function instantTo(id) { stopAnim(); yaw = 0; pitch = 0; cam = [0, 0, 0]; setTerm(id); }
@@ -1190,7 +1559,7 @@
       anim = requestAnimationFrame(step);
     });
   }
-  // 순간 이동 (검색, 지나온 길, 뒤로 가기, 다리, 구역 고르기): 잠깐 어두워졌다가 앞쪽을 보며 뒤에서 미끄러져 들어옴.
+  // 순간 이동 (검색, 지나온 길, 뒤로 가기, 다리, 지도에서 고르기): 잠깐 어두워졌다가 앞쪽을 보며 뒤에서 미끄러져 들어옴.
   // h가 다른 구역이면 어두워진 사이에 구역을 바꿈 (개관-2). 지나온 길은 구역이 바뀌어도 이어짐.
   // 3인칭이면 시점을 그대로 둠 (개관-4): 어두워진 사이에 새 용어를 가운데 두고, 눈의 거리, yaw, pitch는 그대로
   function jump(id, how = "push", h = D.name) {
@@ -1218,7 +1587,7 @@
   function flyTo(id, item) {
     if (item && item.bridge) return jump(item.tid, "push", item.region);   // 다리 카드: 다른 구역으로는 날지 않고 순간 이동 (개관-2)
     if (!byId[id] || flying) return Promise.resolve();
-    if (reduce || !item || view !== 1) return jump(id);   // 3인칭에서는 날지 않고 순간 이동 (개관-4. 2D 지도 두 번 누르기)
+    if (reduce || !item || view !== 1) return jump(id);   // 3인칭에서는 날지 않고 순간 이동 (개관-4)
     stopAnim();
     flying = true;
     const p = posOf(item);
@@ -1388,9 +1757,14 @@
   // 3인칭이면 그렇다고 알림. 전환 중에는 위 막대의 칸을 모두 그대로 두었다가 끝날 때 viewUI()에서 함께 바꿈. 시점이 바뀔 때 한 번만 알림 (개관-4)
   function facingUI() {
     if (view !== 1 && view !== 3) return;
-    const fc = view === 3 ? "3인칭: 지금 용어를 밖에서 봄" : performance.now() < hintTill ? "한 번 더 축소하면 3인칭" : "보는 방향: " + facingName();
+    const now = performance.now();
+    const fc = atlasOpen ? "지도: Esc나 M으로 돌아감"
+      : view === 3 ? (now < hint3Till && atFar3() ? "한 번 더 축소하면 지도" : "3인칭: 지금 용어를 밖에서 봄")
+      : now < hintTill ? "한 번 더 축소하면 3인칭" : "보는 방향: " + facingName();
     if (facing.textContent !== fc) facing.textContent = fc;
   }
+  // 3인칭의 가장 먼 거리(DMAX·d0)에 있는지 (0.5 이내. 여기서 한 칸 더 축소하면 지도, 개관-5)
+  function atFar3() { return view === 3 && d0 > 0 && dist3 >= DMAX * d0 - 0.5; }
   // 위 막대의 「배율」 단추: 3인칭에서는 「거리 100%」(d0 / d)를 보이고, 누르면 d0로 돌아감. 전환 중에는 그대로 둠 (facingUI 설명)
   function zoomLabel() {
     if (view !== 1 && view !== 3) return;
@@ -1524,6 +1898,7 @@
   }
   // 바로 바꿈 (시작의 &view=3, 자체 검사). pt를 주면 3인칭 pitch로 씀
   function setViewNow(v, pt) {
+    closeAtlas(true);
     closePop(true);
     stopAnim();
     if (zoomAnim) { cancelAnimationFrame(zoomAnim); zoomAnim = null; }
@@ -1616,10 +1991,12 @@
   // 마우스 휠: deltaY(줄, 쪽 단위는 px로)를 ±100으로 자른 값 / 100. trackpad 두 손가락 오므리기는 ctrlKey가 붙은 wheel로 오므로 같이 받고
   // browser의 페이지 확대를 막음: deltaY를 ±10으로 자른 값 / 9.53이라 배율이 exp(-deltaY / 100)씩 바뀌어 browser 기본 확대와 같은 빠르기.
   // 1인칭: 확대는 휠 자리 기준. 축소는 1배에서 멈추고, 1배에서 한 칸을 더 모으면 3인칭으로. 3인칭: 거리를 바꾸고 1인칭으로는 돌아가지 않음.
-  // 휠 쉼: 휠 축소로 1배에 닿은 뒤와 3인칭으로 바뀐 뒤에는 휠이 0.3초 끊길 때까지 오는 휠을 버림 (trackpad 관성이 1~2초 이어져서)
+  // 3인칭의 가장 먼 거리(1.5·d0)에서 한 칸을 더 모으면 지도 (개관-5). 지도: 휠 자리 기준 배율 (한 칸에 1.2배), 휠로는 닫지 않음.
+  // 휠 쉼: 휠 축소로 1배나 가장 먼 거리에 닿은 뒤와 3인칭, 지도로 바뀐 뒤에는 휠이 0.3초 끊길 때까지 오는 휠을 버림 (trackpad 관성이 1~2초 이어져서)
   let wheelAt = -Infinity, wheelRest = false, wheelAcc = 0;
   window.addEventListener("wheel", (e) => {
-    if (!e.ctrlKey && !e.target.closest("#scene")) return;
+    // 지도 판에서는 지도 그림 위의 휠만 받음 (정의 칸은 browser 기본 스크롤). 두 손가락 오므리기(ctrl 휠)는 어디서나 받아 페이지 확대를 막음
+    if (!e.ctrlKey && !e.target.closest("#scene") && !(atlasOpen && e.target.closest("#atlasSvg"))) return;
     e.preventDefault();
     const now = performance.now(), gap = now - wheelAt;
     wheelAt = now;
@@ -1629,8 +2006,21 @@
     const n = e.ctrlKey ? Math.max(-10, Math.min(10, e.deltaY)) / 9.53
       : Math.max(-100, Math.min(100, e.deltaY * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 100 : 1))) / 100;
     if (!n) return;
+    if (atlasOpen) { atlasZoomAt(Math.pow(ATLAS.STEP, -n), ...atlasUnscale(e.clientX, e.clientY)); return; }
     if (zoomAnim) { cancelAnimationFrame(zoomAnim); zoomAnim = null; }
-    if (view === 3) { if (!flying) setDist(dist3 * Math.pow(ZSTEP, n)); return; }
+    if (view === 3) {
+      if (flying) return;
+      if (n < 0 || !atFar3()) {
+        wheelAcc = 0;
+        setDist(dist3 * Math.pow(ZSTEP, n));                // 가장 먼 거리에서 멈추고 남는 양은 버림
+        if (n > 0 && atFar3() && !MAP_OFF) { wheelRest = true; hint3Till = now + 2000; facingUI(); setTimeout(render, 2050); }   // 「한 번 더 축소하면 지도」
+        return;
+      }
+      if (MAP_OFF) return;
+      wheelAcc += n;
+      if (wheelAcc >= 1 - 1e-9) { wheelAcc = 0; wheelRest = true; openAtlas(); }
+      return;
+    }
     if (view !== 1) return;
     if (n < 0) { wheelAcc = 0; setZoom(zoom * Math.pow(ZSTEP, -n), [e.clientX, e.clientY]); return; }
     if (zoom > ZMIN + 1e-6) {
@@ -1655,6 +2045,9 @@
     const k = e.key;
     if (k === "/") { qEl.focus(); e.preventDefault(); return; }
     if (k === "Backspace") { goBack(1); e.preventDefault(); return; }
+    // M: 지도를 열고 닫음 (개관-5). 한글 입력 상태에서는 e.key가 「ㅡ」로 와서 e.code로 받음. 누르고 있을 때의 자동 반복으로는 오가지 않음
+    if (e.code === "KeyM" && !e.ctrlKey && !e.metaKey && !e.altKey) { if (!e.repeat) toggleAtlas(); e.preventDefault(); return; }
+    if (atlasOpen) { atlasKey(e); return; }                 // 지도가 열린 동안은 공간을 움직이는 키를 받지 않음
     if ((k === "Enter" || k === " ") && e.target.matches && e.target.matches(".lk[data-go]")) { selectOrGo(e.target.dataset.go); e.preventDefault(); return; }
     // Esc: 1인칭은 펼친 정의를 접고, 3인칭은 지금 용어에서 1인칭으로 (개관-4. 「?」 상자가 열려 있으면 상자의 처리가 먼저 받아 여기로 오지 않음)
     if (k === "Escape") { if (view === 3) exitThird(null); else deselect(); return; }
@@ -1662,9 +2055,10 @@
     if (e.code === "KeyV" && !e.ctrlKey && !e.metaKey && !e.altKey) { toggleView(); e.preventDefault(); return; }
     if (view !== 1 && view !== 3) return;                 // 전환 중
     if (k === "+" || k === "=") { if (view === 3) distTo(dist3 / ZSTEP); else zoomTo(zoom * ZSTEP); e.preventDefault(); return; }
-    // -: 1배에서 누르면 3인칭으로 (키는 관성이 없어 한 번에 바꿈). 누르고 있을 때의 자동 반복으로는 바꾸지 않아 1배에서 멈춤
+    // -: 1배에서 누르면 3인칭으로, 3인칭의 가장 먼 거리에서 누르면 지도로 (키는 관성이 없어 한 번에 바꿈, 개관-5).
+    // 누르고 있을 때의 자동 반복으로는 바꾸지 않아 1배와 가장 먼 거리에서 멈춤
     if (k === "-" || k === "_") {
-      if (view === 3) distTo(dist3 * ZSTEP);
+      if (view === 3) { if (!atFar3()) distTo(dist3 * ZSTEP); else if (!e.repeat) openAtlas(); }
       else if (zoom > ZMIN + 1e-6) zoomTo(zoom / ZSTEP);
       else if (!e.repeat) enterThird();
       e.preventDefault();
@@ -1687,9 +2081,9 @@
     }
   });
 
-  // 아래 상자의 「현재 내 위치」 단추(펼치기, 접기), 설명과 목록과 지도 정의 칸의 밑줄 친 용어
-  // (처음 누르면 공간의 카드를 펼치고, 한 번 더 누르면 날아감), 방향 버튼
-  for (const box of [hud, list, mapInfo, pop]) box.addEventListener("click", (e) => {
+  // 아래 상자의 「현재 내 위치」 단추(펼치기, 접기), 설명과 목록과 3인칭 정의 팝업의 밑줄 친 용어
+  // (처음 누르면 공간의 카드를 펼치고, 한 번 더 누르면 날아감), 방향 버튼. 지도 정의 칸의 밑줄 용어는 지도에서 고름 (지도 보기 절)
+  for (const box of [hud, list, pop]) box.addEventListener("click", (e) => {
     if (e.target.closest(".where")) {
       hudOpen = !hudOpen;
       fillHud();
@@ -1700,31 +2094,16 @@
     if (lk) selectOrGo(lk.dataset.go);
     else if (fc && !fc.disabled) face(fc.dataset.face);
   });
-  mapSvg.addEventListener("click", (e) => { const id = mapHit(e.clientX, e.clientY); if (id) mapPick(id); });
-  function setMapOpen(open) {
-    mapOpen = open;
-    mapEl.classList.toggle("closed", !mapOpen);
-    mapBtn.textContent = mapOpen ? "접기" : "펴기";
-    mapBtn.setAttribute("aria-expanded", String(mapOpen));
-    fitPanels();
-  }
   function setLegendOpen(open) {
     $("legend").classList.toggle("closed", !open);
     $("legendBtn").textContent = open ? "접기" : "펴기";
     $("legendBtn").setAttribute("aria-expanded", String(open));
     fitPanels();
   }
-  mapBtn.addEventListener("click", () => setMapOpen(!mapOpen));
-  // 우주 전체와 지금 구역만 보기를 오감 (개관-2)
-  $("mapZoom").addEventListener("click", () => {
-    mapRegion = !mapRegion;
-    $("mapZoom").textContent = mapRegion ? "우주 전체" : "구역만";
-    $("mapZoom").setAttribute("aria-pressed", String(mapRegion));
-    updateMap();
-  });
   $("legendBtn").addEventListener("click", () => setLegendOpen($("legend").classList.contains("closed")));
-  // 작은 화면 (다듬기-1): 지도는 왼쪽, 범례는 오른쪽에서 「현재 내 위치」 상자 옆에 자리(200px 이상)가 있으면 그 폭에 맞추고,
-  // 없으면 상자 위로 올리고 위 막대 아래까지만 높이를 줌. 목록은 위 막대 바로 아래에서 시작
+  // 작은 화면 (다듬기-1): 범례는 오른쪽에서 「현재 내 위치」 상자 옆에 자리(200px 이상)가 있으면 그 폭에 맞추고,
+  // 없으면 상자 위로 올리고 위 막대 아래까지만 높이를 줌. 목록은 위 막대 바로 아래에서 시작.
+  // 왼쪽 아래의 작은 지도는 개관-5에서 지도 보기(위치 단추)로 바뀜. 지도가 열려 있으면 구역 단추 줄을 위 막대 아래로 따라 옮김
   function fitPanels() {
     const bar = $("bar").getBoundingClientRect(), top = bar.bottom + 6, gap = 8, edge = 12;
     list.style.top = top + "px";
@@ -1739,8 +2118,8 @@
         el.style.overflow = "auto";
       }
     };
-    place(mapEl, "left", h.left - edge - gap);
     place($("legend"), "right", innerWidth - h.right - edge - gap);
+    atlasResize();
   }
   // 「?」 단추: 조작 안내 상자를 펴고 접음. Esc나 상자 바깥을 누르면 접음
   const helpBtn = $("helpBtn"), helpBox = $("helpBox");
@@ -1758,8 +2137,12 @@
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape" && popOpen && !e.defaultPrevented) { closePop(); e.stopPropagation(); e.preventDefault(); }
   }, true);
-  // 폭 1100px보다 좁거나 높이 760px보다 낮으면 지도와 범례를 처음부터 접어 둠
-  if (innerWidth < 1100 || innerHeight < 760) { setMapOpen(false); setLegendOpen(false); }
+  // 지도가 열려 있으면 Esc는 지도만 닫고 연 시점으로 돌아감 (개관-5. 「?」 상자가 먼저. 찾기 칸의 Esc는 찾기 결과를 닫는 처리로 감)
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && atlasOpen && !e.defaultPrevented && e.target !== qEl) { closeAtlas(); e.stopPropagation(); e.preventDefault(); }
+  }, true);
+  // 폭 1100px보다 좁거나 높이 760px보다 낮으면 범례를 처음부터 접어 둠
+  if (innerWidth < 1100 || innerHeight < 760) setLegendOpen(false);
   // 창 크기가 바뀌면 화면 가운데와 「현재 내 위치」 상자 자리를 다시 재서 관계선 끝을 맞춤 (공간-5). 3인칭의 d0도 다시 구함 (개관-4)
   window.addEventListener("resize", () => { measureScreen(); refitD0(); render(); fitPanels(); placePop(); });
   // 지나온 길이 채워져 위 막대가 두 줄이 되는 때처럼 막대 높이만 바뀌어도 다시 맞춤
@@ -1775,13 +2158,6 @@
   $("listBtn").addEventListener("click", () => {
     list.hidden = !list.hidden;
     $("listBtn").setAttribute("aria-expanded", String(!list.hidden));
-  });
-  // 구역 고르기 (개관-2): 그 구역의 첫 용어로 순간 이동. 지나온 길은 이어짐
-  pick.addEventListener("change", async () => {
-    const h = pick.value;
-    await waitIdle();
-    if (U[h] && h !== D.name) jump(U[h].terms[0].id, "push", h);
-    else pick.value = D.name;
   });
   backBtn.addEventListener("click", () => goBack(1));
   trailEl.addEventListener("click", (e) => {
@@ -1882,18 +2258,16 @@
       bridgeMap.get(from).push({ h, id, same: p.same, why: p.why });
     };
     for (const p of bridgePairs) { add(p.a, p.b, p); add(p.b, p.a, p); }
-    pick.innerHTML = INDEX.map((h) => `<option value="${esc(h.name)}">${esc(U[h.name].short)}</option>`).join("");
-    buildMap();
+    buildAtlas();
   }
   // 구역 바꾸기: 그 구역의 데이터를 지금 데이터로 씀. 화면은 다음 setTerm()이 새로 그림.
-  // 앞 구역의 용어가 남아 있으면 지나온 길을 고칠 때 2D 지도가 새 구역에서 그 용어를 찾다가 멈췄음 (공간-4 때 찾아 고침)
+  // 앞 구역의 용어가 남아 있으면 지나온 길을 고칠 때 지도(그때는 작은 2D 지도)가 새 구역에서 그 용어를 찾다가 멈췄음 (공간-4 때 찾아 고침)
   function useRegion(name) {
     D = U[name];
     byId = D.byId;
     usedBy = D.usedBy;
     cur = null; nb = null; far = {};
     nbCache.clear();
-    pick.value = name;
     document.title = `${D.short} 구역, 용어 계층도 1인칭 보기`;
     document.body.dataset.region = name;
   }
@@ -1909,7 +2283,7 @@
   }
 
   /* ---------- 자체 검사: ?selftest=1 이면 우주의 모든 용어를 차례로 열어 보고 (공간-1, 개관-2), 찾기, 날아가기, 지나온 길(공간-2),
-     2D 지도(개관-1), 거리감(공간-3), 자리와 세 축(공간-4), 관계선(공간-5), 구역 고르기와 다리와 우주 지도(개관-2)를 확인함.
+     거리감(공간-3), 자리와 세 축(공간-4), 관계선(공간-5), 다리(개관-2), 지도 보기(개관-5. 개관-1, 개관-2의 2D 지도, 구역 고르기, 우주 지도 검사를 옮김)를 확인함.
      구역에 따라 달라지는 검사(펼치기, 날아가기 들)는 주소의 h로 고른 시작 구역에서 함 ---------- */
   const waitFor = async (cond, ms = 5000) => {
     const t0 = performance.now();
@@ -2014,8 +2388,11 @@
     if (sq.get("view") === "3" && !LOCK1 && !(start.view === 3 && near(start.dist, start.d0, 0.5) && start.zoom === 1))
       bad("url", `&view=3인데 3인칭 d0, 배율 1로 시작하지 않음 (${JSON.stringify(start)})`);
     if (sq.has("zoom") && sq.get("view") !== "3" && !(start.zoom >= ZMIN && start.zoom <= ZMAX)) bad("url", `&zoom이 1~2.5배로 잘리지 않음 (${start.zoom})`);
+    // &map=1이면 지도를 연 채로 시작 (개관-5)
+    if (sq.get("map") === "1" && !MAP_OFF && !start.map) bad("url", "&map=1인데 지도가 열린 채로 시작하지 않음");
     const u = new URLSearchParams(urlOf(home));
-    if (u.has("zoom") || u.has("yaw") || u.has("pitch") || (u.get("view") || "") !== (LOCK1 ? "1only" : "")) bad("url", `urlOf()가 남긴 조건 ${u}`);
+    if (u.has("zoom") || u.has("yaw") || u.has("pitch") || (u.get("view") || "") !== (LOCK1 ? "1only" : "") || (u.get("map") || "") !== (MAP_OFF ? "0" : ""))
+      bad("url", `urlOf()가 남긴 조건 ${u}`);
     pass("url");
     setViewNow(1);
     instantTo(home);
@@ -2028,6 +2405,17 @@
       vKey();
       await sleep(50);
       if (view !== 1 || !near(zoom, 1)) bad("lock", `&view=1only인데 휠이나 키로 시점이 바뀜 (시점 ${view}, 배율 ${zoom})`);
+      // 지도 (개관-5): 3인칭을 꺼도 지도는 켜 둠 (측정-1에서 정할 때까지). 위치 단추가 보이고 M(한글 입력 상태의 ㅡ)으로 열리며,
+      // 고른 용어(막대 두 번 누르기)로는 그 용어의 1인칭으로 감
+      if (!MAP_OFF) {
+        const lk = D.terms[2].id;
+        key("ㅡ", { code: "KeyM" });
+        const mOpen = atlasOpen && !locBtn.hidden;
+        atlasPick(`${D.name}/${lk}`); atlasPick(`${D.name}/${lk}`);
+        await waitFor(() => !flying && cur === lk, 4000);
+        if (!(mOpen && !atlasOpen && view === 1 && cur === lk)) bad("lock", `&view=1only에서 지도 (M으로 열림 ${mOpen}, 고른 용어의 1인칭 ${!atlasOpen && view === 1 && cur === lk})`);
+        instantTo(home);
+      }
       pass("lock");
       return res;
     }
@@ -2090,6 +2478,24 @@
       bad("wheel", `휠로 들어가기와 휠 쉼 (1배에서 멈춤 ${at1}, 쉼 ${rest}, 들어감 ${went}, 들어간 직후 거리 그대로 ${kept}, 쉰 뒤 거리 바뀜 ${moved})`);
     for (let i = 0; i < 12; i++) wheel(100);
     const atMax = near(dist3, DMAX * d0, 0.5);
+    // 지도 (개관-5): 가장 먼 거리에 닿은 뒤 이어지는 휠(0.3초 안)로는 열리지 않고 「한 번 더 축소하면 지도」를 보임. 쉰 뒤 한 칸 → 지도 (&map=0이면 그대로).
+    // 지도 안의 휠은 지도 배율만 바꾸고(3인칭 거리 그대로) 지도를 닫지 않음. Esc → 3인칭 가장 먼 거리 그대로. 확대 휠은 쉰 뒤에 보냄
+    const held3 = !atlasOpen && (MAP_OFF || facing.textContent === "한 번 더 축소하면 지도");
+    await sleep(WHEEL_REST + 100); wheel(100);
+    const mapOn = (MAP_OFF ? !atlasOpen : atlasOpen) && view === 3 && near(dist3, DMAX * d0, 0.5);
+    let mapWheel = true, mapEsc = true;
+    if (atlasOpen) {
+      const s0 = atlasT.s, v = atlasView();
+      await sleep(WHEEL_REST + 100);
+      atlasSvg.dispatchEvent(new WheelEvent("wheel", { deltaY: 100, clientX: (v.l + v.r) / 2, clientY: (v.t + v.b) / 2, bubbles: true, cancelable: true }));
+      mapWheel = atlasOpen && atlasT.s < s0 - 1e-6 && near(dist3, DMAX * d0, 0.5);
+      key("Escape");
+      mapEsc = !atlasOpen && view === 3 && near(dist3, DMAX * d0, 0.5) && facing.textContent.startsWith("3인칭");
+    }
+    if (!(held3 && mapOn && mapWheel && mapEsc))
+      bad("wheel", `휠로 지도 (가장 먼 거리에서 이어지는 휠로는 안 열리고 알림 ${held3}, 쉰 뒤 한 칸이면 ${MAP_OFF ? "&map=0이라 안 열림" : "열림"} ${mapOn}, ` +
+        `지도 안 휠은 지도 배율만 ${mapWheel}, Esc로 3인칭 그대로 ${mapEsc})`);
+    await sleep(WHEEL_REST + 100);
     for (let i = 0; i < 30; i++) wheel(-100);
     const atMin = near(dist3, DMIN * d0, 0.5) && view === 3;
     if (!atMax || !atMin) bad("wheel", `3인칭 휠 거리 (dmax에서 멈춤 ${atMax}, dmin에서 멈추고 3인칭 그대로 ${atMin})`);
@@ -2193,33 +2599,40 @@
         bad("click", "3인칭에서 「더 보기」를 누르면 3인칭 그대로 그 방향의 쪽이 펼쳐져야 함");
     }
     pass("click");
-    // 순간 이동 (10번): 3인칭에서 찾기, 2D 지도 두 번 누르기, 뒤로, 구역 고르기로 용어가 바뀌어도 3인칭이고 거리, yaw, pitch가 그대로
+    // 순간 이동 (10번): 3인칭에서 찾기, 뒤로로 용어가 바뀌어도 3인칭이고 거리, yaw, pitch가 그대로.
+    // 지도에서 고른 용어(막대 두 번 누르기, 개관-5)는 지도를 닫고 그 용어의 3인칭 d0, yaw 0, pitch -28로 감 (다른 구역이어도 같음)
     setViewNow(1);
     instantTo(home);
     record(home, "replace");
     await enterThird();
-    setDist(1.2 * d0); yaw = 40; pitch = -35; paint();
+    const pose0 = () => { setDist(1.2 * d0); yaw = 40; pitch = -35; paint(); };
+    pose0();
     const pose = () => view === 3 && near(dist3, 1.2 * d0, 0.5) && near(yaw, 40) && near(pitch, -35);
+    const fresh = () => view === 3 && !atlasOpen && near(dist3, d0, 0.5) && near(yaw, 0) && near(pitch, PITCH3);
     const moves = [], tgt = D.terms[D.terms.length - 1].id, m2 = D.terms[Math.floor(D.terms.length / 2)].id;
     choose(`${D.name}/${tgt}`);
     await waitFor(() => !flying && cur === tgt);
     moves.push(["찾기", cur === tgt && pose()]);
-    mapPick(m2); mapPick(m2);
-    await waitFor(() => !flying && cur === m2);
-    moves.push(["2D 지도", cur === m2 && pose()]);
     backBtn.click();
-    await waitFor(() => !flying && cur === tgt, 6000);
-    moves.push(["뒤로", cur === tgt && pose()]);
-    const other = INDEX.map((x) => x.name).find((n) => n !== D.name);
-    if (other) {
-      const sel = $("pick");
-      sel.value = other;
-      sel.dispatchEvent(new Event("change"));
-      await waitFor(() => !flying && D.name === other, 6000);
-      moves.push(["구역 고르기", D.name === other && pose()]);
+    await waitFor(() => !flying && cur === home, 6000);
+    moves.push(["뒤로", cur === home && pose()]);
+    if (!MAP_OFF) {
+      openAtlas();
+      atlasPick(`${D.name}/${m2}`); atlasPick(`${D.name}/${m2}`);
+      await waitFor(() => !flying && cur === m2);
+      moves.push(["지도", cur === m2 && fresh()]);
+      const other = INDEX.map((x) => x.name).find((n) => n !== D.name);
+      if (other) {
+        pose0();
+        openAtlas();
+        const ok = `${other}/${U[other].terms[0].id}`;
+        atlasPick(ok); atlasPick(ok);
+        await waitFor(() => !flying && D.name === other, 6000);
+        moves.push(["지도의 다른 구역", D.name === other && cur === U[other].terms[0].id && fresh()]);
+      }
     }
     const miss = moves.filter((m) => !m[1]).map((m) => m[0]);
-    if (miss.length) bad("teleport", `${miss.join(", ")}로 옮긴 뒤 3인칭 거리, yaw, pitch가 그대로가 아님`);
+    if (miss.length) bad("teleport", `${miss.join(", ")}로 옮긴 뒤 3인칭 자세가 틀림 (찾기와 뒤로는 거리, yaw, pitch 그대로, 지도는 d0, yaw 0, pitch -28)`);
     pass("teleport");
     setViewNow(1);
     if (D.name !== homeH) await jump(home, "none", homeH);
@@ -2248,6 +2661,16 @@
     key("Escape");
     await sleep(reduce ? 30 : 280);
     const escPop = !popOpen && pop.hidden && view === 3;
+    // 지도 (개관-5): 「?」 상자와 함께 열려 있으면 첫 Esc는 상자만, 다음 Esc는 지도만 닫고 연 시점(3인칭) 그대로
+    let escHelpMap = true, escMap = true;
+    if (!MAP_OFF) {
+      openAtlas();
+      setHelp(true);
+      key("Escape");
+      escHelpMap = helpBox.hidden && atlasOpen && view === 3;
+      key("Escape");
+      escMap = !atlasOpen && view === 3;
+    }
     setViewNow(1);
     qEl.value = "emb";
     qEl.focus();
@@ -2255,8 +2678,9 @@
     key("Escape", {}, qEl);
     const escQ = helpBox.hidden && qEl.value === "emb";
     qEl.value = ""; qEl.blur(); closeSugg();
-    if (!(escOut && esc1 && esc3 && escQ && escHelpFirst && escPop))
-      bad("esc", `Esc (3인칭에서 1인칭으로 ${escOut}, 「?」 상자만 닫음: 펼친 카드 ${esc1}, 3인칭 ${esc3}, 찾기 칸 ${escQ}, 팝업과 함께 ${escHelpFirst}, 팝업만 닫음 ${escPop})`);
+    if (!(escOut && esc1 && esc3 && escQ && escHelpFirst && escPop && escHelpMap && escMap))
+      bad("esc", `Esc (3인칭에서 1인칭으로 ${escOut}, 「?」 상자만 닫음: 펼친 카드 ${esc1}, 3인칭 ${esc3}, 찾기 칸 ${escQ}, 팝업과 함께 ${escHelpFirst}, 팝업만 닫음 ${escPop}, ` +
+        `지도와 함께 ${escHelpMap}, 지도만 닫음 ${escMap})`);
     pass("esc");
     // - 키 자동 반복 (15번): 1배에서 누르고 있으면(e.repeat) 3인칭이 되지 않고, 한 번 누르면 3인칭
     key("-", { repeat: true });
@@ -2265,6 +2689,30 @@
     key("-");
     await settle();
     if (!held || view !== 3) bad("minus", `- 키 (누르고 있을 때 1배에서 멈춤 ${held}, 한 번 누르면 3인칭 ${view === 3})`);
+    // 지도 (개관-5): 3인칭 가장 먼 거리에서 - 키를 누르고 있으면(e.repeat) 열리지 않고, 한 번 누르면 열림 (&map=0이면 안 열림).
+    // M(한글 입력 상태의 ㅡ)은 열고 닫고, 누르고 있을 때의 자동 반복으로는 오가지 않음. 열린 동안 V와 숫자 키는 공간을 바꾸지 않음
+    setDist(DMAX * d0);
+    key("-", { repeat: true });
+    const heldMap = !atlasOpen;
+    key("-");
+    const minusMap = MAP_OFF ? !atlasOpen : atlasOpen;
+    closeAtlas(true);
+    const mKey = (o = {}) => key("ㅡ", { code: "KeyM", ...o });
+    mKey();
+    const mOn = MAP_OFF ? !atlasOpen : atlasOpen;
+    mKey({ repeat: true });
+    const mRep = MAP_OFF ? !atlasOpen : atlasOpen;
+    let mBlock = true, mOff = true;
+    if (atlasOpen) {
+      const y0 = yaw;
+      vKey(); key("2");
+      mBlock = atlasOpen && view === 3 && near(yaw, y0);
+      mKey();
+      mOff = !atlasOpen && view === 3 && near(dist3, DMAX * d0, 0.5);
+    }
+    if (!(heldMap && minusMap && mOn && mRep && mBlock && mOff))
+      bad("minus", `지도 키 (가장 먼 거리에서 - 자동 반복으로는 안 열림 ${heldMap}, 한 번이면 ${MAP_OFF ? "&map=0이라 안 열림" : "열림"} ${minusMap}, ` +
+        `M으로 ${MAP_OFF ? "안 열림" : "열림"} ${mOn}, M 자동 반복으로는 그대로 ${mRep}, 열린 동안 V와 숫자 키 막힘 ${mBlock}, M으로 닫혀 3인칭 그대로 ${mOff})`);
     pass("minus");
     setViewNow(1);
     // 화면 (3~5번): 지금 창 크기에서 모든 용어
@@ -2284,7 +2732,8 @@
     return res;
   }
   async function selftest() {
-    const start = { view, dist: dist3, d0, zoom, pitch };    // 주소의 &view=3 확인용 (개관-4). 아래 검사는 1인칭에서 함
+    const start = { view, dist: dist3, d0, zoom, pitch, map: atlasOpen };   // 주소의 &view=3, &map=1 확인용 (개관-4, 개관-5). 아래 검사는 지도를 닫고 1인칭에서 함
+    closeAtlas(true);
     if (view !== 1) setViewNow(1);
     const errors = [], crowded = [];
     let cards = 0, firstCrowd = null, farCards = 0, farTerms = 0, farHost = null, bridgeCards = 0;
@@ -2373,8 +2822,10 @@
             lineKinds[it.kind]++;
           }
           if (!hud.textContent.includes(plainOf(t.html.name))) errors.push(`${tag}: 아래 설명에 이름이 없음`);
-          const mr = mapRects.get(tag);
-          if (!mr || !mr.classList.contains("cur")) errors.push(`${tag}: 2D 지도에 지금 위치가 표시되지 않음`);
+          // 지도 (개관-5): 지금 용어의 막대 하나만 흰색이고, 위치 단추가 「구역 › 구획」
+          const ab = atlasBars.get(tag), curBars = atlasG.querySelectorAll("g.at.cur").length;
+          if (!ab || !ab.el.classList.contains("cur") || curBars !== 1) errors.push(`${tag}: 지도에 지금 위치가 표시되지 않음 (흰 막대 ${curBars}개)`);
+          if (locBtn.dataset.where !== `${D.short} › ${secName(t)}`) errors.push(`${tag}: 위치 단추가 「${locBtn.dataset.where}」`);
         } catch (err) {
           errors.push(`${tag}: ${err.message}`);
         }
@@ -2409,22 +2860,40 @@
     hud.querySelector(".where").click();
     const hudToggle = shut0 && open1 && more().hidden ? "통과" : "실패";
     if (hudToggle !== "통과") errors.push("아래 상자가 「현재 내 위치」만 보이다가, 누르면 펼치고 다시 누르면 접혀야 함");
-    // 2D 지도 (개관-1): 우주의 용어마다 막대가 하나씩 있고(개관-2), 실제 화면 좌표로 한 번 누르면 이름과 정의, 한 번 더 누르면 그 용어로 이동
+    // 지도 보기 (개관-5, 개관-1의 2D 지도 검사를 옮김): 우주의 용어마다 막대가 하나씩 있고, 위치 단추로 열면 시점과 배율 그대로 지금 구역이
+    // 화면에 맞음. 여는 전환은 투명하고 0.6배인 모습에서 시작함(움직임 줄이기면 바로). 그 전환 중에 실제 화면 좌표로 막대를 한 번 누르면
+    // 이름과 정의, 한 번 더 누르면 지도를 닫고 그 용어의 3인칭 d0, yaw 0, pitch -28 (&view=1only면 그 용어의 1인칭).
+    // 지도가 열린 동안 배율과 3인칭 단추는 꺼지고, 닫히면 돌아옴
     let mapOk = "실패";
-    if (mapRects.size !== total) errors.push(`2D 지도 막대 ${mapRects.size}개, 우주의 용어 ${total}개`);
+    if (atlasBars.size !== total || atlasG.querySelectorAll("g.at").length !== total) errors.push(`지도 막대 ${atlasBars.size}개, 우주의 용어 ${total}개`);
     const tapOn = (key) => {
-      const box = mapRects.get(key).getBoundingClientRect();
-      mapSvg.dispatchEvent(new MouseEvent("click", { bubbles: true, clientX: box.left + box.width / 2, clientY: box.top + box.height / 2 }));
+      const b = atlasBars.get(key).el.querySelector("rect").getBoundingClientRect();
+      atlasSvg.dispatchEvent(new MouseEvent("click", { bubbles: true, clientX: b.left + b.width / 2, clientY: b.top + b.height / 2 }));
+    };
+    // 상자(지도 좌표)가 보는 칸 안에 다 들고, 그 상자를 맞춘 배율인지
+    const fitted = (box) => {
+      const v = atlasView(), T = atlasT, { sMin, sMax } = atlasLimits();
+      const s = clamp(Math.min((v.r - v.l) / box[2], (v.b - v.t) / box[3]), sMin, sMax);
+      return Math.abs(T.s - s) < 1e-6 && T.x + box[0] * T.s >= v.l - 1 && T.x + (box[0] + box[2]) * T.s <= v.r + 1 &&
+        T.y + box[1] * T.s >= v.t - 1 && T.y + (box[1] + box[3]) * T.s <= v.b + 1;
     };
     const lastT = [...D.terms].reverse().find((t) => t.id !== cur);
     if (lastT) {
-      const key = `${D.name}/${lastT.id}`;
+      const key = `${D.name}/${lastT.id}`, v0 = view, z0 = zoom;
+      locBtn.click();
+      const grow = reduce || +getComputedStyle(atlas).opacity < 0.05;
+      const fit = atlasOpen && !atlas.hidden && view === v0 && zoom === z0 && fitted(atlasRegion[D.name]) && locBtn.getAttribute("aria-expanded") === "true" &&
+        zoomBtn.disabled && viewBtn.disabled && document.activeElement === atlasSvg;
       tapOn(key);
-      const shown = mapSel === key && !mapInfo.hidden && cur !== lastT.id;
+      const shown = atlasOpen && atlasSel === key && !atlasInfo.hidden && atlasInfo.textContent.includes(plainOf(lastT.html.name)) && cur !== lastT.id;
       tapOn(key);
       await waitIdle();
-      mapOk = shown && cur === lastT.id ? "통과" : "실패";
-      if (mapOk !== "통과") errors.push(`2D 지도에서 한 번 누르면 정의, 한 번 더 누르면 이동해야 함 (${key})`);
+      const arrived = !atlasOpen && cur === lastT.id && locBtn.getAttribute("aria-expanded") === "false" && !zoomBtn.disabled &&
+        (LOCK1 ? view === 1 : view === 3 && Math.abs(dist3 - d0) < 0.5 && yaw === 0 && pitch === PITCH3);
+      mapOk = fit && grow && shown && arrived ? "통과" : "실패";
+      if (mapOk !== "통과") errors.push(`지도: 위치 단추로 열면 시점 그대로 지금 구역을 맞춤 ${fit}, 여는 전환이 투명에서 시작 ${grow}, 막대를 한 번 누르면 정의 ${shown}, ` +
+        `한 번 더 누르면 지도를 닫고 그 용어의 ${LOCK1 ? "1인칭" : "3인칭 d0"} ${arrived} (${key}: 시점 ${view}, 거리 ${dist3.toFixed(0)}/${d0.toFixed(0)}, yaw ${yaw}, pitch ${pitch})`);
+      setViewNow(1);
     }
     // 카드 고르기: 처음 누르면 이동하지 않고 정의만 펼침. 빈 공간이나 Esc로 접힘. 펼친 카드를 한 번 더 누르면 날아감.
     // 두 번 날아간 뒤 지나온 길의 첫 칸으로 돌아오는지
@@ -2626,22 +3095,27 @@
     paint();
     const placeOk = worst <= 2 ? "통과" : "실패", axis = axisBad ? "실패" : "통과";
     // 한 우주 (개관-2)
-    // 1. 구역 고르기: 위 막대의 「구역」 칸으로 다른 구역을 고르면 그 구역의 첫 용어로 순간 이동하고 지나온 길이 이어지는지,
-    //    browser 뒤로 가기로 앞 구역의 용어로 돌아오는지
+    // 1. 지도 구역 단추 (개관-5, 개관-2의 「구역」 고르기 칸 검사를 옮김): 지도 위의 구역 단추로 다른 구역을 화면에 맞추고, 그 구역의 첫 용어 막대를
+    //    두 번 누르면 그 용어로 순간 이동하고 지나온 길이 이어지는지, 「뒤로」로 앞 구역의 용어로 돌아오는지
     let regionOk = "건너뜀", bridgeOk = "건너뜀", uniMapOk = "건너뜀";
     const otherName = names.find((n) => n !== home);
     instantTo(D.terms[0].id);
     record(D.terms[0].id, "replace");
     if (otherName) {
-      const sel = $("pick");                                 // 이 함수 안의 pick은 카드 고르기 검사 결과라 구역 칸은 id로 찾음
-      sel.value = otherName;
-      sel.dispatchEvent(new Event("change"));
-      const went = await waitFor(() => !flying && D.name === otherName && cur === U[otherName].terms[0].id);
+      openAtlas();
+      $("atlasRegions").querySelector(`[data-region="${otherName}"]`).click();
+      await sleep(reduce ? 0 : ATLAS.FIT_MS + 100);
+      const fitOther = atlasOpen && fitted(atlasRegion[otherName]) && !!$("atlasRegions").querySelector(`[data-region="${home}"][aria-current="location"]`);
+      const k1 = `${otherName}/${U[otherName].terms[0].id}`;
+      tapOn(k1); tapOn(k1);
+      const went = await waitFor(() => !flying && !atlasOpen && D.name === otherName && cur === U[otherName].terms[0].id);
       const linked = trail.length === 2 && trail[0].h === home && trail[1].h === otherName;
       backBtn.click();                                       // 「뒤로」 단추 (history를 쓰면 browser 뒤로 가기와 같은 길)
       const back2 = await waitFor(() => !flying && D.name === home && cur === U[home].terms[0].id && trail.length === 1, 6000);
-      regionOk = went && linked && back2 ? "통과" : "실패";
-      if (regionOk !== "통과") errors.push(`구역 고르기: ${otherName}으로 가서 지나온 길이 이어지고 뒤로 가기로 돌아와야 함 (간 곳 ${went}, 길 ${linked}, 돌아옴 ${back2})`);
+      regionOk = fitOther && went && linked && back2 ? "통과" : "실패";
+      if (regionOk !== "통과") errors.push(`지도 구역 단추: ${otherName} 단추로 그 구역을 맞추고(${fitOther}) 첫 용어 막대를 두 번 눌러 가서(${went}) ` +
+        `지나온 길이 이어지고(${linked}) 뒤로 가기로 돌아와야 함 (${back2})`);
+      setViewNow(1);
     }
     // 2. 다리: 다리 카드를 한 번 누르면 정의와 판정 까닭이 펼쳐지고, 한 번 더 누르면 그 구역의 같은 이름 용어로 순간 이동하는지.
     //    지나온 길이 두 구역에 걸쳐 이어지고, 지나온 길의 첫 칸을 누르면 처음 구역으로 돌아오는지
@@ -2657,44 +3131,81 @@
       bb.click();
       await waitIdle();
       const arrived = D.name === bi.region && cur === bi.tid && trail.length === 2 && trail[0].h === home && trail[1].h === bi.region &&
-        mapRects.get(`${bi.region}/${bi.tid}`).classList.contains("cur");
+        atlasBars.get(`${bi.region}/${bi.tid}`).el.classList.contains("cur");
       const tb = trailEl.querySelector("[data-back]");
       if (tb) tb.click();
       const returned = await waitFor(() => !flying && D.name === home && cur === bHost.id, 6000);
       bridgeOk = opened && arrived && returned ? "통과" : "실패";
       if (bridgeOk !== "통과") errors.push(`다리: ${home}/${bHost.id}의 다리 카드 (펼침 ${opened}, 순간 이동 ${arrived}, 지나온 길로 돌아옴 ${returned})`);
     }
-    // 3. 우주 지도: 「구역만」으로 지금 구역만 크게 보았다가 되돌아오는지, 다른 구역의 막대를 실제 화면 좌표로 두 번 누르면 그 용어로 순간 이동하는지
-    // 막대마다 가운데를 실제 클릭처럼 px 정수(소수점을 버림)로 눌렀을 때 그 막대가 잡히는지 셈. 우주 전체는 모든 막대, 「구역만」은 지금 구역의 막대
+    // 3. 지도 화면 (개관-5, 개관-2의 우주 지도 검사를 옮김)
+    //    구역 자리: 다리 수로 정한 격자에 모든 구역이 한 번씩 있고, 지금 구역 4개에서는 개관-2의 2×2와 같음 (README 「지도 보기」)
+    //    누르기: 우주 전체와 지금 구역을 맞춘 화면에서 막대마다 그려진 가운데를 실제 클릭처럼 px 정수(소수점을 버림)로 눌러 그 막대가 잡히는지 셈
+    //    글자 수준: 보이는 글자는 모두 9px 이상, 가장 크게 확대하면 용어 이름 14px. 1600×900에서는 우주 전체가 구역 이름만, 구역을 맞추면 구획 이름도.
+    //    가장 크게 확대한 뒤 더 확대해도 지도 그대로. 다른 구역의 막대를 두 번 누르면 그 구역의 그 용어로
     const hitMiss = [];
     const hitCount = (keys) => {
       let ok = 0;
       for (const key of keys) {
-        const b = mapRects.get(key).getBoundingClientRect(), got = mapHit(Math.floor(b.left + b.width / 2), Math.floor(b.top + b.height / 2));
-        if (got === key) ok++; else hitMiss.push(`${key} → ${got}`);
+        const b = atlasBars.get(key).el.querySelector("rect").getBoundingClientRect(), got = atlasHit(Math.floor(b.left + b.width / 2), Math.floor(b.top + b.height / 2));
+        if (got && got.key === key) ok++; else hitMiss.push(`${key} → ${got ? got.key || got.region : "없음"}`);
       }
       return ok;
     };
-    const allKeys = [...mapRects.keys()], hereKeys = allKeys.filter((k) => k.startsWith(D.name + "/"));
-    const hitWhole = hitCount(allKeys);
-    if (hitWhole !== allKeys.length) errors.push(`우주 전체 지도에서 막대 가운데를 눌러 그 막대가 잡힌 수 ${hitWhole}/${allKeys.length} (${hitMiss.slice(0, 3).join(", ")})`);
-    let hitRegion = null;
-    if (otherName) {
-      $("mapZoom").click();
-      const zoomed = mapSvg.getAttribute("viewBox") === regionBoxes[D.name].join(" ");
-      hitRegion = hitCount(hereKeys);
-      if (hitRegion !== hereKeys.length) errors.push(`「구역만」 지도에서 막대 가운데를 눌러 그 막대가 잡힌 수 ${hitRegion}/${hereKeys.length}`);
-      $("mapZoom").click();
-      const whole = mapSvg.getAttribute("viewBox") === mapView;
-      const target = U[otherName].terms[Math.floor(U[otherName].terms.length / 2)], key = `${otherName}/${target.id}`;
-      tapOn(key);
-      const shown = mapSel === key && !mapInfo.hidden && D.name === home;
-      tapOn(key);
-      const went = await waitFor(() => !flying && D.name === otherName && cur === target.id);
-      uniMapOk = zoomed && whole && shown && went ? "통과" : "실패";
-      if (uniMapOk !== "통과") errors.push(`우주 지도: 구역만 ${zoomed}, 되돌림 ${whole}, ${key} 막대 정의 ${shown}, 순간 이동 ${went}`);
-      await jump(U[home].terms[0].id, "none", home);
+    // 보이는 글자 수준의 화면 크기(px, 숨은 수준은 0): 구역 이름은 늘, 구획 이름은 lv2, 용어 이름은 lv3일 때만 보임 (CSS가 display로 숨김)
+    const levels = () => {
+      const one = (sel) => { const el = atlasG.querySelector(sel); return el && getComputedStyle(el).display !== "none" ? +(parseFloat(getComputedStyle(el).fontSize) * atlasT.s).toFixed(2) : 0; };
+      return { reg: one(".arn"), sec: one(".asn"), term: one(".atn") };
+    };
+    const allKeys = [...atlasBars.keys()], hereKeys = allKeys.filter((k) => k.startsWith(D.name + "/"));
+    const four = ["llm-app", "network", "oop", "web-api-backend"];
+    const gridGot = JSON.stringify(regionGrid(names)), gridWant = JSON.stringify([["llm-app", "network"], ["oop", "web-api-backend"]]);
+    const gridOk = gridGot === JSON.stringify(atlasGrid) && atlasGrid.flat().filter(Boolean).sort().join() === [...names].sort().join() &&
+      (names.length !== 4 || !four.every((n) => U[n]) || gridGot === gridWant);
+    openAtlas();
+    atlasTo(atlasFitT(atlasBox), 0);
+    const lvWhole = levels(), hitWhole = hitCount(allKeys);
+    if (hitWhole !== allKeys.length) errors.push(`지도 우주 전체에서 막대 가운데를 눌러 그 막대가 잡힌 수 ${hitWhole}/${allKeys.length} (${hitMiss.slice(0, 3).join(", ")})`);
+    atlasTo(atlasFitT(atlasRegion[D.name]), 0);
+    const lvRegion = levels(), hitRegion = hitCount(hereKeys);
+    if (hitRegion !== hereKeys.length) errors.push(`지도 구역 맞춤에서 막대 가운데를 눌러 그 막대가 잡힌 수 ${hitRegion}/${hereKeys.length} (${hitMiss.slice(-3).join(", ")})`);
+    const vm = atlasView(), mcx = (vm.l + vm.r) / 2, mcy = (vm.t + vm.b) / 2;
+    for (let i = 0; i < 40; i++) atlasZoomAt(ATLAS.STEP, mcx, mcy);
+    const lvMax = levels(), sTop = atlasT.s;
+    await sleep(WHEEL_REST + 100);
+    atlasSvg.dispatchEvent(new WheelEvent("wheel", { deltaY: -100, clientX: mcx, clientY: mcy, bubbles: true, cancelable: true }));
+    const stayMax = atlasOpen && Math.abs(atlasT.s - sTop) < 1e-9 && view === 1;
+    const min9 = [lvWhole, lvRegion, lvMax].every((l) => Object.values(l).every((p) => p === 0 || p >= ATLAS.MIN_PX - 0.01));
+    const lvOk = Math.abs(sTop - atlasLimits().sMax) < 1e-9 && Math.abs(lvMax.term - ATLAS.TERM_MAX) < 0.01 && lvMax.sec > 0 && lvWhole.reg > 0 &&
+      (innerWidth !== 1600 || innerHeight !== 900 || (!lvWhole.sec && !lvWhole.term && lvRegion.sec > 0 && !lvRegion.term));
+    // 정의 칸 자리: 지금 구역을 맞춘 화면에서, 아래 자리의 정의 칸이 덮을 막대 가운데 가장 아래 막대를 골라도 정의 칸이 그 막대를 비켜 위로 감
+    atlasTo(atlasFitT(atlasRegion[D.name]), 0);
+    atlasSelect(hereKeys[0]);
+    atlasInfo.classList.remove("top"); atlasInfo.style.top = "";
+    const ib0 = infoRect();
+    const under = hereKeys.filter((k) => { const r = barRect(k); return r.cx > ib0.left && r.cx < ib0.right && r.b > ib0.top - 4; });
+    let infoClear = true, lowKey = null;
+    if (under.length) {
+      lowKey = under.reduce((a, k) => (barRect(k).b > barRect(a).b ? k : a), under[0]);
+      atlasSelect(lowKey);
+      const lr = barRect(lowKey), ib = infoRect();
+      infoClear = atlasInfo.classList.contains("top") && !(lr.b > ib.top && lr.t < ib.bottom && lr.r > ib.left && lr.l < ib.right);
     }
+    let shownOther = true, wentOther = true;
+    if (otherName) {
+      const target = U[otherName].terms[Math.floor(U[otherName].terms.length / 2)], key = `${otherName}/${target.id}`;
+      atlasTo(atlasFitT(atlasRegion[otherName]), 0);
+      tapOn(key);
+      shownOther = atlasSel === key && !atlasInfo.hidden && D.name === home;
+      tapOn(key);
+      wentOther = await waitFor(() => !flying && !atlasOpen && D.name === otherName && cur === target.id);
+      setViewNow(1);
+      await jump(U[home].terms[0].id, "none", home);
+    } else closeAtlas(true);
+    uniMapOk = gridOk && lvOk && min9 && stayMax && infoClear && hitWhole === allKeys.length && hitRegion === hereKeys.length && shownOther && wentOther ? "통과" : "실패";
+    if (uniMapOk !== "통과") errors.push(`지도 화면: 구역 자리 ${gridOk} (${gridGot}), 글자 수준 ${lvOk} (우주 ${JSON.stringify(lvWhole)}, 구역 ${JSON.stringify(lvRegion)}, ` +
+      `가장 크게 ${JSON.stringify(lvMax)}), 9px 이상 ${min9}, 가장 크게에서 더 확대해도 그대로 ${stayMax}, 정의 칸이 아래 막대(${lowKey})를 비킴 ${infoClear}, ` +
+      `다른 구역 막대 정의 ${shownOther}, 순간 이동 ${wentOther}`);
     // 3인칭 보기 (개관-4)
     const third = await selftest3(errors, start);
     const thirdText = Object.entries(third).filter(([, v]) => typeof v === "string").map(([k, v]) => `${k} ${v}`).join(", ");
@@ -2707,7 +3218,8 @@
       motion: reduce ? "줄임" : "켜짐", search: `${searchOk}/${total}`, hud: hudToggle, map: mapOk, pick, flight, back, listPick,
       far: farCards, farTerms, farLock, lines: lineOk, lineKinds, shownLines, place: placeOk, axis, zoom: zoomOk,
       bridgePairs: bridgePairs.length, bridgeCards, region: regionOk, bridge: bridgeOk, universe: uniMapOk, history: histMode,
-      mapHit: { whole: `${hitWhole}/${allKeys.length}`, region: `${hitRegion === null ? "-" : hitRegion}/${hereKeys.length}`, miss: hitMiss.slice(0, 5) },
+      mapHit: { whole: `${hitWhole}/${allKeys.length}`, region: `${hitRegion}/${hereKeys.length}`, miss: hitMiss.slice(0, 5) },
+      mapGrid: gridGot, mapLevels: { whole: lvWhole, region: lvRegion, max: lvMax }, mapInfoMoved: lowKey ? `${lowKey} 위로 비킴 ${infoClear}` : "아래 자리에 덮이는 막대 없음",
       view: LOCK1 ? "1only" : start.view === 3 ? "3으로 시작" : "1", third, errors };
     const pre = document.createElement("pre");
     pre.id = "selftest";
@@ -2717,10 +3229,10 @@
     showMsg(`자체 검사 (시작 구역: ${U[home].short})\n` +
       `우주의 용어 ${total}개(${names.map((n) => `${U[n].short} ${counts[n]}`).join(", ")})를 모두 열어 봄. 「더 보기」가 붙은 방향 ${crowded.length}곳, ` +
       `두 단계 카드 ${farCards}장 (용어 ${farTerms}개에서), 다리 ${bridgePairs.length}쌍 (다리 카드 ${bridgeCards}장)\n` +
-      `찾기 ${result.search}, 아래 상자 토글 ${hudToggle}, 2D 지도 ${mapOk}, ` +
+      `찾기 ${result.search}, 아래 상자 토글 ${hudToggle}, 지도 ${mapOk}, ` +
       `한 번 눌러 정의 보기 ${pick}, 한 번 더 눌러 날아가기 ${flight}, 지나온 길로 돌아가기 ${back}, ` +
       `접힌 카드 목록에서 고르기 ${listPick}, 두 단계 카드 막힘과 한 단계씩 가기 ${farLock}, 관계선 ${lineOk}, 자리 ${placeOk}, 세 축 ${axis}, 확대 축소 ${zoomOk}, ` +
-      `구역 고르기 ${regionOk}, 다리 ${bridgeOk}, 우주 지도 ${uniMapOk}, 움직임 ${result.motion}, 방문 기록 ${histMode}\n` +
+      `지도 구역 단추 ${regionOk}, 다리 ${bridgeOk}, 지도 화면 ${uniMapOk}, 움직임 ${result.motion}, 방문 기록 ${histMode}\n` +
       `3인칭 (시점 ${result.view}): ${thirdText}${third.screen ? `, 화면 ${third.screen.size} d0 ${third.screen.d0} 겹친 곳 ${third.screen.overlapCasePct}%` +
         (third.screen.overlapCaseMax === null ? "" : ` (기준 ${third.screen.overlapCaseMax}% 이하)`) + ` 가장 큰 겹침 ${third.screen.worstOverlap}%` : ""}\n오류 ${errors.length}개` +
       (errors.length ? "\n\n" + errors.slice(0, 20).join("\n") : ""));
@@ -2750,15 +3262,17 @@
     // 시점 (개관-4): &view=3이면 3인칭 d0로 시작(pitch를 주면 그 값, 없으면 PITCH3)하고 &zoom은 쓰지 않음.
     // &view=1only이면 3인칭을 끔: 「3인칭」 단추를 숨기고, 휠 축소와 - 키는 1배에서 멈추고, V 키는 아무것도 하지 않음
     if (LOCK1) viewBtn.hidden = true;
+    if (MAP_OFF) locBtn.hidden = true;                   // &map=0: 위치 단추를 숨기고 M 키, 3인칭 가장 먼 거리의 축소로도 열지 않음 (개관-5)
     if (q.get("view") === "3" && !LOCK1) setViewNow(3, q.has("pitch") ? pitch : PITCH3);
     else if (q.has("zoom")) setZoom(Number(q.get("zoom")) || 1);   // 시작 배율 (개관-3, ?zoom=1.5). 1~2.5배로 자름
     render();
+    if (q.get("map") === "1") openAtlas();                // &map=1: 지도를 연 채로 시작 (개관-5)
     if (q.get("selftest") === "1") selftest();
   })();
 
   // 검사와 디버깅용
   window.fpv = {
-    go: goTo, jump, face, search, pick: selectOrGo, mapPick, neighbors: (id) => neighbors(id),
+    go: goTo, jump, face, search, pick: selectOrGo, neighbors: (id) => neighbors(id),
     far: () => Object.fromEntries(DIRS.map((d) => [d.key, (far[d.key] || []).map((n) => n.id)])),
     farOf: (id) => { const f = farNeighbors(id, nbOf(id)); return Object.fromEntries(DIRS.map((d) => [d.key, f[d.key].map((n) => n.id)])); },
     terms: () => D.terms.map((t) => t.id),
@@ -2769,8 +3283,25 @@
     view: (v) => (v === 3 ? enterThird() : v === 1 ? exitThird(null) : Promise.resolve()),
     dist: (d) => setDist(d),
     check3: () => check3(),
+    // 지도 보기 (개관-5): pick(key)은 막대 누르기와 같음(같은 막대를 두 번이면 그 용어로 감), fit(구역, 없으면 우주 전체), zoom(배율 f, 화면 x, y),
+    // key(키 이름)는 지도가 열린 동안의 키 입력, bar(key)와 region(구역)은 화면에 그려진 상자 { l, t, r, b, cx, cy }, hit(x, y)은 누른 자리의 막대나 구역
+    map: {
+      open: () => openAtlas(), close: (now) => closeAtlas(now), pick: (key) => atlasPick(key),
+      fit: (n) => atlasTo(atlasFitT(n ? atlasRegion[n] : atlasBox), 0),
+      zoom: (f, x, y) => atlasZoomAt(f, x, y),
+      key: (k) => { const e = new KeyboardEvent("keydown", { key: k, bubbles: true, cancelable: true }); atlasSvg.dispatchEvent(e); return e.defaultPrevented; },
+      hit: (x, y) => atlasHit(x, y),
+      bar: (key) => barRect(key),
+      region: (n) => { const r = atlasRegion[n], T = atlasT; return r && { l: T.x + r[0] * T.s, t: T.y + r[1] * T.s, r: T.x + (r[0] + r[2]) * T.s, b: T.y + (r[1] + r[3]) * T.s }; },
+      grid: () => atlasGrid.map((r) => r.slice()),
+      gridOf: (names) => regionGrid(names),
+      keys: () => [...atlasBars.keys()],
+      view: () => atlasView(),
+      state: () => ({ open: atlasOpen, s: atlasT.s, x: atlasT.x, y: atlasT.y, ...atlasLimits(), lv2: atlasSvg.classList.contains("lv2"), lv3: atlasSvg.classList.contains("lv3"),
+        sel: atlasSel, info: !atlasInfo.hidden, bars: atlasBars.size, hidden: atlas.hidden })
+    },
     state: () => ({ hierarchy: D && D.name, zoom, term: cur, selected, yaw, pitch, cam: cam.slice(), flying, trail: trail.map((s) => s.t),
-      trailRegions: trail.map((s) => s.h), view, dist: view === 1 ? 0 : dist3, d0, lock: LOCK1, pop: popOpen })
+      trailRegions: trail.map((s) => s.h), view, dist: view === 1 ? 0 : dist3, d0, lock: LOCK1, pop: popOpen, map: atlasOpen })
   };
 })();
 </script>
