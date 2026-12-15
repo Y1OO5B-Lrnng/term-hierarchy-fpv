@@ -1,8 +1,8 @@
 // 자체 검사 실행기: headless Edge를 DevTools protocol(CDP)로 조종함 (보통은 tools/selftest.ps1이 부름)
 // 쓰는 법: node tools/selftest.mjs <url> <DevTools port> [mode] [사진 폴더]
 //   mode 없음, reduce: ?selftest=1 페이지를 열고 #selftest 결과 JSON을 출력함 (reduce는 움직임 줄이기 설정)
-//   input: 실제 마우스와 키보드 입력(Input.dispatchMouseEvent, dispatchKeyEvent)으로 카드 누르기와 Tab 초점을 검사함 (M3.5 정리)
-//   layout: 1600×900, 1280×720, 1000×700, 800×600에서 위 막대, 아래 상자, 2D 지도, 선 범례의 자리를 검사함 (M3.5 정리).
+//   input: 실제 마우스와 키보드 입력(Input.dispatchMouseEvent, dispatchKeyEvent)으로 카드 누르기와 Tab 초점을 검사함 (다듬기-1)
+//   layout: 1600×900, 1280×720, 1000×700, 800×600에서 위 막대, 아래 상자, 2D 지도, 선 범례의 자리를 검사함 (다듬기-1).
 //           사진 폴더를 주면 크기마다 화면을 찍어 둠
 // 가상 시간(--virtual-time-budget)을 쓰면 requestAnimationFrame이 멈춰 날아가기 animation이 끝나지 않으므로 실제 시간으로 기다림
 import { writeFileSync } from "node:fs";
@@ -64,7 +64,7 @@ async function key(k, code, vk) {
   await send("Input.dispatchKeyEvent", { type: "keyDown", key: k, code, windowsVirtualKeyCode: vk });
   await send("Input.dispatchKeyEvent", { type: "keyUp", key: k, code, windowsVirtualKeyCode: vk });
 }
-// 3인칭 검사용 (M3.6)
+// 3인칭 검사용 (개관-4)
 const keyEv = async (o) => {
   await send("Input.dispatchKeyEvent", { type: "keyDown", ...o });
   await send("Input.dispatchKeyEvent", { type: "keyUp", key: o.key, code: o.code, windowsVirtualKeyCode: o.windowsVirtualKeyCode, modifiers: o.modifiers || 0 });
@@ -73,7 +73,7 @@ const KEY_V = { key: "v", code: "KeyV", windowsVirtualKeyCode: 86 }, KEY_HV = { 
 const KEY_ESC = { key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 }, KEY_MINUS = { key: "-", code: "Minus", windowsVirtualKeyCode: 189, text: "-" };
 // 휠 한 칸은 deltaY 100. 화면 가운데(1600×900의 #scene 안)에서 보냄. 양수가 축소
 const wheel = (dy, x = 800, y = 450) => send("Input.dispatchMouseEvent", { type: "mouseWheel", x, y, deltaX: 0, deltaY: dy });
-const st = () => ev("(() => { const s = fpv.state(); return { view: s.view, dist: s.dist, d0: s.d0, zoom: s.zoom, yaw: s.yaw, pitch: s.pitch, term: s.term, selected: s.selected, flying: s.flying }; })()");
+const st = () => ev("(() => { const s = fpv.state(); return { view: s.view, dist: s.dist, d0: s.d0, zoom: s.zoom, yaw: s.yaw, pitch: s.pitch, term: s.term, selected: s.selected, flying: s.flying, pop: s.pop }; })()");
 // 전환(0.6초)이나 날아가기가 끝날 때까지 기다림
 async function settled() {
   for (let i = 0; i < 80; i++) { const s = await st(); if ((s.view === 1 || s.view === 3) && !s.flying) return s; await sleep(50); }
@@ -96,7 +96,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
 const errors = [], info = {};
 
 if (mode === "input") {
-  // 1. 앞과 오른쪽 사이(yaw 45)에서 오른쪽 무리의 카드를 실제 마우스로 누르면 그 카드가 펼쳐지고 시점은 그대로인지 (M3.5 정리 C)
+  // 1. 앞과 오른쪽 사이(yaw 45)에서 오른쪽 무리의 카드를 실제 마우스로 누르면 그 카드가 펼쳐지고 시점은 그대로인지 (다듬기-1 C)
   for (const term of ["embedding", "prompt"]) {
     await open(`?h=llm-app&t=${term}&yaw=45`);
     const c = await ev(`(() => {
@@ -131,7 +131,7 @@ if (mode === "input") {
   const fc = await ev("window.__fc");
   info.facingWrites = fc;
   if (fc) errors.push(`보는 방향이 그대로인데 「보는 방향」 칸을 ${fc}번 다시 씀`);
-  // 4. 2.5배에서 화살표 한 번은 15 / 2.5 = 6도, 오른쪽으로 100px drag는 -100 × 0.15 / 2.5 = -6도 (M3.5 정리 E)
+  // 4. 2.5배에서 화살표 한 번은 15 / 2.5 = 6도, 오른쪽으로 100px drag는 -100 × 0.15 / 2.5 = -6도 (다듬기-1 E)
   await open("?h=llm-app&t=embedding&zoom=2.5");
   const y0 = (await ev("fpv.state()")).yaw;
   await key("ArrowRight", "ArrowRight", 39); await sleep(100);
@@ -172,7 +172,7 @@ if (mode === "input") {
     if (!n || n.nav !== "next") errors.push(`「다음 쪽」을 Enter로 누르면 새 「다음 쪽」 단추로 초점이 가야 함 (${JSON.stringify(n)})`);
     if (!f || f.id !== f2 || f.dir !== crowd.dir) errors.push(`「접기」를 Enter로 누르면 그 방향의 첫 카드로 초점이 가야 함 (${JSON.stringify(f)})`);
   }
-  // ── 3인칭 (M3.6, README 「M3.6 기준」 번호) ──
+  // ── 3인칭 (개관-4, README 「개관-4 기준」 번호) ──
   const T3 = {};
   const fail = (n, msg) => errors.push(`3인칭 ${n}번: ${msg}`);
   // 1번 휠: 1.21배에서 축소 두 칸 → 1배. 이어지는 휠(0.3초 안)은 버림. 쉰 뒤 한 칸 → in을 거쳐 3. 바뀐 직후 이어지는 휠은 버림. 쉰 뒤 한 칸 → d0 × 1.1
@@ -235,16 +235,26 @@ if (mode === "input") {
     if (n.up.length && n.front.length && n.right.length && n.front.length <= 5 && n.right.length <= 5) return id; } return null; })()`);
   T3.click = { term: t9 };
   const open3 = async (q) => { await open(q); s = await settled(); return s; };
-  // 가운데 카드 → 1인칭, 같은 용어, 배율 1, pitch 0
+  // 가운데 카드 → 3인칭 그대로 정의 팝업 (다듬기-3에서 바꿈. 개관-4에서는 1인칭으로 돌아갔음). 팝업의 「닫기」와 이름 줄로 닫혀 3인칭 그대로
   s = await open3(`?h=llm-app&t=${encodeURIComponent(t9)}&view=3`);
   if (s.view !== 3 || !near(s.pitch, -28, 0.01)) fail(9, `&view=3으로 열면 3인칭 pitch -28이어야 함 (view ${s.view}, pitch ${s.pitch})`);
   let c = await hitOf('.card.center[data-dir="center"] button');
   if (!c) fail(9, "누를 수 있는 가운데 카드가 없음");
   else {
-    await mouseClick(c.x, c.y); s = await settled();
-    T3.click.center = { view: s.view, term: s.term, zoom: s.zoom, pitch: s.pitch };
-    if (s.view !== 1 || s.term !== t9 || !near(s.zoom, 1, 1e-3) || !near(s.pitch, 0, 0.01))
-      fail(9, `가운데 카드를 누르면 같은 용어의 1인칭, 배율 1, pitch 0이어야 함 (${JSON.stringify(T3.click.center)})`);
+    const popSt = async () => { const p = await st(); return { view: p.view, term: p.term, pop: p.pop, hidden: await ev("document.getElementById('pop').hidden"), dist: +(p.dist / p.d0).toFixed(4) }; };
+    await mouseClick(c.x, c.y); await sleep(400);
+    T3.click.center = await popSt();
+    if (T3.click.center.view !== 3 || T3.click.center.term !== t9 || !T3.click.center.pop || T3.click.center.hidden)
+      fail(9, `가운데 카드를 누르면 3인칭 그대로 정의 팝업이 열려야 함 (${JSON.stringify(T3.click.center)})`);
+    for (const [k, sel, name] of [["close", "#pop .top .x", "「닫기」"], ["name", "#pop .top .nm", "팝업의 이름 줄"]]) {
+      if (k === "name") { c = await hitOf('.card.center[data-dir="center"] button'); if (c) { await mouseClick(c.x, c.y); await sleep(400); } }
+      const b = await hitOf(sel);
+      if (!b) { fail(9, `정의 팝업에서 ${name}을 누를 수 없음`); continue; }
+      await mouseClick(b.x, b.y); await sleep(400);
+      T3.click[k] = await popSt();
+      if (T3.click[k].view !== 3 || T3.click[k].pop || !T3.click[k].hidden || T3.click[k].dist !== 1)
+        fail(9, `${name}을 누르면 팝업이 닫히고 3인칭 d0 그대로여야 함 (${JSON.stringify(T3.click[k])})`);
+    }
   }
   // 바로 이웃 카드(앞, 오른쪽, 위) → 1인칭, 같은 용어, 그 카드가 펼쳐짐. 위 카드면 pitch 89
   for (const dir of ["front", "right", "up"]) {
@@ -306,6 +316,14 @@ if (mode === "input") {
   s = await st();
   T3.esc.third = { view: s.view, boxClosed: await helpHidden() };
   if (!T3.esc.third.boxClosed || s.view !== 3) fail(14, `3인칭에서 「?」 상자가 열려 있으면 Esc는 상자만 닫고 3인칭 그대로여야 함 (${JSON.stringify(T3.esc.third)})`);
+  // 정의 팝업 (다듬기-3): 열려 있으면 Esc는 팝업만 닫고 3인칭 그대로
+  c = await hitOf('.card.center[data-dir="center"] button');
+  if (c) { await mouseClick(c.x, c.y); await sleep(400); }
+  const popBefore = (await st()).pop;
+  await keyEv(KEY_ESC); await sleep(400);
+  s = await st();
+  T3.esc.pop = { before: popBefore, after: s.pop, view: s.view };
+  if (!popBefore || s.pop || s.view !== 3) fail(14, `3인칭에서 정의 팝업이 열려 있으면 Esc는 팝업만 닫고 3인칭 그대로여야 함 (${JSON.stringify(T3.esc.pop)})`);
   await keyEv(KEY_ESC); s = await settled();
   T3.esc.exit = { view: s.view, term: s.term };
   if (s.view !== 1 || s.term !== "embedding") fail(14, `3인칭에서 Esc면 같은 용어의 1인칭이어야 함 (${JSON.stringify(T3.esc.exit)})`);
@@ -323,7 +341,7 @@ if (mode === "input") {
   // 3인칭 실제 drag (빈 곳에서): 오른쪽 100px → yaw +25, 아래 100px → pitch -25, 끝까지 끌어도 ±80
   await open3("?h=llm-app&t=embedding&view=3");
   const empty = await ev(`(() => { for (let y = 160; y < innerHeight - 160; y += 20) for (let x = 120; x < innerWidth - 120; x += 20) {
-    const t = document.elementFromPoint(x, y); if (t && t.closest('#scene') && !t.closest('.card, .lbl, button')) {
+    const t = document.elementFromPoint(x, y); if (t && t.closest('#scene') && !t.closest('.card, button')) {
       const t2 = document.elementFromPoint(x + 100, y + 100); if (t2 && t2.closest('#scene')) return { x, y }; } } return null; })()`);
   if (!empty) fail("drag", "3인칭에서 drag를 시작할 빈 곳이 없음");
   else {
@@ -376,7 +394,7 @@ if (mode === "layout") {
     info[tag] = { bar: Math.round(o.bar.h), row: Math.round(rowH), free: Math.round(o.bar.r - 16 - o.rowRight) };
     if (w >= 900 && rowH > 34) errors.push(`${tag}: 폭 900px 이상인데 위 막대가 한 줄이 아님 (높이 ${rowH.toFixed(0)}px)`);
     if (o.bar.h > 104) errors.push(`${tag}: 위 막대 높이 ${o.bar.h.toFixed(0)}px (104px 이하여야 함)`);
-    // 「보는 방향」 칸에 가장 긴 문장을 넣어도 900px 이상이면 위 막대가 한 줄이고 남는 폭 ≥ 0, 「3인칭」 단추가 같은 줄에 있는지 (M3.6)
+    // 「보는 방향」 칸에 가장 긴 문장을 넣어도 900px 이상이면 위 막대가 한 줄이고 남는 폭 ≥ 0, 「3인칭」 단추가 같은 줄에 있는지 (개관-4)
     if (w >= 900) {
       const fit = await ev(`(() => { const f = document.getElementById('facing'), keep = f.textContent, out = [];
         for (const t of ${JSON.stringify(FACING)}) { f.textContent = t;
@@ -407,7 +425,7 @@ if (mode === "layout") {
       for (const k of ["map", "legend"]) if (o[k].t < o.bar.b - 1) errors.push(`${st}: ${k === "map" ? "2D 지도" : "선 범례"}가 위 막대 밑으로 들어감`);
       if (shotDir && hudOpen && panels) writeFileSync(join(shotDir, `${w}x${h}-open.png`), Buffer.from((await send("Page.captureScreenshot", { format: "png" })).result.data, "base64"));
     }
-    // 3인칭으로 열기 (M3.6): view 3, 거리 d0, 위 막대 높이와 한 줄
+    // 3인칭으로 열기 (개관-4): view 3, 거리 d0, 위 막대 높이와 한 줄
     await open("?h=llm-app&t=prompt&view=3");
     let s = await settled();
     o = await ev(boxes);
@@ -416,16 +434,17 @@ if (mode === "layout") {
     if (s.view !== 3 || !s.d0 || !near(s.dist, s.d0, 0.5)) errors.push(`${tag}: &view=3으로 열면 3인칭 거리 d0여야 함 (view ${s.view}, d ${s.dist}, d0 ${s.d0})`);
     if (o.bar.h > 104) errors.push(`${tag} 3인칭: 위 막대 높이 ${o.bar.h.toFixed(0)}px (104px 이하여야 함)`);
     if (w >= 900 && rh > 34) errors.push(`${tag} 3인칭: 폭 900px 이상인데 위 막대가 한 줄이 아님 (높이 ${rh.toFixed(0)}px)`);
-    // M3.6 기준 3, 4, 5번: 크기마다 용어 459개 × yaw 24곳. d0를 창 크기마다 맞추므로 이름표 자리(label)와 글자 크기(small)는 모든 크기에서 0이어야 함.
+    // 개관-4 기준 3, 4, 5번: 크기마다 용어 459개 × yaw 24곳. d0를 창 크기마다 맞추므로 카드 자리(bound, 다듬기-2에서 무리 이름표 대신)와
+    // 글자 크기(small)는 모든 크기에서 0이어야 함.
     // 겹침 비율은 기준(caseMax)이 있는 크기(1600×900, 800×600)만 검사하고 다른 크기는 적기만 함
     const g = await ev("fpv.check3()");
-    info[tag].check3 = { d0: Math.round(g.d0), bar: Math.round(g.bar), hud: Math.round(g.hud), terms: g.terms, label: g.label, small: g.small,
+    info[tag].check3 = { d0: Math.round(g.d0), bar: Math.round(g.bar), hud: Math.round(g.hud), terms: g.terms, bound: g.bound, small: g.small,
       overlap: g.overlap, cases: g.cases, casePct: g.casePct, caseMax: g.caseMax, inGroup: g.inGroup, worst: g.worst, worstAt: g.worstAt };
     // 겹침 기준(사용자 결정 A안)은 index.html의 OVERLAP_MAX에 있고 check3()이 caseMax로 돌려줌. 여기에 숫자를 따로 적지 않음
     const needMax = (w === 1600 && h === 900) || (w === 800 && h === 600);
     if (needMax && g.caseMax == null) errors.push(`${tag} 3인칭: 겹침 기준(caseMax)이 없음`);
     if (g.caseMax != null && g.casePct > g.caseMax) errors.push(`${tag} 3인칭: 이웃 카드가 겹친 (용어, yaw) ${g.casePct}%로 기준 ${g.caseMax}%를 넘음 (${(g.overlapAt || []).slice(0, 3).join(" | ")})`);
-    if (g.label) errors.push(`${tag} 3인칭: 무리 이름표가 위 막대와 아래 상자 사이를 벗어난 곳 ${g.label}개 (${(g.errors || []).slice(0, 3).join(" | ")})`);
+    if (g.bound) errors.push(`${tag} 3인칭: 바로 이웃 카드나 「더 보기」가 위 막대와 아래 상자 사이를 벗어난 곳 ${g.bound}개 (${(g.errors || []).slice(0, 3).join(" | ")})`);
     if (g.small) errors.push(`${tag} 3인칭: 11px보다 작은 글자 ${g.small}개 (${(g.errors || []).slice(0, 3).join(" | ")})`);
   }
   // 16번: 3인칭 1.2·d0에서 창 크기를 1600×900 ↔ 800×600으로 바꿔도 d / d0가 그대로

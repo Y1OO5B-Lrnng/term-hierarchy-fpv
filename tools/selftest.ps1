@@ -52,7 +52,7 @@ try {
     try { $o = $out | ConvertFrom-Json } catch { "$name : 결과를 읽지 못함 ($out)"; $fail++; continue }
     if ($o.errors.Count) { $fail++ }
     $extra = if ($o.history) { ", 방문 기록 $($o.history)" } else { "" }
-    # 3인칭 카드 겹침(M3.6 기준 5번): 비율과 기준을 적음. 기준을 넘으면 페이지가 errors에 넣으므로 여기서 따로 세지 않음
+    # 3인칭 카드 겹침(개관-4 기준 5번): 비율과 기준을 적음. 기준을 넘으면 페이지가 errors에 넣으므로 여기서 따로 세지 않음
     if ($o.third -and $o.third.screen) {
       $max = if ($null -ne $o.third.screen.overlapCaseMax) { "$($o.third.screen.overlapCaseMax)%" } else { "없음" }
       $extra += ", 3인칭 겹침 $($o.third.screen.overlapCasePct)% (기준 $max)"
