@@ -1,8 +1,8 @@
 // 자체 검사 실행기: headless Edge를 DevTools protocol(CDP)로 조종함 (보통은 tools/selftest.ps1이 부름)
 // 쓰는 법: node tools/selftest.mjs <url> <DevTools port> [mode] [사진 폴더]
 //   mode 없음, reduce: ?selftest=1 페이지를 열고 #selftest 결과 JSON을 출력함 (reduce는 움직임 줄이기 설정)
-//   input: 실제 마우스, 휠, 키보드 입력(Input.dispatchMouseEvent, dispatchKeyEvent)으로 카드 누르기와 Tab 초점(다듬기-1), 3인칭(개관-4), 지도 보기(개관-5)를 검사함
-//   layout: 1600×900, 1280×720, 1000×700, 900×700, 800×600에서 위 막대, 아래 상자, 선 범례의 자리(다듬기-1)와 지도 보기 화면(개관-5)을 검사함.
+//   input: 실제 마우스, 휠, 키보드 입력(Input.dispatchMouseEvent, dispatchKeyEvent)으로 카드 누르기와 Tab 초점(다듬기-1), 3인칭(개관-4), 지도 보기(개관-5), 우주 구(개관-6)를 검사함
+//   layout: 1600×900, 1280×720, 1000×700, 900×700, 800×600에서 위 막대, 아래 상자, 선 범례의 자리(다듬기-1)와 지도 보기 화면(개관-5), 우주 구 화면(개관-6)을 검사함.
 //           사진 폴더를 주면 크기마다 화면을 찍어 둠
 // 가상 시간(--virtual-time-budget)을 쓰면 requestAnimationFrame이 멈춰 날아가기 animation이 끝나지 않으므로 실제 시간으로 기다림
 import { writeFileSync, mkdirSync } from "node:fs";
@@ -224,7 +224,8 @@ if (mode === "input") {
   }
   // 8번: 축소 휠을 많이 보내면 1.5·d0, 확대 휠을 많이 보내면 0.5·d0에서 멈추고 3인칭 그대로.
   // 지도 (개관-5): 1.5·d0에 닿은 뒤 이어지는 휠로는 지도가 열리지 않고, 0.4초 쉰 뒤 축소 한 칸이면 열림. 지도 안의 휠은 지도 배율만 바꾸고,
-  // Esc면 3인칭 1.5·d0 그대로. 확대 휠은 그 뒤 0.4초 쉬고 보냄 (1.5·d0에 닿으면 휠 쉼이 켜져, 쉬지 않고 이어 보낸 휠은 버려짐)
+  // Esc면 3인칭 1.5·d0 그대로. 확대 휠은 그 뒤 0.4초 쉬고 보냄 (1.5·d0에 닿으면 휠 쉼이 켜져, 쉬지 않고 이어 보낸 휠은 버려짐).
+  // 지도 안의 휠은 확대 휠로 봄: 1600×900에서 llm-app은 맞춘 배율이 가장 작은 배율이라, 축소 휠이면 우주 구로 감 (개관-6, 아래 「우주 구」에서 검사)
   const gapsOf = (a) => Math.max(0, ...a.filter((g) => typeof g === "number"));
   const wg0 = (await ev("__wg")).length;
   for (let i = 0; i < 12; i++) { await wheel(100); await sleep(40); }
@@ -232,7 +233,7 @@ if (mode === "input") {
   const gapMax = gapsOf((await ev("__wg")).slice(wg0 + 1));
   await sleep(400); await wheel(100); await sleep(500);
   const sMap = await st(), mz0 = await ev("fpv.map.state().s");
-  await wheel(100); await sleep(150);
+  await wheel(-100); await sleep(150);
   const sIn = await st(), mz1 = await ev("fpv.map.state().s");
   await keyEv(KEY_ESC); await sleep(500);
   const sEsc = await st();
@@ -241,7 +242,7 @@ if (mode === "input") {
   if (sMax.map) fail(8, `1.5·d0에 닿은 뒤 이어지는 휠로 지도가 열리면 안 됨 (페이지가 받은 가장 긴 휠 간격 ${gapMax}ms${gapMax >= 300 ? ": 0.3초를 넘어 검사 환경 탓일 수 있음" : ""})`);
   else if (!sMap.map || sMap.view !== 3) fail(8, `1.5·d0에서 0.4초 쉰 뒤 축소 한 칸이면 지도가 열려야 함 (${JSON.stringify(T3.wheelMap)})`);
   else {
-    if (!near(mz1 / mz0, 1 / 1.2, 1e-3) || !sIn.map || !near(r4(sIn), 1.5, 1e-3)) fail(8, `지도 안의 축소 휠 한 칸은 지도 배율만 1/1.2배로 바꿔야 함 (${JSON.stringify(T3.wheelMap)})`);
+    if (!near(mz1 / mz0, 1.2, 1e-3) || !sIn.map || !near(r4(sIn), 1.5, 1e-3)) fail(8, `지도 안의 확대 휠 한 칸은 지도 배율만 1.2배로 바꿔야 함 (${JSON.stringify(T3.wheelMap)})`);
     if (sEsc.map || sEsc.view !== 3 || !near(r4(sEsc), 1.5, 1e-3)) fail(8, `지도에서 Esc면 3인칭 1.5·d0로 돌아와야 함 (${JSON.stringify(T3.wheelMap)})`);
   }
   if ((await st()).map) await ev("fpv.map.close(true); 0");
@@ -492,6 +493,96 @@ if (mode === "input") {
   if (off.open || !offBtn || off.view !== 3) failM(`&map=0이면 위치 단추가 없고 M, - 키, 휠로 지도가 열리지 않아야 함 (${JSON.stringify(M5.flags)})`);
   if (!on1.open) failM(`&map=1이면 지도를 연 채로 시작해야 함 (${JSON.stringify(M5.flags)})`);
   info.map = M5;
+
+  // ── 우주 구 (개관-6, README 「우주 구」): 실제 마우스, 휠, 키 ──
+  const G6 = {};
+  const failG = (msg) => errors.push(`우주 구: ${msg}`);
+  const gst = () => ev(`(() => { const g = fpv.globe.state(), m = fpv.map.state(); return { on: g.on, anim: g.anim, shown: g.shown, yaw: +g.yaw.toFixed(4), pitch: +g.pitch.toFixed(4),
+    dist: +(g.dist / g.De0).toFixed(4), t: g.t, center: g.center, pressed: g.pressed, open: m.open, s: m.s, atMin: m.atMin,
+    facing: document.getElementById('facing').textContent, focus: document.activeElement && document.activeElement.id }; })()`);
+  // 그 구역이 보는 칸에 맞춰졌는지: 보는 칸 안에 들고, 너비나 높이가 보는 칸과 같음
+  const fittedTo = (n) => ev(`(() => { const r = fpv.map.region(${JSON.stringify(n)}), v = fpv.map.view();
+    return r.l >= v.l - 1 && r.r <= v.r + 1 && r.t >= v.t - 1 && r.b <= v.b + 1 && Math.min(Math.abs(r.r - r.l - (v.r - v.l)), Math.abs(r.b - r.t - (v.b - v.t))) < 1; })()`);
+  const KEY_0 = { key: "0", code: "Digit0", windowsVirtualKeyCode: 48, text: "0" };
+  // 1. &map=2면 구를 연 채로 처음 자리(yaw 0, pitch -15, 거리 De0)에서 시작하고 「우주」 단추가 눌린 모양, 초점은 구
+  await open("?h=llm-app&t=embedding&map=2");
+  G6.start = await gst();
+  if (!G6.start.open || !G6.start.on || !G6.start.shown || G6.start.yaw !== 0 || G6.start.pitch !== -15 || G6.start.dist !== 1 || G6.start.pressed !== "true" ||
+    G6.start.focus !== "globeSvg" || G6.start.facing !== "우주: Esc나 M으로 돌아감")
+    failG(`&map=2면 우주 구를 연 채로 처음 자리에서 시작해야 함 (${JSON.stringify(G6.start)})`);
+  // 2. drag: 판이 없는 곳에서 (120, -40)px이면 yaw +30, pitch +10 (3인칭과 같은 1px에 0.25도). 손을 떼도 판을 누른 것으로 치지 않음
+  const empty6 = await ev(`(() => { const v = fpv.map.view(); for (let y = v.b - 30; y > v.t + 30; y -= 10) for (let x = v.l + 140; x < v.r - 140; x += 10)
+    if (!fpv.globe.hit(x, y)) return { x, y }; return null; })()`);
+  if (!empty6) failG("drag를 시작할 빈 곳이 없음");
+  else {
+    await drag(empty6.x, empty6.y, 120, -40);
+    G6.drag = { from: empty6, ...(await gst()) };
+    if (!near(G6.drag.yaw, 30, 0.01) || !near(G6.drag.pitch, -5, 0.01) || !G6.drag.on || G6.drag.anim) failG(`(120, -40)px drag면 yaw 30, pitch -5이고 구 그대로여야 함 (${JSON.stringify(G6.drag)})`);
+  }
+  // 3. 판 누르기: 0 키로 처음 자리. oop 판 가운데를 가리키면 누를 수 있는 모양이고, 실제로 누르면 oop 지도로 날아가(0.8초) oop를 맞춘 평면 지도
+  await keyEv(KEY_0); await sleep(500);
+  const home6 = await gst(), po = await ev("fpv.globe.plate('oop')");
+  await send("Input.dispatchMouseEvent", { type: "mouseMoved", x: Math.round(po.cx), y: Math.round(po.cy) }); await sleep(100);
+  const cursor6 = await ev("getComputedStyle(document.getElementById('globeSvg')).cursor");
+  await mouseClick(Math.round(po.cx), Math.round(po.cy)); await sleep(1200);
+  G6.plate = { home: home6.yaw === 0 && home6.dist === 1, cursor: cursor6, ...(await gst()), fit: await fittedTo("oop") };
+  if (!G6.plate.home || cursor6 !== "pointer" || G6.plate.on || G6.plate.shown || !G6.plate.open || !G6.plate.fit || G6.plate.pressed !== "false" || G6.plate.focus !== "atlasSvg")
+    failG(`처음 자리에서 oop 판을 누르면 oop를 맞춘 평면 지도여야 함 (${JSON.stringify(G6.plate)})`);
+  // 4. 「우주」 단추: 평면 지도에서 누르면 구, 구에서 누르면 화면 가운데 구역(처음 자리에서는 web-api-backend) 지도
+  let gb = await hitOf("#atlasGlobe");
+  if (gb) { await mouseClick(gb.x, gb.y); await sleep(1100); }
+  const u1 = await gst();
+  gb = await hitOf("#atlasGlobe");
+  if (gb) { await mouseClick(gb.x, gb.y); await sleep(1100); }
+  const u2 = await gst();
+  G6.button = { on: u1.on, pressed: u1.pressed, center: u1.center, yaw: u1.yaw, back: u2.on, fit: await fittedTo("web-api-backend") };
+  if (!gb || !u1.on || u1.pressed !== "true" || u1.yaw !== 0 || u1.center !== "web-api-backend" || u2.on || !G6.button.fit)
+    failG(`「우주」 단추로 구, 구에서 한 번 더 누르면 web-api-backend 지도여야 함 (${JSON.stringify(G6.button)})`);
+  // 5. 휠: 평면 지도에서 쉼 없이 축소하면 가장 작은 배율에서 멈추고 「한 번 더 축소하면 우주」, 이어지는 휠로는 그대로. 0.4초 쉰 뒤 한 칸이면 구.
+  //    구에서 축소 휠 한 칸은 거리 1.1배, 확대 휠을 많이 보내도 0.6·De0에서 멈추고 구 그대로
+  for (let i = 0; i < 12; i++) { await wheel(100); await sleep(40); }
+  await sleep(100);
+  const w6a = await gst();
+  await sleep(400); await wheel(100); await sleep(1100);
+  const w6b = await gst();
+  await wheel(100); await sleep(150);
+  const w6c = await gst();
+  await sleep(400);
+  for (let i = 0; i < 12; i++) { await wheel(-100); await sleep(40); }
+  await sleep(100);
+  const w6d = await gst();
+  G6.wheel = { min: w6a.atMin, hint: w6a.facing, held: w6a.on, open: w6b.on, dist: w6b.dist, far: w6c.dist, near: w6d.dist, stay: w6d.on };
+  if (!w6a.atMin || w6a.facing !== "한 번 더 축소하면 우주" || w6a.on || !w6b.on || w6b.dist !== 1 || !near(w6c.dist, 1.1, 1e-3) || !near(w6d.dist, 0.6, 1e-3) || !w6d.on)
+    failG(`휠: 가장 작은 배율에서 멈추고 알림, 이어지는 휠로는 그대로, 쉰 뒤 한 칸이면 구, 구에서는 거리 1.1배와 0.6·De0에서 멈춤이어야 함 (${JSON.stringify(G6.wheel)})`);
+  // 6. 키: 구에 초점을 두고 0, →(yaw 15), Enter면 화면 가운데 구역 지도. 평면 지도의 가장 작은 배율에서 - 자동 반복은 그대로, 한 번이면 구
+  await ev("document.getElementById('globeSvg').focus(); 0");
+  await keyEv(KEY_0); await sleep(500);
+  await keyEv({ key: "ArrowRight", code: "ArrowRight", windowsVirtualKeyCode: 39 }); await sleep(100);
+  const k6a = await gst();
+  await keyEv({ key: "Enter", code: "Enter", windowsVirtualKeyCode: 13, text: "\r" }); await sleep(1100);
+  const k6b = await gst(), k6fit = await fittedTo(k6a.center || "");
+  await ev("fpv.map.fit('llm-app'); 0"); await sleep(100);
+  for (let i = 0; i < 4; i++) { await send("Input.dispatchKeyEvent", { type: "keyDown", ...KEY_MINUS, autoRepeat: true }); await sleep(40); }
+  await send("Input.dispatchKeyEvent", { type: "keyUp", key: "-", code: "Minus", windowsVirtualKeyCode: 189 }); await sleep(200);
+  const k6c = await gst();
+  await keyEv(KEY_MINUS); await sleep(1100);
+  const k6d = await gst();
+  G6.keys = { yaw: k6a.yaw, center: k6a.center, enter: !k6b.on && k6fit, repeat: k6c.on, minAtRepeat: k6c.atMin, once: k6d.on };
+  if (k6a.yaw !== 15 || !G6.keys.enter || k6c.on || !k6c.atMin || !k6d.on) failG(`키: →로 yaw 15, Enter로 화면 가운데 구역 지도, - 자동 반복으로는 그대로, 한 번이면 구여야 함 (${JSON.stringify(G6.keys)})`);
+  // 7. 구를 돌리는 동안 화면 한 장: 90장 동안 한 장마다 yaw 1도. 한 장 사이 시간(그리기 포함)과 구를 다시 그리는 JS 시간의 평균
+  G6.frame = await ev(`new Promise((res) => { const ts = []; let js = 0;
+    const step = (now) => { ts.push(now); const a = performance.now(); fpv.globe.turn(1, 0); js += performance.now() - a;
+      if (ts.length < 90) requestAnimationFrame(step); else res({ frames: ts.length, frameMs: +((ts[ts.length - 1] - ts[0]) / (ts.length - 1)).toFixed(2), paintJsMs: +(js / ts.length).toFixed(3) }); };
+    requestAnimationFrame(step); })`);
+  if (G6.frame.paintJsMs > 8) failG(`구를 한 번 그리는 JS 시간이 평균 ${G6.frame.paintJsMs}ms (8ms 이하여야 함)`);
+  // 8. Esc면 지도가 닫히고, M으로 다시 열면 평면 지도
+  await keyEv(KEY_ESC); await sleep(500);
+  const e6a = await gst();
+  await keyEv(KEY_M); await sleep(500);
+  const e6b = await gst();
+  G6.esc = { closed: !e6a.open, reopen: e6b.open, flat: !e6b.on && !e6b.shown };
+  if (!G6.esc.closed || !G6.esc.reopen || !G6.esc.flat) failG(`구에서 Esc면 지도가 닫히고 M으로 다시 열면 평면 지도여야 함 (${JSON.stringify(G6.esc)})`);
+  info.globe = G6;
   done({ kind: "input", motion: "켜짐", info, errors });
 }
 
@@ -500,6 +591,7 @@ if (mode === "layout") {
   // 900×700은 「900px 이상이면 위 막대가 한 줄」 규칙의 경계라 가장 빠듯함. 개관-5에서 왼쪽 아래 작은 2D 지도가 없어져 그 자리 검사를 뺌
   const SIZES = [[1600, 900], [1280, 720], [1000, 700], [900, 700], [800, 600]];
   const FACING = ["3인칭: 지금 용어를 밖에서 봄", "한 번 더 축소하면 3인칭", "한 번 더 축소하면 지도", "지도: Esc나 M으로 돌아감",
+    "한 번 더 축소하면 우주", "우주: Esc나 M으로 돌아감",
     "보는 방향: 앞 (다음 개념)", "보는 방향: 오른쪽 (관련)", "보는 방향: 뒤 (선행 개념)", "보는 방향: 왼쪽 (형제)"];
   const shot = async (name) => { if (shotDir) writeFileSync(join(shotDir, name), Buffer.from((await send("Page.captureScreenshot", { format: "png" })).result.data, "base64")); };
   const boxes = `(() => { const r = (id) => { const b = document.getElementById(id).getBoundingClientRect(); return { l: b.left, t: b.top, r: b.right, b: b.bottom }; };
@@ -571,6 +663,22 @@ if (mode === "layout") {
     await shot(`${w}x${h}-map.png`);
     await keyEv(KEY_ESC); await sleep(500);
     if (await ev("fpv.state().map")) errors.push(`${tag} 지도: Esc로 닫히지 않음`);
+    // 우주 구 (개관-6): 크기마다 처음 자리에서 판이 모두 흐리지 않고 보는 칸 안에 보이고 서로 겹치지 않으며, 구역 이름은 11px 이상,
+    // 「우주」 단추가 있는 구역 단추 줄이 화면 안에 듦 (위 지도 검사의 단추 줄 검사가 「우주」 단추도 셈). 사진 <크기>-globe.png
+    await ev("fpv.map.open(); fpv.globe.on(true); 0"); await sleep(600);
+    const gp = await ev(`(() => { const v = fpv.map.view(), g = fpv.globe.state();
+      const plates = fpv.regions().map((n) => fpv.globe.plate(n)), names = fpv.globe.names();
+      const sep = (a, b) => { for (const poly of [a, b]) for (let i = 0; i < 4; i++) { const p = poly[i], q = poly[(i + 1) % 4], nx = q[1] - p[1], ny = p[0] - q[0];
+        const pa = a.map((r) => r[0] * nx + r[1] * ny), pb = b.map((r) => r[0] * nx + r[1] * ny); if (Math.max(...pa) < Math.min(...pb) || Math.max(...pb) < Math.min(...pa)) return true; } return false; };
+      let over = 0; for (let i = 0; i < plates.length; i++) for (let j = i + 1; j < plates.length; j++) if (plates[i] && plates[j] && !sep(plates[i].quad, plates[j].quad)) over++;
+      const inV = plates.every((p) => p && p.op === 1 && p.quad.every((q) => q[0] >= v.l - 1 && q[0] <= v.r + 1 && q[1] >= v.t - 1 && q[1] <= v.b + 1));
+      return { on: g.on, F: +g.F.toFixed(1), inV, over, fs: names.map((n) => n.fs), shown: names.every((n) => n.shown) }; })()`);
+    info[tag].globe = { F: gp.F, names: gp.fs };
+    if (!gp.on || !gp.inV || gp.over || !gp.shown || gp.fs.some((f) => f < 11 - 1e-6))
+      errors.push(`${tag} 우주 구: 판이 모두 보는 칸 안 ${gp.inV}, 겹친 판 쌍 ${gp.over}, 구역 이름 ${gp.fs.join("/")}px (11px 이상) (${JSON.stringify(gp)})`);
+    await shot(`${w}x${h}-globe.png`);
+    await keyEv(KEY_ESC); await sleep(500);
+    if (await ev("fpv.state().map")) errors.push(`${tag} 우주 구: Esc로 닫히지 않음`);
     // 3인칭으로 열기 (개관-4): view 3, 거리 d0, 위 막대 높이와 한 줄
     await open("?h=llm-app&t=prompt&view=3");
     let s = await settled();

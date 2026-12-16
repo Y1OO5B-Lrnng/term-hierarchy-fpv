@@ -275,6 +275,29 @@
   #atlas .abr.warn { stroke: rgba(255, 152, 0, .4); stroke-dasharray: 4 3; }
   #atlas .abr.on { stroke: rgba(77, 208, 225, .95); stroke-width: 2; }
   #atlas .abr.warn.on { stroke: rgba(255, 152, 0, .95); }
+  /* 구에서 평면 지도로 바꿔 끼운 뒤 구획 이름이 잠깐 흐려졌다 나타남 (구의 판에는 판 안의 글자가 없음, 개관-6) */
+  #atlasSvg .secN { transition: opacity .25s; }
+  #atlasSvg.fresh .secN { opacity: 0; transition: none; }
+  /* 우주 구 (개관-6, README 「우주 구」): 지도 판 안에서 평면 지도 대신 보이는 구. 3D 점을 화면에 투영해 다각형과 선으로 그림 (관계선과 같은 방식).
+     판, 구획, 막대, 다리, 구역 이름은 평면 지도와 같은 class(areg, asec, abr, arn)를 써서 같은 색. 막대 색만 gb로 따로 둠 (평면은 g.at 안의 rect) */
+  #globeSvg { position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab; touch-action: none; user-select: none; outline: none; }
+  #globeSvg[hidden] { display: none; }
+  #globeSvg.drag { cursor: grabbing; }
+  #globeSvg.over { cursor: pointer; }
+  #globeSvg:focus-visible { outline: 2px solid rgba(200, 220, 255, .45); outline-offset: -3px; }
+  #globeSvg .gbody { fill: url(#gBodyFill); stroke: rgba(150, 180, 255, .25); stroke-width: 1; }
+  /* 경위선: 3인칭 세 축의 원과 같은 빛깔 (위선은 수평 원의 파랑, 경선은 수직 원의 보라) */
+  #globeSvg .ggr { fill: none; stroke-width: 1.5; stroke-dasharray: 5 6; stroke-linecap: round; }
+  #globeSvg .ggr.h { stroke: rgba(110, 160, 255, .34); }
+  #globeSvg .ggr.v { stroke: rgba(190, 140, 255, .34); }
+  #globeSvg .gback { fill: rgba(6, 9, 22, .94); }          /* 판 밑판: 경위선과 구 몸체가 판 밑으로 비치지 않게. 평면으로 펼 때 흐려져 평면 지도와 같아짐 */
+  #globeSvg .areg.hov { stroke: rgba(235, 242, 255, 1); stroke-width: 2.4; }
+  #globeSvg .gb { fill: rgba(190, 205, 255, .22); }
+  #globeSvg .gb.seen { fill: rgba(110, 220, 190, .65); }
+  #globeSvg .gb.far { fill: rgba(140, 180, 255, .5); }
+  #globeSvg .gb.nb { fill: rgba(140, 180, 255, .95); }
+  #globeSvg .gb.cur { fill: #ffffff; stroke: #ffffff; stroke-width: 3; filter: drop-shadow(0 0 4px rgba(220, 232, 255, .9)); }
+  #atlasGlobe[aria-pressed="true"] { background: rgba(120, 150, 255, .4); border-color: rgba(200, 220, 255, .75); }
   /* 고른 막대의 이름과 # 정의 (화살표로 고를 때 화면 낭독기가 읽음) */
   #atlasInfo { position: absolute; left: 50%; bottom: 14px; z-index: 1; transform: translateX(-50%); box-sizing: border-box; width: min(560px, calc(100vw - 28px));
                max-height: 34vh; overflow: auto; padding: 8px 14px 10px; border-radius: 10px; background: rgba(8, 10, 22, .95);
@@ -378,6 +401,7 @@
       <li>휠, trackpad 오므리기, +, -: 확대 (1~2.5배), 0: 1배</li>
       <li>1배에서 한 번 더 축소, V, 「3인칭」: 지금 용어를 밖에서 보기 (drag로 돌기, 휠로 거리. 가운데 카드: 정의 보기. 이웃 카드나 V, Esc로 1인칭)</li>
       <li>위치 단추, M, 3인칭 가장 먼 거리에서 한 번 더 축소: 지도 (휠과 +, -: 배율, 0: 지금 구역, drag: 옮기기, 구역 단추나 구역의 빈 곳: 그 구역 맞추기, 막대 누르기: 정의, 한 번 더: 그 용어의 3인칭. 화살표로 고르고 Enter)</li>
+      <li>지도 가장 작은 배율에서 한 번 더 축소, 「우주」: 우주 구 (drag나 화살표: 돌리기, 휠과 +, -: 거리, 0: 처음 자리, 구역 판이나 구역 단추 누르기, Enter: 그 구역 지도로)</li>
       <li>Backspace, 「뒤로」: 뒤로 가기</li>
       <li>Esc: 정의 접기, 3인칭 정의 닫기, 지도 닫기, 3인칭에서 1인칭으로, 이 안내 닫기</li>
     </ul>
@@ -395,12 +419,19 @@
      구역 단추 줄(구역 이름과 용어 수. 누르면 그 구역을 화면에 맞춤), 색 설명, 「닫기」. 막대 459개에는 Tab을 주지 않고 화살표로 고름 -->
 <section id="atlas" role="dialog" aria-modal="false" aria-label="지도: 우주의 구역, 구획, 용어" hidden>
   <div id="atlasHead">
-    <div id="atlasRegions" role="group" aria-label="구역 (누르면 그 구역을 화면에 맞춤)"></div>
+    <!-- 「우주」 단추 (개관-6): 우주를 구로 봄. 구에서는 눌린 모양이고, 누르면 화면 가운데에 가장 가까운 구역의 지도로 감 -->
+    <button id="atlasGlobe" type="button" aria-pressed="false" title="우주를 구로 보기. 구에서 누르면 화면 가운데 구역의 지도로">우주</button>
+    <div id="atlasRegions" role="group" aria-label="구역 (누르면 그 구역 지도를 화면에 맞춤)"></div>
     <span class="legend" aria-hidden="true"><span><i class="cur"></i>지금</span><span><i class="nb"></i>이웃</span><span><i class="far"></i>두 단계</span><span><i class="seen"></i>지나온 곳</span><span><i class="brl"></i>다리</span></span>
     <button id="atlasX" type="button">닫기</button>
   </div>
   <svg id="atlasSvg" tabindex="0" role="application" aria-roledescription="지도"
     aria-label="지도. 화살표: 구획 안 위아래, 구획 사이 좌우로 용어 고르기. Enter: 고른 용어의 3인칭으로. +, -: 배율. Esc: 닫기"><g id="atlasG"></g></svg>
+  <!-- 우주 구 (개관-6): 구 몸체, 경위선, 구역 판(먼 판부터), 다리 호, 구역 이름 차례로 그림. 이름(aria-label)은 buildGlobe가 구역 자리로 씀 -->
+  <svg id="globeSvg" tabindex="0" role="application" aria-roledescription="우주 구" hidden>
+    <defs><radialGradient id="gBodyFill" cx="42%" cy="38%" r="68%"><stop offset="0" stop-color="#22336e" stop-opacity=".62"/><stop offset="1" stop-color="#0c1434" stop-opacity=".5"/></radialGradient></defs>
+    <polygon id="gBody" class="gbody"/><path id="gPar" class="ggr h"/><path id="gMer" class="ggr v"/><g id="gPlates"></g><g id="gArcs"></g><g id="gNames"></g>
+  </svg>
   <div id="atlasInfo" aria-live="polite" hidden></div>
 </section>
 <div id="msg" hidden><div></div></div>
@@ -1026,6 +1057,28 @@
   let atlasT = { s: 1, x: 0, y: 0 }, atlasMid = [0, 0];
   let atlasBars = new Map(), atlasSecs = [], atlasRegion = {}, atlasBox = [0, 0, 1, 1], atlasGrid = [], atlasBridges = [], atlasRegEls = [];
   let atlasRegN = null, atlasSecN = null;
+  // 우주 구 (개관-6, README 「우주 구」. 그리기와 전환은 아래 「우주 구」 절)
+  const GLOBE = {
+    ANG: 45,                          // 이웃 칸 사이 각도 (도)
+    EYE: 3,                           // 처음 눈 거리: 반지름 × 3 (원근이 세지 않게)
+    DMIN: 0.6, DMAX: 1.5,             // 휠과 +, - 키로 바꾸는 눈 거리 (처음 거리의 배수)
+    PITCH0: -15,                      // 처음 pitch: 조금 위에서 내려다봄 (사진으로 정함)
+    LIM: 80, ORBIT: 0.25, TURN: 15,   // pitch 범위, drag 1px과 화살표 한 번에 도는 각도 (3인칭과 같음)
+    FADE0: 65, FADE1: 80,             // 판의 바깥 방향과 눈 쪽 방향 사이 각도: 65도부터 흐려지고 80도를 넘으면 숨김
+    ARC: 0.12, ARC_N: 24,             // 다리 호 가운데의 높이(두 끝 사이 각도(라디안) × 반지름 × 0.12)와 호를 나누는 마디 수
+    GRID: 30, GSTEP: 5,               // 경위선 간격과 경위선을 잇는 점 간격 (도)
+    EDGE: 16,                         // 처음 화면에 구와 판을 맞출 때 보는 칸 가장자리 여백 (px)
+    MS: 800                           // 평면 ↔ 구 전환
+  };
+  const globeSvg = $("globeSvg"), gBody = $("gBody"), gPar = $("gPar"), gMer = $("gMer"), gPlatesEl = $("gPlates"), gArcsEl = $("gArcs"), gNamesEl = $("gNames");
+  const globeBtn = $("atlasGlobe");
+  // 구 그림이 보이는지: SVG 요소에는 HTML의 hidden 속성(property)이 없어서 hidden 특성(attribute)으로 봄 (globeSvg.hidden = false는 숨김을 풀지 못함)
+  const globeShown = () => !globeSvg.hasAttribute("hidden");
+  let globeOn = false, gAnim = null, gQueued = false, hintGTill = 0;   // 구를 보는 중인지, 평면 ↔ 구 전환, 「한 번 더 축소하면 우주」 알림을 보일 때까지
+  // 구의 상태: 반지름 Rs, 처음 눈 거리 De0, 초점 거리 F(px)와 투영 가운데(ox, oy), 눈의 yaw, pitch, 거리, 눈이 보는 점 L,
+  // 구 정도 t(1 구, 0 기준 판 anchor의 평면에 평면 지도대로 펼침), 판, 다리 호, 경위선 점, 가리킨 판
+  const G = { Rs: 0, De0: 1, F: 1, ox: 0, oy: 0, yaw: 0, pitch: GLOBE.PITCH0, dist: 1, L: [0, 0, 0], t: 1, anchor: null,
+    plates: [], byName: {}, arcs: [], grat: { par: [], mer: [] }, hov: null };
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   // 구역 하나의 배치: 구역 왼쪽 위를 (0, 0)으로 한 막대 자리와 구획 판, 너비와 높이.
   // 구획 안의 행은 2D 계층도와 같은 규칙: lr(구획 안 행을 직접 정한 값)이 있으면 그 값, 없으면 r - 구획 시작 r (1부터).
@@ -1063,35 +1116,48 @@
     });
     return { pos, boxes, W: layout.length * PW, H };
   }
-  // 구역 자리 (개관-5): 구역 N개를 열 ceil(√N)개의 격자에 놓는 모든 차례 가운데, 맞닿은 구역 사이의 다리 수 × 2 + 대각선 구역 사이의 다리 수가
-  // 가장 큰 차례. 점수가 같으면 INDEX 차례(행 우선, 빈 칸은 뒤)가 앞서는 차례. 지금 구역 4개는 대각선 쌍의 다리가 가장 적은
-  // [[llm-app, network], [oop, web-api-backend]] (다리 31쌍 가운데 대각선 6쌍)로, 개관-2에서 손으로 정한 2×2와 같음
+  // 구역 자리 (개관-6, README 「우주 구」의 「구역 자리」): 가운데 구역을 3×3 격자의 가운데 칸에 두고, 나머지 구역을 둘레 8칸에 놓는 모든 차례 가운데
+  // 맞닿은 구역 사이의 다리 수 × 2 + 대각선 구역 사이의 다리 수가 가장 큰 차례. 점수가 같으면 INDEX 차례로 앞선 구역이 앞선 칸(RING 차례)에 가는 차례.
+  // 가운데 구역은 이름으로 정함 (2026-12-15 사용자 안건 「Fast api 구역이 가운데로」: web-api-backend. 데이터에 없으면 다리가 가장 많이 걸린 구역).
+  // 지금 구역 4개: 가운데 web-api-backend, 위 llm-app, 오른쪽 network, 왼쪽 oop (점수 57). 개관-5에서는 열 ⌈√N⌉개 격자의 가장 큰 점수 차례라
+  // web-api-backend가 2×2의 오른쪽 아래 구석이었음. 우주 구는 이 격자를 구에 옮김 (buildGlobe).
+  // 둘레 8칸보다 구역이 많으면(구역 9개 넘음) 넘는 구역은 INDEX 차례로 한 칸 더 바깥 둘레(RING × 2, × 3 …)에 놓음 (구역 늘리기에서 다시 정함)
+  const CENTER_REGION = "web-api-backend";
+  const RING = [[-1, 0], [0, 1], [1, 0], [0, -1], [-1, 1], [1, 1], [1, -1], [-1, -1]];   // [행, 열] 차이: 위, 오른쪽, 아래, 왼쪽, 오른쪽 위, 오른쪽 아래, 왼쪽 아래, 왼쪽 위
   function regionGrid(names) {
-    const n = names.length, cols = Math.max(1, Math.ceil(Math.sqrt(n))), rows = Math.ceil(n / cols), slots = cols * rows;
+    if (!names.length) return [[]];
     const cnt = new Map();
     for (const p of bridgePairs) {
       const a = p.a.split("/")[0], b = p.b.split("/")[0];
       if (a !== b) { const k = [a, b].sort().join("|"); cnt.set(k, (cnt.get(k) || 0) + 1); }
     }
-    const w = (i, j) => {                                   // 칸 i, j 사이의 무게: 맞닿음 2, 대각선 1
-      const dx = Math.abs(i % cols - j % cols), dy = Math.abs(Math.floor(i / cols) - Math.floor(j / cols));
-      return dx + dy === 1 ? 2 : dx === 1 && dy === 1 ? 1 : 0;
+    const pairN = (a, b) => cnt.get([a, b].sort().join("|")) || 0;
+    const deg = (n) => names.reduce((s, m) => s + (m === n ? 0 : pairN(n, m)), 0);
+    const hub = names.includes(CENTER_REGION) ? CENTER_REGION : names.reduce((a, n) => (deg(n) > deg(a) ? n : a), names[0]);
+    const rest = names.filter((n) => n !== hub), near = rest.slice(0, RING.length), outer = rest.slice(RING.length);
+    const w = (p, q) => {                                   // 칸 사이의 무게: 맞닿음 2, 대각선 1
+      const dr = Math.abs(p[0] - q[0]), dc = Math.abs(p[1] - q[1]);
+      return dr + dc === 1 ? 2 : dr === 1 && dc === 1 ? 1 : 0;
     };
-    const order = new Array(slots).fill(-1), used = new Array(n).fill(false);
-    let best = [], bestScore = -1, placed = 0;
+    const at = new Array(near.length), used = new Array(RING.length).fill(false);
+    let best = [], bestScore = -1;
     const walk = (k) => {
-      if (k === slots) {
+      if (k === near.length) {
+        const all = [[hub, [0, 0]], ...near.map((n, i) => [n, RING[at[i]]])];
         let s = 0;
-        for (let i = 0; i < slots; i++) for (let j = i + 1; j < slots; j++)
-          if (order[i] >= 0 && order[j] >= 0) s += w(i, j) * (cnt.get([names[order[i]], names[order[j]]].sort().join("|")) || 0);
-        if (s > bestScore) { bestScore = s; best = order.slice(); }
+        for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) s += w(all[i][1], all[j][1]) * pairN(all[i][0], all[j][0]);
+        if (s > bestScore) { bestScore = s; best = at.slice(); }
         return;
       }
-      for (let i = 0; i < n; i++) if (!used[i]) { used[i] = true; order[k] = i; placed++; walk(k + 1); placed--; used[i] = false; }
-      if (slots - k > n - placed) { order[k] = -1; walk(k + 1); }   // 남은 칸이 남은 구역보다 많으면 빈 칸도 해 봄
+      for (let c = 0; c < RING.length; c++) if (!used[c]) { used[c] = true; at[k] = c; walk(k + 1); used[c] = false; }
     };
     walk(0);
-    return Array.from({ length: rows }, (_, r) => best.slice(r * cols, r * cols + cols).map((i) => (i < 0 ? null : names[i])));
+    const cells = [[hub, 0, 0], ...near.map((n, i) => [n, ...RING[best[i]]]),
+      ...outer.map((n, i) => { const k = 2 + Math.floor(i / RING.length), [r, c] = RING[i % RING.length]; return [n, r * k, c * k]; })];
+    const half = Math.max(1, ...cells.map(([, r, c]) => Math.max(Math.abs(r), Math.abs(c))));
+    const grid = Array.from({ length: 2 * half + 1 }, () => new Array(2 * half + 1).fill(null));
+    for (const [n, r, c] of cells) grid[half + r][half + c] = n;
+    return grid;
   }
   // 글자를 칸 폭(지도 단위)에 맞게 자름. 글자 크기와 칸이 같은 배율로 커지므로 칸에 드는 글자 수는 배율과 상관없어, 지도를 만들 때 한 번 자름
   const textCtx = document.createElement("canvas").getContext("2d");
@@ -1115,32 +1181,43 @@
     const names = INDEX.map((h) => h.name).filter((n) => U[n]);
     atlasGrid = regionGrid(names);
     const lay = Object.fromEntries(names.map((n) => [n, regionLayout(U[n])]));
-    const cols = Math.max(1, ...atlasGrid.map((r) => r.length));
-    const colW = Array.from({ length: cols }, (_, c) => Math.max(0, ...atlasGrid.map((r) => (r[c] ? lay[r[c]].W : 0))));
+    // 평면 지도는 격자에서 빈 행과 열을 빼고, 구역을 칸 가운데에 둠 (개관-6. 구에서도 판 가운데가 칸 가운데라 이웃 구역의 방향이 같음).
+    // 열 너비와 행 높이는 그 열, 행에서 가장 큰 구역. 개관-5에서는 칸 왼쪽 위에 붙였음
+    const rowsUsed = atlasGrid.map((r, i) => (r.some(Boolean) ? i : -1)).filter((i) => i >= 0);
+    const colsUsed = atlasGrid[0].map((_, c) => (atlasGrid.some((r) => r[c]) ? c : -1)).filter((c) => c >= 0);
+    const colW = colsUsed.map((c) => Math.max(...atlasGrid.map((r) => (r[c] ? lay[r[c]].W : 0))));
+    const rowH = rowsUsed.map((i) => Math.max(...atlasGrid[i].map((n) => (n ? lay[n].H : 0))));
     const at = {};
     let y = 0;
-    for (const r of atlasGrid) {
+    rowsUsed.forEach((i, ri) => {
       let x = 0;
-      r.forEach((n, c) => { if (n) at[n] = [x, y]; x += colW[c] + RGAP; });
-      y += Math.max(0, ...r.filter(Boolean).map((n) => lay[n].H)) + RHEAD + RGAP;
-    }
-    const TW = colW.reduce((s, w) => s + w, 0) + RGAP * (cols - 1), TH = y - RGAP;
+      colsUsed.forEach((c, ci) => {
+        const n = atlasGrid[i][c];
+        if (n) at[n] = [x + (colW[ci] - lay[n].W) / 2, y + (rowH[ri] - lay[n].H) / 2];
+        x += colW[ci] + RGAP;
+      });
+      y += rowH[ri] + RHEAD + RGAP;
+    });
+    const TW = colW.reduce((s, w) => s + w, 0) + RGAP * (colsUsed.length - 1), TH = y - RGAP;
     atlasBox = [-4, -4, TW + 8, TH + 8];
     const font = `400 100px ${getComputedStyle(document.body).fontFamily}`, bw = CW - 6, bh = RH - 0.8;
     let regs = "", secs = "", secNames = "", regNames = "", bars = "";
     atlasRegion = {}; atlasSecs = []; atlasBars = new Map();
     const center = new Map();                               // 막대 가운데 (다리 선의 끝)
+    const plates = {};                                      // 구의 판 (개관-6): 구역마다 구획 판과 막대의 지도 좌표
     for (const row of atlasGrid) for (const n of row) {
       if (!n) continue;
       const [x0, y0] = at[n], L = lay[n], ty = y0 + RHEAD, d = U[n];
       const box = [x0 - 3, y0 - 1, L.W + 6, L.H + RHEAD + 4];
       atlasRegion[n] = box;
+      const pl = plates[n] = { secs: [], bars: [] };
       regs += `<rect class="areg" data-region="${n}" x="${box[0]}" y="${box[1]}" width="${box[2]}" height="${box[3]}" rx="3"/>`;
       regNames += `<text class="arn" data-region="${n}" x="${x0 + 1}" y="${y0 + RHEAD / 2}">${esc(d.short)}</text>`;
       // 구획은 번호 차례로 둠 (화살표 좌우로 옮기는 차례). 구획 안의 용어는 위에서 아래, 왼쪽에서 오른쪽 차례 (화살표 위아래)
       for (const b of [...L.boxes].sort((p, q) => p.sn - q.sn)) {
         const title = (d.sections[b.sn - 1] || {}).t || String(b.sn);
         secs += `<rect class="asec" x="${x0 + b.x}" y="${ty + b.y}" width="${b.w}" height="${b.h}" rx="2"/>`;
+        pl.secs.push({ x: x0 + b.x, y: ty + b.y, w: b.w, h: b.h });
         secNames += `<text class="asn" x="${x0 + b.x + 2}" y="${ty + b.y + HEAD / 2}">${esc(fitText(title, A.SEC_FS, (b.w - 4) * 0.97, font))}</text>`;
         const ts = d.terms.filter((t) => t.section === b.sn).map((t) => { const [px, py] = L.pos.get(t.id); return { t, X: x0 + px, Y: ty + py }; })
           .sort((p, q) => p.Y - q.Y || p.X - q.X);
@@ -1149,7 +1226,8 @@
         for (const { t, X, Y } of ts) {
           const key = `${n}/${t.id}`;
           center.set(key, [X + bw / 2, Y + bh / 2]);
-          atlasBars.set(key, { x: X, y: Y, w: bw, h: bh, si, el: null });
+          atlasBars.set(key, { x: X, y: Y, w: bw, h: bh, si, el: null, gel: null });
+          pl.bars.push({ key, x: X, y: Y, w: bw, h: bh });
           bars += `<g class="at" data-key="${esc(key)}"><rect x="${X}" y="${Y.toFixed(2)}" width="${bw}" height="${bh}" rx="0.6"/>` +
             `<text class="atn" x="${X + 0.7}" y="${(Y + bh / 2).toFixed(2)}">${esc(fitText(shortName(t), A.TERM_FS, (bw - 1.4) * 0.97, font))}</text>` +
             `<title>${esc(plainOf(t.html.name))} (${esc(d.short)}, ${esc(secName(t, d))})</title></g>`;
@@ -1170,6 +1248,7 @@
     $("atlasRegions").innerHTML = names.map((n) => `<button type="button" data-region="${esc(n)}">${esc(U[n].short)}<span class="n">${U[n].terms.length}</span></button>`).join("");
     atlasSel = null;
     atlasInfo.hidden = true;
+    buildGlobe(plates);
   }
   // 막대 색, 지금 구역과 다리, 위치 단추의 글자 (용어가 바뀔 때마다)
   function updateAtlas() {
@@ -1180,15 +1259,20 @@
     const two = new Set(DIRS.flatMap((d) => (far[d.key] || []).map(keyOf)));   // 지금 용어와 바로 이웃은 이미 빠져 있음
     const seen = new Set(trail.map((s) => `${s.h}/${s.t}`));
     for (const [key, b] of atlasBars) {
-      const c = b.el.classList;
-      c.toggle("cur", key === me);
-      c.toggle("nb", key !== me && near.has(key));
-      c.toggle("far", two.has(key));
-      c.toggle("seen", key !== me && !near.has(key) && !two.has(key) && seen.has(key));
-      c.toggle("pick", key === atlasSel);
+      for (const el of [b.el, b.gel]) {                    // 평면 지도의 막대와 구의 막대 (개관-6)
+        if (!el) continue;
+        const c = el.classList;
+        c.toggle("cur", key === me);
+        c.toggle("nb", key !== me && near.has(key));
+        c.toggle("far", two.has(key));
+        c.toggle("seen", key !== me && !near.has(key) && !two.has(key) && seen.has(key));
+      }
+      b.el.classList.toggle("pick", key === atlasSel);
     }
     for (const el of atlasRegEls) el.classList.toggle("on", el.dataset.region === here);
     for (const l of atlasBridges) l.classList.toggle("on", l.dataset.a === me || l.dataset.b === me);
+    for (const P of G.plates) { P.reg.classList.toggle("on", P.name === here); P.nameEl.classList.toggle("on", P.name === here); }
+    for (const A of G.arcs) A.el.classList.toggle("on", A.a === me || A.b === me);
     for (const b of $("atlasRegions").children) { if (b.dataset.region === here) b.setAttribute("aria-current", "location"); else b.removeAttribute("aria-current"); }
     const sec = secName(byId[cur]), where = `${D.short} › ${sec}`;   // 「›」: 구획 이름에 「·」가 든 구역이 있어 (network 「1 · 소켓과 주소」)
     if (locBtn.dataset.where !== where) {
@@ -1202,11 +1286,15 @@
     const top = (parseFloat(atlasHead.style.top) || 0) + (atlasHead.offsetHeight || 30) + 8;
     return { l: ATLAS.EDGE, t: top, r: innerWidth - ATLAS.EDGE, b: innerHeight - ATLAS.EDGE };
   }
-  // 배율 범위: 우주 전체가 보는 칸에 드는 배율부터 용어 이름이 14px인 배율까지
+  // 배율 범위: 모든 구역이 하나씩 보는 칸에 드는 배율(구역마다 맞춘 배율 가운데 가장 작은 값)부터 용어 이름이 14px인 배율까지.
+  // 그보다 더 축소하면 우주 구 (개관-6, 정한 것 2: 우주 단계는 구가 맡음). 개관-5에서는 우주 전체가 보는 칸에 드는 배율까지 축소했음
   function atlasLimits() {
-    const v = atlasView(), sMax = ATLAS.TERM_MAX / ATLAS.TERM_FS;
-    return { v, sMax, sMin: Math.min(sMax, (v.r - v.l) / atlasBox[2], (v.b - v.t) / atlasBox[3]) };
+    const v = atlasView(), sMax = ATLAS.TERM_MAX / ATLAS.TERM_FS, w = v.r - v.l, h = v.b - v.t;
+    let sMin = sMax;
+    for (const r of Object.values(atlasRegion)) sMin = Math.min(sMin, w / r[2], h / r[3]);
+    return { v, sMax, sMin };
   }
+  const atlasAtMin = () => atlasT.s <= atlasLimits().sMin * (1 + 1e-6);
   // 배율을 범위 안으로 자르고, 보는 칸 가운데가 우주 상자 밖으로 나가지 않게 함 (지도를 잃지 않게)
   function atlasClampT(T) {
     const { v, sMin, sMax } = atlasLimits(), s = clamp(T.s, sMin, sMax), cx = (v.l + v.r) / 2, cy = (v.t + v.b) / 2;
@@ -1335,6 +1423,7 @@
     clearTimeout(atlasTimer);
     atlasSel = null;
     atlasInfo.hidden = true;
+    globeReset();                                           // 지도는 늘 평면 구역 지도로 열림. 구(개관-6)에서 닫았어도 같음
     // 전환 (0.4초): 지금 용어 막대를 중심으로 0.6배에서 커지며 나타남. 처음 모습(away)은 보이기 전에 붙임:
     // 아래의 자리 계산이 먼저 opacity 1로 그리면, 그 뒤에 away를 붙였다 떼어도 「1→0 전환이 곧바로 거꾸로 감」이 되어 화면에 아무 변화가 없음
     atlas.classList.toggle("away", !reduce);
@@ -1354,11 +1443,13 @@
     atlasOpen = false;
     atlasSel = null;
     if (atlasAnim) { cancelAnimationFrame(atlasAnim); atlasAnim = null; }
+    if (gAnim) { cancelAnimationFrame(gAnim); gAnim = null; }   // 평면 ↔ 구 전환 중이면 그 자리에서 멈춘 채 닫힘 (개관-6)
     const back = atlas.contains(document.activeElement);
     clearTimeout(atlasTimer);
     if (now || reduce) { atlas.hidden = true; atlas.classList.remove("away"); }
     else {
-      const r = barRect(at || `${D.name}/${cur}`);
+      // 줄어드는 중심: 평면 지도면 고른 막대(없으면 지금 용어 막대), 구면 보이는 지금 용어 막대(가려졌으면 보는 칸 가운데)
+      const r = !globeShown() ? barRect(at || `${D.name}/${cur}`) : globeBarAt(`${D.name}/${cur}`) || { cx: G.ox, cy: G.oy };
       if (r) atlas.style.transformOrigin = `${r.cx.toFixed(0)}px ${r.cy.toFixed(0)}px`;
       atlas.classList.add("away");
       atlasTimer = setTimeout(() => { if (!atlasOpen) { atlas.hidden = true; atlas.classList.remove("away"); } }, ATLAS.MS);
@@ -1377,6 +1468,7 @@
   function atlasUI() {
     locBtn.setAttribute("aria-expanded", String(atlasOpen));
     zoomBtn.disabled = viewBtn.disabled = $("listBtn").disabled = atlasOpen;
+    globeBtn.setAttribute("aria-pressed", String(globeOn));   // 「우주」 단추는 구에서 눌린 모양 (개관-6)
     facingUI();
   }
   // 막대 고르기: 이름과 구역, 구획, 안내, # 정의를 정의 칸에 보임 (aria-live라 화살표로 고를 때 화면 낭독기가 읽음)
@@ -1425,14 +1517,16 @@
     atlasSelect(next);
     atlasReveal(next);
   }
-  // 지도가 열린 동안의 키 (Esc는 따로, M과 「/」, Backspace는 공간과 같음)
+  // 지도가 열린 동안의 키 (Esc는 따로, M과 「/」, Backspace는 공간과 같음). 구가 보이면 구의 키 (개관-6)
   function atlasKey(e) {
     const k = e.key, t = e.target;
     if ((k === "Enter" || k === " ") && t.matches && t.matches("#atlasInfo .lk[data-go]")) { t.click(); e.preventDefault(); return; }
     if ((k === "Enter" || k === " ") && t.closest && t.closest("button")) return;   // 단추는 browser 기본 동작(누르기)
+    if (globeOn || gAnim) { globeKey(e); return; }
     const v = atlasView(), cx = (v.l + v.r) / 2, cy = (v.t + v.b) / 2;
     if (k === "+" || k === "=") atlasZoomAt(ATLAS.STEP, cx, cy);
-    else if (k === "-" || k === "_") atlasZoomAt(1 / ATLAS.STEP, cx, cy);
+    // -: 모든 구역이 하나씩 드는 배율(가장 작은 배율)에서 누르면 우주 구로 (개관-6. 자동 반복으로는 바꾸지 않아 가장 작은 배율에서 멈춤)
+    else if (k === "-" || k === "_") { if (!atlasAtMin()) atlasZoomAt(1 / ATLAS.STEP, cx, cy); else if (!e.repeat) toGlobe(); }
     else if (k === "0") atlasTo(atlasHome());
     else if (k.startsWith("Arrow")) atlasMove(k);
     else if (k === "Enter" || k === " ") {
@@ -1443,10 +1537,15 @@
   }
   locBtn.addEventListener("click", () => toggleAtlas());
   $("atlasX").addEventListener("click", () => closeAtlas());
+  // 구역 단추: 평면 지도에서는 그 구역을 화면에 맞추고, 구에서는 그 판 앞으로 날아가 그 구역 지도가 됨 (개관-6)
   $("atlasRegions").addEventListener("click", (e) => {
     const b = e.target.closest("[data-region]");
-    if (b && atlasRegion[b.dataset.region]) atlasTo(atlasFitT(atlasRegion[b.dataset.region]));
+    if (!b || !atlasRegion[b.dataset.region]) return;
+    if (globeOn) toFlat(b.dataset.region);
+    else if (!gAnim) atlasTo(atlasFitT(atlasRegion[b.dataset.region]));
   });
+  // 「우주」 단추: 평면 지도에서는 구로, 구에서는(눌린 모양) 화면 가운데에 가장 가까운 판의 구역 지도로 (개관-6)
+  globeBtn.addEventListener("click", () => { if (globeOn) toFlat(globeCenterRegion()); else toGlobe(); });
   // 정의 칸의 밑줄 용어: 공간이 아닌 지도에서 그 용어를 고름 (다른 구역 용어는 "@구역/id")
   atlasInfo.addEventListener("click", (e) => {
     const lk = e.target.closest("[data-go]");
@@ -1475,13 +1574,454 @@
     if (hit && hit.key) atlasPick(hit.key);
     else if (hit && hit.region) atlasTo(atlasFitT(atlasRegion[hit.region]));
   });
-  // 창 크기나 위 막대 높이가 바뀌면 배율과 보던 가운데를 지킴
+  // 창 크기나 위 막대 높이가 바뀌면 배율과 보던 가운데를 지킴. 구는 초점 거리와 투영 가운데를 다시 구하고 눈의 자세와 거리 / 처음 거리를 지킴
   function atlasResize() {
     if (!atlasOpen) return;
     atlasHead.style.top = $("bar").getBoundingClientRect().bottom + "px";
     const { v, sMin, sMax } = atlasLimits(), s = clamp(atlasT.s, sMin, sMax);
     atlasSet(atlasClampT({ s, x: (v.l + v.r) / 2 - atlasMid[0] * s, y: (v.t + v.b) / 2 - atlasMid[1] * s }));
+    if (globeShown()) { globeFit(); globeRender(); }
   }
+
+  /* ---------- 우주 구 (개관-6, README 「우주 구」) ----------
+     평면 지도에서 모든 구역이 하나씩 드는 배율보다 더 축소하면(휠 한 칸, - 키 한 번) 또는 「우주」 단추로, 지도 판 안에서 우주를 구로 봄.
+     구역마다 평면 지도의 그 구역을 평평한 판으로 구에 접하게 붙임: 구역 격자(regionGrid)의 칸 (행 차이 dr, 열 차이 dc)을 가운데 구역의 접평면 위
+     점 (dc, dr)·tan45·Rs로 두고 구 중심에서 구로 옮긴 방향 normalize(dc, dr, 1)이 판 가운데라, 격자의 행과 열이 구의 대원이고 이웃 칸은 45도.
+     판의 위쪽은 구의 북쪽(-y). 처음에는 늘 가운데 구역이 정면이고 북쪽이 위 (north-up). 다리는 막대에서 막대로, 판 위로 떠오른 호.
+     판 안의 글자(구획, 용어 이름)는 그리지 않고 구역 이름만 화면과 나란하게 둠 (기울어진 글자는 읽기 어려움).
+     그리기: 3D 점(지도 단위)을 화면에 투영해 SVG의 다각형과 선으로 그림 (관계선과 같은 방식). 평평한 직사각형(판, 구획 판, 막대)은 원근 투영해도
+     곧은 변의 사각형이라 꼭짓점 넷을 투영한 다각형이 정확함. 그리기, 누르기, 검사가 같은 투영(gProj)을 씀.
+     전환: 판마다 구 자리와 「기준 판의 평면에 평면 지도대로 펼친 자리」를 섞음 (구 정도 t). 평면 → 구는 보는 칸 가운데의 구역을 기준으로 펼친
+     자리(평면 지도와 같은 그림)에서 시작해 눈이 물러나며 정면으로 돌고, 구 → 평면은 누른 판 앞으로 날아가며 펼쳐 그 구역을 맞춘 평면 지도와 같은
+     그림이 되면 평면 지도로 바꿔 끼움 */
+  const vsub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+  const vdot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const vcross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const vmix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+  // 눈: 보는 점 L에서 -forward × 거리 (3인칭과 같은 yaw, pitch 규칙). 화면 오른쪽은 (ca, 0, sa), 화면 아래는 (sa·sb, cb, -ca·sb)
+  function gCamOf(yaw, pitch, dist, L) {
+    const a = yaw * DEG, b = pitch * DEG, ca = Math.cos(a), sa = Math.sin(a), cb = Math.cos(b), sb = Math.sin(b), f = [cb * sa, -sb, -cb * ca];
+    return { E: [L[0] - f[0] * dist, L[1] - f[1] * dist, L[2] - f[2] * dist], ca, sa, cb, sb, f, F: G.F, ox: G.ox, oy: G.oy };
+  }
+  const gCam = () => gCamOf(G.yaw, G.pitch, G.dist, G.L);
+  // 3D 점 → [화면 x, y, 원근 배율(px/단위), 깊이]. camSpace()와 같은 회전에 초점 거리 F
+  function gProj(c, X) {
+    const x = X[0] - c.E[0], y = X[1] - c.E[1], z = X[2] - c.E[2];
+    const x1 = x * c.ca + z * c.sa, z1 = -x * c.sa + z * c.ca, y2 = y * c.cb - z1 * c.sb, dep = -(y * c.sb + z1 * c.cb), s = c.F / dep;
+    return [c.ox + x1 * s, c.oy + y2 * s, s, dep];
+  }
+  // 판 P의 지도 좌표 (mx, my) → 3D 점 O + mx·U + my·V. 구 자리(t = 1)와, 기준 판 anchor의 평면에 평면 지도대로 펼친 자리(t = 0)를 섞음.
+  // 펼친 자리에서는 모든 판이 기준 판과 한 평면이고 평면 지도의 좌표 그대로라, 그 평면을 똑바로 보면 평면 지도와 같은 그림
+  function plateFrame(P, t = G.t) {
+    const at0 = (Q) => [0, 1, 2].map((j) => Q.n[j] * G.Rs - Q.c[0] * Q.r[j] - Q.c[1] * Q.d[j]);
+    const A = G.byName[G.anchor];
+    if (t >= 1 || !A || A === P) return { O: at0(P), U: P.r, V: P.d };
+    return { O: vmix(at0(A), at0(P), t), U: vmix(A.r, P.r, t), V: vmix(A.d, P.d, t) };
+  }
+  const frameAt = (fr, mx, my) => [fr.O[0] + mx * fr.U[0] + my * fr.V[0], fr.O[1] + mx * fr.U[1] + my * fr.V[1], fr.O[2] + mx * fr.U[2] + my * fr.V[2]];
+  // 판을 정면으로 보는 yaw, pitch (그 판의 바깥 방향 n의 반대가 forward). 이 눈의 화면 오른쪽, 아래가 판의 오른쪽(동쪽), 아래(남쪽)와 같음
+  const faceOf = (n) => ({ yaw: Math.atan2(-n[0], n[2]) / DEG, pitch: Math.asin(clamp(n[1], -1, 1)) / DEG });
+  // 판, 다리 호, 이름을 만듦 (buildAtlas 끝에서). plates: 구역마다 { secs: [{ x, y, w, h }], bars: [{ key, x, y, w, h }] } (평면 지도 좌표)
+  function buildGlobe(plates) {
+    const c0 = (atlasGrid.length - 1) / 2, tn = Math.tan(GLOBE.ANG * DEG);
+    const CELL = { "0,0": "가운데", "-1,0": "위", "0,1": "오른쪽", "1,0": "아래", "0,-1": "왼쪽", "-1,1": "오른쪽 위", "1,1": "오른쪽 아래", "1,-1": "왼쪽 아래", "-1,-1": "왼쪽 위" };
+    G.plates = []; G.byName = {}; G.hov = null;
+    atlasGrid.forEach((row, i) => row.forEach((name, j) => {
+      if (!name || !plates[name]) return;
+      const dr = i - c0, dc = j - c0, n = norm([dc * tn, dr * tn, 1]), { yaw, pitch } = faceOf(n), a = yaw * DEG, b = pitch * DEG, box = atlasRegion[name];
+      const P = { name, cell: [dr, dc], where: CELL[`${dr},${dc}`] || `${dr}행 ${dc}열`, n, yaw, pitch, box,
+        r: [Math.cos(a), 0, Math.sin(a)], d: [Math.sin(a) * Math.sin(b), Math.cos(b), -Math.cos(a) * Math.sin(b)],
+        c: [box[0] + box[2] / 2, box[1] + box[3] / 2], nameAt: [box[0] + 4, box[1] + 1 + MAP.RHEAD / 2],   // 구역 이름 자리: 평면 지도와 같음 (x0 + 1, y0 + RHEAD / 2)
+        secs: plates[name].secs, bars: plates[name].bars, fr: null, op: 0, quad: null, depth: 0 };
+      G.plates.push(P);
+      G.byName[name] = P;
+    }));
+    gPlatesEl.innerHTML = G.plates.map((P) => `<g class="gp" data-region="${esc(P.name)}"><polygon class="gback"/><polygon class="areg" data-region="${esc(P.name)}"/>` +
+      P.secs.map(() => '<polygon class="asec"/>').join("") + P.bars.map((b) => `<polygon class="gb" data-key="${esc(b.key)}"/>`).join("") + "</g>").join("");
+    gNamesEl.innerHTML = G.plates.map((P) => `<text class="arn" data-region="${esc(P.name)}">${esc(U[P.name].short)}</text>`).join("");
+    G.plates.forEach((P, i) => {
+      P.el = gPlatesEl.children[i];
+      const ch = P.el.children;
+      P.back = ch[0]; P.reg = ch[1];
+      P.secs.forEach((s, k) => { s.el = ch[2 + k]; });
+      P.bars.forEach((b, k) => { b.el = ch[2 + P.secs.length + k]; atlasBars.get(b.key).gel = b.el; });
+      P.nameEl = gNamesEl.children[i];
+    });
+    G.arcs = bridgePairs.filter((p) => atlasBars.has(p.a) && atlasBars.has(p.b) && G.byName[p.a.split("/")[0]] && G.byName[p.b.split("/")[0]]).map((p) => {
+      const A = atlasBars.get(p.a), B = atlasBars.get(p.b);
+      return { a: p.a, b: p.b, same: p.same, ra: p.a.split("/")[0], rb: p.b.split("/")[0], ma: [A.x + A.w / 2, A.y + A.h / 2], mb: [B.x + B.w / 2, B.y + B.h / 2] };
+    });
+    gArcsEl.innerHTML = G.arcs.map((A) => `<path class="abr${A.same ? "" : " warn"}" data-a="${esc(A.a)}" data-b="${esc(A.b)}"/>`).join("");
+    G.arcs.forEach((A, i) => { A.el = gArcsEl.children[i]; });
+    G.Rs = globeRadius();
+    G.De0 = GLOBE.EYE * G.Rs;
+    G.dist = G.De0;
+    // 경위선: 위선(-60 ~ 60도, 30도마다)과 경선(30도마다)을 5도마다의 점으로 (반지름 Rs)
+    const S = (lat, lon) => { const a = lat * DEG, b = lon * DEG; return [G.Rs * Math.cos(a) * Math.sin(b), -G.Rs * Math.sin(a), G.Rs * Math.cos(a) * Math.cos(b)]; };
+    G.grat = { par: [], mer: [] };
+    for (let lat = -90 + GLOBE.GRID; lat < 90; lat += GLOBE.GRID) G.grat.par.push(Array.from({ length: 360 / GLOBE.GSTEP + 1 }, (_, k) => S(lat, k * GLOBE.GSTEP)));
+    for (let lon = 0; lon < 360; lon += GLOBE.GRID) G.grat.mer.push(Array.from({ length: 180 / GLOBE.GSTEP + 1 }, (_, k) => S(-90 + k * GLOBE.GSTEP, lon)));
+    // 화면 낭독기: 구역 자리와 용어 수, 다리 수. 구역 단추가 들어가는 길이고, 화살표는 돌리기만 함
+    const order = [...G.plates].sort((p, q) => (p.where === "가운데" ? -1 : q.where === "가운데" ? 1 : 0));
+    globeSvg.setAttribute("aria-label", `우주: ${order.map((P) => `${P.where} ${U[P.name].short} ${U[P.name].terms.length}`).join(", ")}, 다리 ${G.arcs.length}쌍. ` +
+      "화살표: 구 돌리기. Enter: 화면 가운데 구역의 지도로. +, -: 거리. 0: 처음 자리. 구역 단추: 그 구역 지도로. Esc: 닫기");
+  }
+  // 반지름: 맞닿거나 대각선으로 이웃한 칸의 판 사이 가장 가까운 거리가 평면 지도의 구역 사이(MAP.RGAP, 14단위)보다 작지 않은 가장 작은 값.
+  // 두 판 사이 거리는 한 판의 테두리 위 점(변마다 64개)에서 다른 판(직사각형)까지 거리의 가장 작은 값을 양쪽에서 셈. 반지름이 클수록 판이 멀어져 이분 탐색
+  function globeRadius() {
+    const ps = G.plates, pairs = [];
+    for (let i = 0; i < ps.length; i++) for (let j = i + 1; j < ps.length; j++)
+      if (Math.max(Math.abs(ps[i].cell[0] - ps[j].cell[0]), Math.abs(ps[i].cell[1] - ps[j].cell[1])) === 1) pairs.push([ps[i], ps[j]]);
+    if (!pairs.length) return Math.max(100, ...ps.map((P) => Math.hypot(P.box[2], P.box[3]) / 2));
+    const CS = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
+    const plate = (P, Rs) => {
+      const T = P.n.map((x) => x * Rs), hw = P.box[2] / 2, hh = P.box[3] / 2, rim = [];
+      for (let e = 0; e < 4; e++) for (let k = 0; k < 64; k++) {
+        const s = k / 64, [x0, y0] = CS[e], [x1, y1] = CS[(e + 1) % 4], u = (x0 + (x1 - x0) * s) * hw, v = (y0 + (y1 - y0) * s) * hh;
+        rim.push([0, 1, 2].map((j) => T[j] + u * P.r[j] + v * P.d[j]));
+      }
+      return { P, T, hw, hh, rim };
+    };
+    const toPlate = (X, q) => {
+      const w = vsub(X, q.T), u = clamp(vdot(w, q.P.r), -q.hw, q.hw), v = clamp(vdot(w, q.P.d), -q.hh, q.hh);
+      return Math.hypot(w[0] - u * q.P.r[0] - v * q.P.d[0], w[1] - u * q.P.r[1] - v * q.P.d[1], w[2] - u * q.P.r[2] - v * q.P.d[2]);
+    };
+    const gap = (A, B, Rs) => {
+      const a = plate(A, Rs), b = plate(B, Rs);
+      let m = Infinity;
+      for (const X of a.rim) m = Math.min(m, toPlate(X, b));
+      for (const X of b.rim) m = Math.min(m, toPlate(X, a));
+      return m;
+    };
+    let lo = 1, hi = 20000;
+    for (let k = 0; k < 40; k++) { const mid = (lo + hi) / 2; if (pairs.every(([A, B]) => gap(A, B, mid) >= MAP.RGAP)) hi = mid; else lo = mid; }
+    return Math.ceil(hi);
+  }
+  // 눈 E에서 본 구의 윤곽: 눈에서 구에 접하는 선이 닿는 점들 (구 몸체 그리기와 처음 화면 맞추기)
+  function sphereRim(E, n = 48) {
+    const Rs = G.Rs, dE = Math.hypot(...E);
+    if (dE <= Rs * 1.001) return [];
+    const k = Rs * Rs / (dE * dE), C = E.map((x) => x * k), rho = Rs * Math.sqrt(1 - k), e = E.map((x) => x / dE);
+    const a1 = norm(vcross(e, Math.abs(e[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0])), a2 = vcross(e, a1);
+    return Array.from({ length: n }, (_, i) => {
+      const p = 2 * Math.PI * i / n, cp = Math.cos(p) * rho, sp = Math.sin(p) * rho;
+      return [C[0] + cp * a1[0] + sp * a2[0], C[1] + cp * a1[1] + sp * a2[1], C[2] + cp * a1[2] + sp * a2[2]];
+    });
+  }
+  // 투영 가운데(보는 칸 가운데)와 초점 거리 F: 처음 자리(yaw 0, pitch PITCH0, 거리 De0)에서 구 윤곽과 모든 판이 보는 칸(가장자리 EDGE px 안)에 드는 가장 큰 값
+  function globeFit() {
+    const v = atlasView();
+    G.ox = (v.l + v.r) / 2; G.oy = (v.t + v.b) / 2;
+    const c = gCamOf(0, GLOBE.PITCH0, G.De0, [0, 0, 0]);
+    c.F = 1; c.ox = 0; c.oy = 0;                            // 화면 = 투영 가운데 + F × (이 투영)
+    const L = v.l + GLOBE.EDGE - G.ox, R = v.r - GLOBE.EDGE - G.ox, T = v.t + GLOBE.EDGE - G.oy, B = v.b - GLOBE.EDGE - G.oy;
+    let F = Infinity;
+    const take = (X) => {
+      const p = gProj(c, X);
+      if (p[3] <= 0) return;
+      if (p[0] > 1e-9) F = Math.min(F, R / p[0]); else if (p[0] < -1e-9) F = Math.min(F, L / p[0]);
+      if (p[1] > 1e-9) F = Math.min(F, B / p[1]); else if (p[1] < -1e-9) F = Math.min(F, T / p[1]);
+    };
+    for (const P of G.plates) {
+      const fr = plateFrame(P, 1), [x, y, w, h] = P.box;
+      for (const [mx, my] of [[x, y], [x + w, y], [x + w, y + h], [x, y + h]]) take(frameAt(fr, mx, my));
+    }
+    for (const X of sphereRim(c.E)) take(X);
+    G.F = Number.isFinite(F) ? Math.max(1, F) : 1;
+  }
+  function globeRender() {
+    if (gQueued) return;
+    gQueued = true;
+    requestAnimationFrame(() => { gQueued = false; globePaint(); });
+  }
+  // 한 번 그리기: 판의 자리와 흐림, 구 몸체, 경위선(앞쪽만), 판(먼 판부터), 다리 호(구에 가린 곳은 빼고), 구역 이름
+  function globePaint() {
+    if (!globeShown() || !G.plates.length) return;
+    const c = gCam(), t = G.t, Rs = G.Rs, P2 = (X) => gProj(c, X), xy = (p) => `${p[0].toFixed(1)},${p[1].toFixed(1)}`;
+    for (const P of G.plates) {
+      const fr = plateFrame(P, t), mid = frameAt(fr, P.c[0], P.c[1]), N = norm(vcross(fr.U, fr.V));
+      const ang = Math.acos(clamp(vdot(N, norm(vsub(c.E, mid))), -1, 1)) / DEG;
+      P.fr = fr;
+      P.depth = P2(mid)[3];
+      // 구 뒤로 넘어가는 판은 흐려지다 숨음. 펼칠수록 덜 흐림: 다 펼친 평면(t = 0)에서는 평면 지도처럼 흐리지 않아, 바꿔 끼울 때 판이 갑자기 나타나지 않음
+      P.op = 1 - (1 - clamp((GLOBE.FADE1 - ang) / (GLOBE.FADE1 - GLOBE.FADE0), 0, 1)) * t;
+    }
+    const op = (el, k) => { const o = k < 0.999 ? k.toFixed(3) : ""; if (el.style.opacity !== o) el.style.opacity = o; };
+    const shown = (el, on) => { const d = on ? "" : "none"; if (el.style.display !== d) el.style.display = d; };
+    // 구 몸체와 경위선: 구 정도 t만큼 보임 (펼친 평면에서는 없음). 경위선은 눈 쪽을 향한 점만 이음
+    const rim = t > 0.001 ? sphereRim(c.E) : [];
+    shown(gBody, rim.length > 0);
+    if (rim.length) { gBody.setAttribute("points", rim.map((X) => xy(P2(X))).join(" ")); op(gBody, t); }
+    const front = (X) => vdot(X, c.E) > Rs * Rs + 1e-6;
+    const path = (lines) => {
+      let d = "";
+      for (const pts of lines) {
+        let on = false;
+        for (const X of pts) {
+          if (!front(X)) { on = false; continue; }
+          const p = P2(X);
+          d += `${on ? "L" : "M"}${p[0].toFixed(1)} ${p[1].toFixed(1)}`;
+          on = true;
+        }
+      }
+      return d;
+    };
+    shown(gPar, rim.length > 0); shown(gMer, rim.length > 0);
+    if (rim.length) { gPar.setAttribute("d", path(G.grat.par)); gMer.setAttribute("d", path(G.grat.mer)); op(gPar, t); op(gMer, t); }
+    // 판: 먼 판부터 그림 (차례가 바뀔 때만 다시 붙임)
+    const order = [...G.plates].sort((a, b) => b.depth - a.depth);
+    if (order.some((P, i) => gPlatesEl.children[i] !== P.el)) order.forEach((P) => gPlatesEl.appendChild(P.el));
+    for (const P of G.plates) {
+      const fr = P.fr, quad = (x, y, w, h) => [frameAt(fr, x, y), frameAt(fr, x + w, y), frameAt(fr, x + w, y + h), frameAt(fr, x, y + h)].map(P2);
+      const q0 = quad(...P.box), on = P.op > 0 && q0.every((p) => p[3] > 1);
+      P.quad = on ? q0 : null;
+      shown(P.el, on);
+      if (!on) continue;
+      op(P.el, P.op);
+      const pts = q0.map(xy).join(" ");
+      P.back.setAttribute("points", pts);
+      op(P.back, t);
+      P.reg.setAttribute("points", pts);
+      for (const s of P.secs) s.el.setAttribute("points", quad(s.x, s.y, s.w, s.h).map(xy).join(" "));
+      for (const b of P.bars) b.el.setAttribute("points", quad(b.x, b.y, b.w, b.h).map(xy).join(" "));
+    }
+    // 다리 호: 두 막대 가운데를 잇는 2차 Bézier 곡선. 가운데 점(s = 0.5)이 두 끝 방향의 가운데(구의 대원 위) 방향으로, 두 끝 거리의 평균보다
+    // 두 끝 사이 각도(라디안) × 반지름 × ARC만큼 높이 떠 있게 조절점을 둠. 그래서 막대에서 곧바로 상대 막대 쪽으로 떠나며 구 위를 넘어감.
+    // (설계의 「대원을 따라 sin πs만큼 떠오름」은 막대에서 먼저 바깥으로 솟아, 옆 판의 호가 화면에서 판 바깥으로 휘었다 돌아왔음.)
+    // 펼칠수록(t → 0) 평면 지도의 곧은 선이 됨. 눈과 그 점 사이를 구(반지름 Rs·t)가 가리면 그리지 않음
+    const hidden = (X, rho) => {
+      if (rho <= 0) return false;
+      const D = vsub(X, c.E), a = vdot(D, D), b = vdot(c.E, D), disc = b * b - a * (vdot(c.E, c.E) - rho * rho);
+      if (disc <= 0) return false;
+      const l1 = (-b - Math.sqrt(disc)) / a;
+      return l1 > 1e-6 && l1 < 1 - 1e-4;
+    };
+    for (const A of G.arcs) {
+      const Pa = G.byName[A.ra], Pb = G.byName[A.rb], k = Math.min(Pa.quad ? Pa.op : 0, Pb.quad ? Pb.op : 0);
+      shown(A.el, k > 0);
+      if (!(k > 0)) continue;
+      const Xa = frameAt(Pa.fr, A.ma[0], A.ma[1]), Xb = frameAt(Pb.fr, A.mb[0], A.mb[1]);
+      const la = Math.hypot(...Xa), lb = Math.hypot(...Xb), ua = Xa.map((x) => x / la), ub = Xb.map((x) => x / lb);
+      const th = Math.acos(clamp(vdot(ua, ub), -1, 1)), mid = norm(vmix(ua, ub, 0.5)), h = (la + lb) / 2 + GLOBE.ARC * th * Rs;
+      const C = [0, 1, 2].map((j) => 2 * mid[j] * h - (Xa[j] + Xb[j]) / 2);   // B(0.5) = mid × h
+      let d = "", on = false;
+      for (let i = 0; i <= GLOBE.ARC_N; i++) {
+        const s = i / GLOBE.ARC_N, b0 = (1 - s) * (1 - s), b1 = 2 * s * (1 - s), b2 = s * s;
+        const X = [0, 1, 2].map((j) => { const ch = Xa[j] + (Xb[j] - Xa[j]) * s; return ch + (b0 * Xa[j] + b1 * C[j] + b2 * Xb[j] - ch) * t; });
+        const p = P2(X);
+        if (p[3] <= 1 || hidden(X, Rs * t)) { on = false; continue; }
+        d += `${on ? "L" : "M"}${p[0].toFixed(1)} ${p[1].toFixed(1)}`;
+        on = true;
+      }
+      A.el.setAttribute("d", d);
+      op(A.el, k);
+    }
+    // 구역 이름: 판 위 가장자리(평면 지도와 같은 자리)에 화면과 나란하게. 크기는 그 자리의 가로 배율로 평면 지도와 같은 규칙 (9 × 배율을 11~18px로)
+    for (const P of G.plates) {
+      const el = P.nameEl;
+      shown(el, !!P.quad);
+      if (!P.quad) continue;
+      const p = P2(frameAt(P.fr, P.nameAt[0], P.nameAt[1])), p1 = P2(frameAt(P.fr, P.nameAt[0] + 1, P.nameAt[1]));
+      const fs = clamp(ATLAS.REG_K * Math.hypot(p1[0] - p[0], p1[1] - p[1]), ATLAS.REG_MIN, ATLAS.REG_MAX);
+      el.setAttribute("x", p[0].toFixed(1)); el.setAttribute("y", p[1].toFixed(1)); el.setAttribute("font-size", fs.toFixed(2));
+      op(el, P.op);
+    }
+  }
+  // 막대가 구에 그려진 자리 (보이는 판이면 { cx, cy, quad }). 닫는 전환의 중심, 검사
+  function globeBarAt(key) {
+    const b = atlasBars.get(key), P = b && G.byName[key.split("/")[0]];
+    if (!P || !P.quad || !globeShown()) return null;
+    const c = gCam(), fr = plateFrame(P), q = [[b.x, b.y], [b.x + b.w, b.y], [b.x + b.w, b.y + b.h], [b.x, b.y + b.h]].map(([x, y]) => gProj(c, frameAt(fr, x, y)));
+    const m = gProj(c, frameAt(fr, b.x + b.w / 2, b.y + b.h / 2));
+    return { cx: m[0], cy: m[1], quad: q.map((p) => [p[0], p[1]]) };
+  }
+  // 누른 자리(화면 x, y)의 판: 눈에서 그 점으로 가는 선이 처음 닿는 보이는 판의 구역 이름. 구에 가만히 있을 때만 (전환 중에는 입력을 받지 않음)
+  function globeHit(x, y) {
+    if (!globeOn || gAnim) return null;
+    const c = gCam(), u = (x - c.ox) / c.F, v = (y - c.oy) / c.F;
+    const D = [c.ca * u + c.sa * c.sb * v + c.f[0], c.cb * v + c.f[1], c.sa * u - c.ca * c.sb * v + c.f[2]];
+    let best = null, bl = Infinity;
+    for (const P of G.plates) {
+      if (!P.quad) continue;
+      const fr = plateFrame(P, 1), N = vcross(fr.U, fr.V), den = vdot(N, D);
+      if (den >= 0) continue;                                // 판의 뒷면
+      const l = vdot(N, vsub(fr.O, c.E)) / den;
+      if (!(l > 0) || l >= bl) continue;
+      const X = vsub([c.E[0] + D[0] * l, c.E[1] + D[1] * l, c.E[2] + D[2] * l], fr.O), mx = vdot(X, fr.U), my = vdot(X, fr.V), [bx, by, bw, bh] = P.box;
+      if (mx >= bx && mx <= bx + bw && my >= by && my <= by + bh) { best = P.name; bl = l; }
+    }
+    return best;
+  }
+  // 화면 가운데에 가장 가까운 보이는 판의 구역 (Enter와 구에서 누른 「우주」 단추)
+  function globeCenterRegion() {
+    const c = gCam();
+    let best = null, bd = Infinity;
+    for (const P of G.plates) {
+      if (!P.quad) continue;
+      const p = gProj(c, frameAt(plateFrame(P), P.c[0], P.c[1])), d = Math.hypot(p[0] - c.ox, p[1] - c.oy);
+      if (d < bd) { bd = d; best = P.name; }
+    }
+    return best;
+  }
+  // 평면 지도 좌표 m에서 가장 가까운 구역 (구역 상자 안이면 거리 0. 같으면 가운데가 가까운 구역). 평면 → 구 전환의 기준 판
+  function regionNear(m) {
+    let best = null, bd = Infinity, bc = Infinity;
+    for (const [n, r] of Object.entries(atlasRegion)) {
+      const d = Math.hypot(Math.max(r[0] - m[0], 0, m[0] - r[0] - r[2]), Math.max(r[1] - m[1], 0, m[1] - r[1] - r[3]));
+      const cd = Math.hypot(r[0] + r[2] / 2 - m[0], r[1] + r[3] / 2 - m[1]);
+      if (d < bd - 1e-9 || (d < bd + 1e-9 && cd < bc)) { bd = d; bc = cd; best = n; }
+    }
+    return best;
+  }
+  // 평면 지도 자리 T = { s, x, y }를 그 구역 판 앞에서 똑바로 보는 눈: 보는 칸 가운데에 보이는 지도 점을 보고, 거리 F / s (그 판의 배율이 s)
+  function flatEye(name, T) {
+    const P = G.byName[name], m = [(G.ox - T.x) / T.s, (G.oy - T.y) / T.s];
+    return { yaw: P.yaw, pitch: P.pitch, dist: G.F / T.s, L: frameAt(plateFrame(P, 1), m[0], m[1]) };
+  }
+  // 전환: 눈(yaw, pitch, 거리, 보는 점)과 구 정도 t를 함께 바꿈. 거리는 비율로 섞음. ms가 0이면 바로. 처음 모습을 바로 그려, 보이기 시작한 화면이 비지 않게 함
+  function gTween(to, ms, ease, done) {
+    if (gAnim) cancelAnimationFrame(gAnim);
+    gAnim = null;
+    const from = { yaw: G.yaw, pitch: G.pitch, dist: G.dist, L: G.L.slice(), t: G.t }, y1 = from.yaw + wrap180(to.yaw - from.yaw);
+    const set = (e) => {
+      G.yaw = from.yaw + (y1 - from.yaw) * e;
+      G.pitch = from.pitch + (to.pitch - from.pitch) * e;
+      G.dist = from.dist * Math.pow(to.dist / from.dist, e);
+      G.L = vmix(from.L, to.L, e);
+      G.t = from.t + (to.t - from.t) * e;
+    };
+    if (!ms) { set(1); G.yaw = to.yaw; globePaint(); done(); return; }
+    set(0);
+    globePaint();
+    const t0 = performance.now();
+    const step = (now) => {
+      const k = Math.min(1, (now - t0) / ms);
+      set(ease(k));
+      globePaint();
+      if (k < 1) { gAnim = requestAnimationFrame(step); return; }
+      gAnim = null;
+      done();
+    };
+    gAnim = requestAnimationFrame(step);
+  }
+  // 평면 지도와 구를 바꿔 보임. 초점이 보이던 쪽 그림에 있었으면 새 그림으로 옮김
+  function showGlobe(on) {
+    const f = document.activeElement;
+    if (on) {
+      globeSvg.removeAttribute("hidden");
+      if (f === atlasSvg) globeSvg.focus({ preventScroll: true });
+      atlasSvg.style.visibility = "hidden";
+    } else {
+      atlasSvg.style.visibility = "";
+      if (f === globeSvg) atlasSvg.focus({ preventScroll: true });
+      globeSvg.setAttribute("hidden", "");
+    }
+  }
+  // 지도를 열 때: 늘 평면 구역 지도부터 (개관-6)
+  function globeReset() {
+    if (gAnim) cancelAnimationFrame(gAnim);
+    gAnim = null;
+    globeOn = false;
+    hintGTill = 0;
+    G.t = 1; G.hov = null;
+    globeSvg.classList.remove("over", "drag");
+    for (const P of G.plates) P.reg.classList.remove("hov");
+    globeSvg.setAttribute("hidden", "");
+    atlasSvg.style.visibility = "";
+  }
+  // 평면 지도 → 구 (휠, - 키, 「우주」 단추, &map=2). 보는 칸 가운데의 구역을 기준 판으로, 평면 지도와 같은 그림(펼친 자리)에서 시작해
+  // 눈이 물러나며 처음 자리(정면에 가운데 구역, 북쪽이 위)로 돌고, 다른 판, 구 몸체, 경위선, 호는 물러나는 동안 구 자리로 접혀 나타남. now: 바로
+  function toGlobe(now = false) {
+    if (!atlasOpen || globeOn || gAnim || !G.plates.length) return;
+    if (atlasAnim) { cancelAnimationFrame(atlasAnim); atlasAnim = null; }
+    hintGTill = 0;
+    atlasSel = null;
+    atlasInfo.hidden = true;
+    updateAtlas();
+    globeFit();
+    const T = atlasT, anchor = regionNear([(G.ox - T.x) / T.s, (G.oy - T.y) / T.s]);
+    G.anchor = anchor;
+    Object.assign(G, flatEye(anchor, T), { t: 0 });
+    globeOn = true;
+    showGlobe(true);
+    atlasUI();
+    gTween({ yaw: 0, pitch: GLOBE.PITCH0, dist: G.De0, L: [0, 0, 0], t: 1 }, now || reduce ? 0 : GLOBE.MS, easeInOut, () => {});
+  }
+  // 구 → 평면 지도: 그 구역 판 앞으로 날아가(가까워질수록 느리게) 펼치고, 그 구역을 맞춘 평면 지도와 같은 그림이 되면 평면 지도로 바꿔 끼움. now: 바로
+  function toFlat(name, now = false) {
+    if (!atlasOpen || !globeOn || gAnim || !G.byName[name]) return;
+    G.anchor = name;
+    G.hov = null;
+    globeSvg.classList.remove("over");
+    for (const P of G.plates) P.reg.classList.remove("hov");
+    const T = atlasFitT(atlasRegion[name]);
+    gTween({ ...flatEye(name, T), t: 0 }, now || reduce ? 0 : GLOBE.MS, easeOut, () => {
+      globeOn = false;
+      atlasSet(T);
+      atlasSvg.classList.add("fresh");                         // 구획 이름은 바꿔 끼운 뒤 나타남 (구의 판에는 없음)
+      showGlobe(false);
+      void getComputedStyle(atlasSecN || atlasSvg).opacity;
+      atlasSvg.classList.remove("fresh");
+      atlasUI();
+    });
+  }
+  // 눈 거리 (휠, +, - 키). 처음 거리의 0.6~1.5배. 휠로는 평면 지도로 돌아가지 않음 (휠은 바깥쪽으로만 단계를 바꿈)
+  function globeDist(d) {
+    if (!globeOn || gAnim) return;
+    G.dist = clamp(d, GLOBE.DMIN * G.De0, GLOBE.DMAX * G.De0);
+    globeRender();
+  }
+  // 구가 보이는 동안의 키: 화살표 돌리기(15도), +, - 거리, 0 처음 자리, Enter 화면 가운데 구역의 지도로. 전환 중에는 받지 않음
+  function globeKey(e) {
+    const k = e.key;
+    const known = k === "+" || k === "=" || k === "-" || k === "_" || k === "0" || k === "Enter" || k === " " || k.startsWith("Arrow");
+    if (!known) return;
+    e.preventDefault();
+    if (gAnim || !globeOn) return;
+    if (k === "+" || k === "=") globeDist(G.dist / ZSTEP);
+    else if (k === "-" || k === "_") globeDist(G.dist * ZSTEP);
+    else if (k === "0") gTween({ yaw: 0, pitch: GLOBE.PITCH0, dist: G.De0, L: [0, 0, 0], t: 1 }, reduce ? 0 : ATLAS.FIT_MS, easeInOut, () => {});
+    else if (k === "Enter" || k === " ") { const n = globeCenterRegion(); if (n) toFlat(n); }
+    else {
+      const turn = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[k];
+      if (!turn) return;
+      G.yaw += turn[0] * GLOBE.TURN;
+      G.pitch = clamp(G.pitch + turn[1] * GLOBE.TURN, -GLOBE.LIM, GLOBE.LIM);
+      globeRender();
+    }
+  }
+  // drag: 구를 돌림 (3인칭과 같음: 가까운 쪽 판이 손을 따라감). 4px 넘게 움직여야 drag. 가리키면 판 테두리가 밝아지고 누를 수 있는 모양
+  let gDown = null, gDragged = false;
+  globeSvg.addEventListener("pointerdown", (e) => { if (e.button === 0) { gDown = { x: e.clientX, y: e.clientY, id: e.pointerId }; gDragged = false; } });
+  globeSvg.addEventListener("pointermove", (e) => {
+    if (!gDown || e.pointerId !== gDown.id) {
+      const h = e.buttons ? null : globeHit(...atlasUnscale(e.clientX, e.clientY));
+      if (h !== G.hov) {
+        G.hov = h;
+        for (const P of G.plates) P.reg.classList.toggle("hov", P.name === h);
+        globeSvg.classList.toggle("over", !!h);
+      }
+      return;
+    }
+    if (gAnim || !globeOn) return;
+    const dx = e.clientX - gDown.x, dy = e.clientY - gDown.y;
+    if (!gDragged && Math.hypot(dx, dy) < 4) return;
+    if (!gDragged) { gDragged = true; globeSvg.classList.add("drag"); globeSvg.setPointerCapture(e.pointerId); }
+    G.yaw += dx * GLOBE.ORBIT;
+    G.pitch = clamp(G.pitch - dy * GLOBE.ORBIT, -GLOBE.LIM, GLOBE.LIM);
+    gDown.x = e.clientX; gDown.y = e.clientY;
+    globeRender();
+  });
+  const gEnd = () => { gDown = null; globeSvg.classList.remove("drag"); setTimeout(() => { gDragged = false; }, 0); };
+  globeSvg.addEventListener("pointerup", gEnd);
+  globeSvg.addEventListener("pointercancel", gEnd);
+  globeSvg.addEventListener("pointerleave", () => { if (G.hov) { G.hov = null; for (const P of G.plates) P.reg.classList.remove("hov"); globeSvg.classList.remove("over"); } });
+  // 판 누르기: 그 구역 지도로 날아감 (한 번에. 지도 안에서 한 단계 들어가는 일이라 되돌리기 쉽고, 막대처럼 먼저 볼 정의가 없음)
+  globeSvg.addEventListener("click", (e) => {
+    if (gDragged) return;
+    const h = globeHit(...atlasUnscale(e.clientX, e.clientY));
+    if (h) toFlat(h);
+  });
 
   /* ---------- 방문 기록 ----------
      how: "push" 새로 간 곳 (지나온 길과 browser 방문 기록에 더함), "replace" 이 용어 하나로 지나온 길을 새로 시작,
@@ -1541,7 +2081,7 @@
     build(true); fillHud(); fillList();
     // 지도 (개관-5): 고른 막대와 정의 칸을 비우고 막대 색을 새 용어로. 지도가 열린 채 옮겼으면(찾기, 「뒤로」, 지나온 길) 새 용어 막대를 보이게
     atlasSel = null; atlasInfo.hidden = true; updateAtlas();
-    if (atlasOpen) atlasReveal(`${D.name}/${id}`);
+    if (atlasOpen && !globeOn) atlasReveal(`${D.name}/${id}`);   // 구에서는 막대 색만 바뀜 (개관-6)
   }
   function stopAnim() { if (anim) cancelAnimationFrame(anim); anim = null; }
   function instantTo(id) { stopAnim(); yaw = 0; pitch = 0; cam = [0, 0, 0]; setTerm(id); }
@@ -1758,7 +2298,7 @@
   function facingUI() {
     if (view !== 1 && view !== 3) return;
     const now = performance.now();
-    const fc = atlasOpen ? "지도: Esc나 M으로 돌아감"
+    const fc = atlasOpen ? (globeOn ? "우주: Esc나 M으로 돌아감" : now < hintGTill && atlasAtMin() ? "한 번 더 축소하면 우주" : "지도: Esc나 M으로 돌아감")
       : view === 3 ? (now < hint3Till && atFar3() ? "한 번 더 축소하면 지도" : "3인칭: 지금 용어를 밖에서 봄")
       : now < hintTill ? "한 번 더 축소하면 3인칭" : "보는 방향: " + facingName();
     if (facing.textContent !== fc) facing.textContent = fc;
@@ -1992,11 +2532,12 @@
   // browser의 페이지 확대를 막음: deltaY를 ±10으로 자른 값 / 9.53이라 배율이 exp(-deltaY / 100)씩 바뀌어 browser 기본 확대와 같은 빠르기.
   // 1인칭: 확대는 휠 자리 기준. 축소는 1배에서 멈추고, 1배에서 한 칸을 더 모으면 3인칭으로. 3인칭: 거리를 바꾸고 1인칭으로는 돌아가지 않음.
   // 3인칭의 가장 먼 거리(1.5·d0)에서 한 칸을 더 모으면 지도 (개관-5). 지도: 휠 자리 기준 배율 (한 칸에 1.2배), 휠로는 닫지 않음.
-  // 휠 쉼: 휠 축소로 1배나 가장 먼 거리에 닿은 뒤와 3인칭, 지도로 바뀐 뒤에는 휠이 0.3초 끊길 때까지 오는 휠을 버림 (trackpad 관성이 1~2초 이어져서)
+  // 지도의 가장 작은 배율(구역이 하나씩 드는 배율)에서 한 칸을 더 모으면 우주 구. 구: 눈 거리, 휠로는 평면 지도로 돌아가지 않음 (개관-6).
+  // 휠 쉼: 휠 축소로 1배나 가장 먼 거리, 가장 작은 배율에 닿은 뒤와 3인칭, 지도, 구로 바뀐 뒤에는 휠이 0.3초 끊길 때까지 오는 휠을 버림 (trackpad 관성이 1~2초 이어져서)
   let wheelAt = -Infinity, wheelRest = false, wheelAcc = 0;
   window.addEventListener("wheel", (e) => {
-    // 지도 판에서는 지도 그림 위의 휠만 받음 (정의 칸은 browser 기본 스크롤). 두 손가락 오므리기(ctrl 휠)는 어디서나 받아 페이지 확대를 막음
-    if (!e.ctrlKey && !e.target.closest("#scene") && !(atlasOpen && e.target.closest("#atlasSvg"))) return;
+    // 지도 판에서는 지도 그림과 구 위의 휠만 받음 (정의 칸은 browser 기본 스크롤). 두 손가락 오므리기(ctrl 휠)는 어디서나 받아 페이지 확대를 막음
+    if (!e.ctrlKey && !e.target.closest("#scene") && !(atlasOpen && e.target.closest("#atlasSvg, #globeSvg"))) return;
     e.preventDefault();
     const now = performance.now(), gap = now - wheelAt;
     wheelAt = now;
@@ -2006,7 +2547,19 @@
     const n = e.ctrlKey ? Math.max(-10, Math.min(10, e.deltaY)) / 9.53
       : Math.max(-100, Math.min(100, e.deltaY * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 100 : 1))) / 100;
     if (!n) return;
-    if (atlasOpen) { atlasZoomAt(Math.pow(ATLAS.STEP, -n), ...atlasUnscale(e.clientX, e.clientY)); return; }
+    if (atlasOpen) {
+      if (gAnim) return;                                    // 평면 ↔ 구 전환 중
+      if (globeOn) { globeDist(G.dist * Math.pow(ZSTEP, n)); return; }
+      if (n > 0 && atlasAtMin()) {                          // 가장 작은 배율에서 한 칸을 더 모으면 구
+        wheelAcc += n;
+        if (wheelAcc >= 1 - 1e-9) { wheelAcc = 0; wheelRest = true; toGlobe(); }
+        return;
+      }
+      wheelAcc = 0;
+      atlasZoomAt(Math.pow(ATLAS.STEP, -n), ...atlasUnscale(e.clientX, e.clientY));   // 가장 작은 배율에서 멈추고 남는 양은 버림
+      if (n > 0 && atlasAtMin()) { wheelRest = true; hintGTill = now + 2000; facingUI(); setTimeout(facingUI, 2050); }   // 「한 번 더 축소하면 우주」
+      return;
+    }
     if (zoomAnim) { cancelAnimationFrame(zoomAnim); zoomAnim = null; }
     if (view === 3) {
       if (flying) return;
@@ -2389,7 +2942,9 @@
       bad("url", `&view=3인데 3인칭 d0, 배율 1로 시작하지 않음 (${JSON.stringify(start)})`);
     if (sq.has("zoom") && sq.get("view") !== "3" && !(start.zoom >= ZMIN && start.zoom <= ZMAX)) bad("url", `&zoom이 1~2.5배로 잘리지 않음 (${start.zoom})`);
     // &map=1이면 지도를 연 채로 시작 (개관-5)
-    if (sq.get("map") === "1" && !MAP_OFF && !start.map) bad("url", "&map=1인데 지도가 열린 채로 시작하지 않음");
+    if (sq.get("map") === "1" && !MAP_OFF && !(start.map && !start.globe)) bad("url", "&map=1인데 평면 지도가 열린 채로 시작하지 않음");
+    // &map=2이면 우주 구를 연 채로 시작 (개관-6)
+    if (sq.get("map") === "2" && !MAP_OFF && !(start.map && start.globe)) bad("url", "&map=2인데 우주 구가 열린 채로 시작하지 않음");
     const u = new URLSearchParams(urlOf(home));
     if (u.has("zoom") || u.has("yaw") || u.has("pitch") || (u.get("view") || "") !== (LOCK1 ? "1only" : "") || (u.get("map") || "") !== (MAP_OFF ? "0" : ""))
       bad("url", `urlOf()가 남긴 조건 ${u}`);
@@ -2479,7 +3034,8 @@
     for (let i = 0; i < 12; i++) wheel(100);
     const atMax = near(dist3, DMAX * d0, 0.5);
     // 지도 (개관-5): 가장 먼 거리에 닿은 뒤 이어지는 휠(0.3초 안)로는 열리지 않고 「한 번 더 축소하면 지도」를 보임. 쉰 뒤 한 칸 → 지도 (&map=0이면 그대로).
-    // 지도 안의 휠은 지도 배율만 바꾸고(3인칭 거리 그대로) 지도를 닫지 않음. Esc → 3인칭 가장 먼 거리 그대로. 확대 휠은 쉰 뒤에 보냄
+    // 지도 안의 휠은 지도 배율만 바꾸고(3인칭 거리 그대로) 지도를 닫지 않음. Esc → 3인칭 가장 먼 거리 그대로. 확대 휠은 쉰 뒤에 보냄.
+    // 지도 안의 휠은 확대로 봄: 열린 배율이 가장 작은 배율(지금 구역이 보는 칸 높이를 채울 때)이면 축소 휠은 우주 구로 감 (개관-6)
     const held3 = !atlasOpen && (MAP_OFF || facing.textContent === "한 번 더 축소하면 지도");
     await sleep(WHEEL_REST + 100); wheel(100);
     const mapOn = (MAP_OFF ? !atlasOpen : atlasOpen) && view === 3 && near(dist3, DMAX * d0, 0.5);
@@ -2487,8 +3043,8 @@
     if (atlasOpen) {
       const s0 = atlasT.s, v = atlasView();
       await sleep(WHEEL_REST + 100);
-      atlasSvg.dispatchEvent(new WheelEvent("wheel", { deltaY: 100, clientX: (v.l + v.r) / 2, clientY: (v.t + v.b) / 2, bubbles: true, cancelable: true }));
-      mapWheel = atlasOpen && atlasT.s < s0 - 1e-6 && near(dist3, DMAX * d0, 0.5);
+      atlasSvg.dispatchEvent(new WheelEvent("wheel", { deltaY: -100, clientX: (v.l + v.r) / 2, clientY: (v.t + v.b) / 2, bubbles: true, cancelable: true }));
+      mapWheel = atlasOpen && !globeOn && atlasT.s > s0 + 1e-6 && near(dist3, DMAX * d0, 0.5);
       key("Escape");
       mapEsc = !atlasOpen && view === 3 && near(dist3, DMAX * d0, 0.5) && facing.textContent.startsWith("3인칭");
     }
@@ -2732,7 +3288,7 @@
     return res;
   }
   async function selftest() {
-    const start = { view, dist: dist3, d0, zoom, pitch, map: atlasOpen };   // 주소의 &view=3, &map=1 확인용 (개관-4, 개관-5). 아래 검사는 지도를 닫고 1인칭에서 함
+    const start = { view, dist: dist3, d0, zoom, pitch, map: atlasOpen, globe: globeOn };   // 주소의 &view=3, &map=1, &map=2 확인용 (개관-4, 개관-5, 개관-6). 아래 검사는 지도를 닫고 1인칭에서 함
     closeAtlas(true);
     if (view !== 1) setViewNow(1);
     const errors = [], crowded = [];
@@ -3139,9 +3695,11 @@
       if (bridgeOk !== "통과") errors.push(`다리: ${home}/${bHost.id}의 다리 카드 (펼침 ${opened}, 순간 이동 ${arrived}, 지나온 길로 돌아옴 ${returned})`);
     }
     // 3. 지도 화면 (개관-5, 개관-2의 우주 지도 검사를 옮김)
-    //    구역 자리: 다리 수로 정한 격자에 모든 구역이 한 번씩 있고, 지금 구역 4개에서는 개관-2의 2×2와 같음 (README 「지도 보기」)
-    //    누르기: 우주 전체와 지금 구역을 맞춘 화면에서 막대마다 그려진 가운데를 실제 클릭처럼 px 정수(소수점을 버림)로 눌러 그 막대가 잡히는지 셈
-    //    글자 수준: 보이는 글자는 모두 9px 이상, 가장 크게 확대하면 용어 이름 14px. 1600×900에서는 우주 전체가 구역 이름만, 구역을 맞추면 구획 이름도.
+    //    구역 자리: 다리 수로 정한 격자에 모든 구역이 한 번씩 있고, 지금 구역 4개에서는 가운데 web-api-backend, 위 llm-app, 왼쪽 oop, 오른쪽 network
+    //    (개관-6, README 「우주 구」. 개관-5까지는 2×2)
+    //    누르기: 구역마다 그 구역을 맞춘 화면과 지금 구역을 맞춘 화면에서 막대마다 그려진 가운데를 실제 클릭처럼 px 정수(소수점을 버림)로 눌러
+    //    그 막대가 잡히는지 셈 (개관-6부터 우주 전체는 구가 맡아 평면 지도는 구역이 하나씩 드는 배율까지만 축소됨)
+    //    글자 수준: 보이는 글자는 모두 9px 이상, 가장 크게 확대하면 용어 이름 14px. 1600×900에서는 가장 작은 배율과 구역을 맞춘 화면 모두 구획 이름까지.
     //    가장 크게 확대한 뒤 더 확대해도 지도 그대로. 다른 구역의 막대를 두 번 누르면 그 구역의 그 용어로
     const hitMiss = [];
     const hitCount = (keys) => {
@@ -3159,13 +3717,15 @@
     };
     const allKeys = [...atlasBars.keys()], hereKeys = allKeys.filter((k) => k.startsWith(D.name + "/"));
     const four = ["llm-app", "network", "oop", "web-api-backend"];
-    const gridGot = JSON.stringify(regionGrid(names)), gridWant = JSON.stringify([["llm-app", "network"], ["oop", "web-api-backend"]]);
+    const gridGot = JSON.stringify(regionGrid(names)), gridWant = JSON.stringify([[null, "llm-app", null], ["oop", "web-api-backend", "network"], [null, null, null]]);
     const gridOk = gridGot === JSON.stringify(atlasGrid) && atlasGrid.flat().filter(Boolean).sort().join() === [...names].sort().join() &&
       (names.length !== 4 || !four.every((n) => U[n]) || gridGot === gridWant);
     openAtlas();
-    atlasTo(atlasFitT(atlasBox), 0);
-    const lvWhole = levels(), hitWhole = hitCount(allKeys);
-    if (hitWhole !== allKeys.length) errors.push(`지도 우주 전체에서 막대 가운데를 눌러 그 막대가 잡힌 수 ${hitWhole}/${allKeys.length} (${hitMiss.slice(0, 3).join(", ")})`);
+    let hitWhole = 0;
+    for (const n of names) { atlasTo(atlasFitT(atlasRegion[n]), 0); hitWhole += hitCount(allKeys.filter((k) => k.startsWith(n + "/"))); }
+    if (hitWhole !== allKeys.length) errors.push(`지도 구역마다 맞춘 화면에서 막대 가운데를 눌러 그 막대가 잡힌 수 ${hitWhole}/${allKeys.length} (${hitMiss.slice(0, 3).join(", ")})`);
+    atlasTo(atlasFitT(atlasBox), 0);                        // 우주 상자는 보는 칸에 들지 않아 가장 작은 배율로 잘림
+    const lvWhole = levels(), atMinWhole = atlasAtMin();
     atlasTo(atlasFitT(atlasRegion[D.name]), 0);
     const lvRegion = levels(), hitRegion = hitCount(hereKeys);
     if (hitRegion !== hereKeys.length) errors.push(`지도 구역 맞춤에서 막대 가운데를 눌러 그 막대가 잡힌 수 ${hitRegion}/${hereKeys.length} (${hitMiss.slice(-3).join(", ")})`);
@@ -3176,8 +3736,8 @@
     atlasSvg.dispatchEvent(new WheelEvent("wheel", { deltaY: -100, clientX: mcx, clientY: mcy, bubbles: true, cancelable: true }));
     const stayMax = atlasOpen && Math.abs(atlasT.s - sTop) < 1e-9 && view === 1;
     const min9 = [lvWhole, lvRegion, lvMax].every((l) => Object.values(l).every((p) => p === 0 || p >= ATLAS.MIN_PX - 0.01));
-    const lvOk = Math.abs(sTop - atlasLimits().sMax) < 1e-9 && Math.abs(lvMax.term - ATLAS.TERM_MAX) < 0.01 && lvMax.sec > 0 && lvWhole.reg > 0 &&
-      (innerWidth !== 1600 || innerHeight !== 900 || (!lvWhole.sec && !lvWhole.term && lvRegion.sec > 0 && !lvRegion.term));
+    const lvOk = Math.abs(sTop - atlasLimits().sMax) < 1e-9 && Math.abs(lvMax.term - ATLAS.TERM_MAX) < 0.01 && lvMax.sec > 0 && lvWhole.reg > 0 && atMinWhole &&
+      (innerWidth !== 1600 || innerHeight !== 900 || (lvWhole.sec > 0 && !lvWhole.term && lvRegion.sec > 0 && !lvRegion.term));
     // 정의 칸 자리: 지금 구역을 맞춘 화면에서, 아래 자리의 정의 칸이 덮을 막대 가운데 가장 아래 막대를 골라도 정의 칸이 그 막대를 비켜 위로 감
     atlasTo(atlasFitT(atlasRegion[D.name]), 0);
     atlasSelect(hereKeys[0]);
@@ -3206,6 +3766,142 @@
     if (uniMapOk !== "통과") errors.push(`지도 화면: 구역 자리 ${gridOk} (${gridGot}), 글자 수준 ${lvOk} (우주 ${JSON.stringify(lvWhole)}, 구역 ${JSON.stringify(lvRegion)}, ` +
       `가장 크게 ${JSON.stringify(lvMax)}), 9px 이상 ${min9}, 가장 크게에서 더 확대해도 그대로 ${stayMax}, 정의 칸이 아래 막대(${lowKey})를 비킴 ${infoClear}, ` +
       `다른 구역 막대 정의 ${shownOther}, 순간 이동 ${wentOther}`);
+    // 4. 우주 구 (개관-6, README 「우주 구」)
+    //    열기: 가장 작은 배율에서 - 키를 누르고 있으면(자동 반복) 그대로이고 한 번이면 구. 휠은 쉼 없이 이어지는 휠로 가장 작은 배율에 닿으면
+    //    「한 번 더 축소하면 우주」를 보이고 이어지는 휠(관성)로는 바뀌지 않으며, 쉰 뒤 한 칸이면 구. 구에서 휠은 거리만 바꾸고 평면으로 돌아가지 않음.
+    //    처음 자리(yaw 0, pitch PITCH0, 거리 De0)에서 판이 모두 흐리지 않고 보는 칸 안에 보이며 서로 겹치지 않고, 구역 이름은 11px 이상,
+    //    다리 호 31개가 모두 그려지고 두 끝이 그려진 막대 가운데에서 2px 안. 「우주」 단추는 눌린 모양.
+    //    판 누르기: 판마다 그려진 가운데를 누르면 그 구역 지도로 날아가 그 구역을 맞춘 평면 지도가 됨. 바꿔 끼우기 바로 전 구의 그림(다 펼친 판)과
+    //    평면 지도에서 보는 칸 안 막대의 꼭짓점이 2px 안. 키: 화살표 15도, 0 처음 자리, Enter는 화면 가운데 구역(처음 자리에서는 가운데 구역) 지도로.
+    //    구에서 「우주」 단추는 화면 가운데 구역 지도로. 구에서 Esc로 닫고 다시 열면 평면 지도
+    let globeOk = "실패";
+    const g0 = errors.length, gBad = (m) => errors.push("우주 구: " + m), gInfo = {};
+    const gv = () => atlasView(), kd = (k, repeat = false) => atlasSvg.dispatchEvent(new KeyboardEvent("keydown", { key: k, repeat, bubbles: true, cancelable: true }));
+    const wheelOn = (el, dy) => { const v = gv(); el.dispatchEvent(new WheelEvent("wheel", { deltaY: dy, clientX: (v.l + v.r) / 2, clientY: (v.t + v.b) / 2, bubbles: true, cancelable: true })); };
+    const gHome = () => { G.yaw = 0; G.pitch = GLOBE.PITCH0; G.dist = G.De0; G.L = [0, 0, 0]; G.t = 1; globePaint(); };
+    const gIdle = () => waitFor(() => !gAnim, 3000);
+    const c0 = (atlasGrid.length - 1) / 2, hub = atlasGrid[c0][c0];
+    openAtlas();
+    // 열기: - 키
+    atlasTo(atlasFitT(atlasBox), 0);
+    kd("-", true);
+    const heldStay = !globeOn && atlasAtMin();
+    kd("-");
+    const minusOpen = globeOn;
+    await gIdle();
+    const pose = Math.abs(G.yaw) < 1e-9 && Math.abs(G.pitch - GLOBE.PITCH0) < 1e-9 && Math.abs(G.dist - G.De0) < 1e-6 && G.t === 1;
+    const gUI = globeShown() && atlasSvg.style.visibility === "hidden" && globeBtn.getAttribute("aria-pressed") === "true" && facing.textContent === "우주: Esc나 M으로 돌아감";
+    if (!(heldStay && minusOpen && pose && gUI)) gBad(`가장 작은 배율에서 - 자동 반복으로는 그대로 ${heldStay}, 한 번이면 구 ${minusOpen}, 처음 자리 ${pose}, 화면과 단추 ${gUI}`);
+    // 처음 화면: 판, 이름, 호
+    gHome();
+    const v6 = gv(), inV = (p) => p[0] >= v6.l - 1 && p[0] <= v6.r + 1 && p[1] >= v6.t - 1 && p[1] <= v6.b + 1;
+    const allIn = G.plates.length === names.length && G.plates.every((P) => P.quad && P.op === 1 && P.quad.every(inV));
+    const sep = (a, b) => {                                  // 볼록 사각형 둘이 떨어져 있는지 (분리축: 어느 변의 법선으로 투영해 겹치지 않으면 떨어짐)
+      for (const poly of [a, b]) for (let i = 0; i < 4; i++) {
+        const p = poly[i], q = poly[(i + 1) % 4], nx = q[1] - p[1], ny = p[0] - q[0];
+        const pa = a.map((r) => r[0] * nx + r[1] * ny), pb = b.map((r) => r[0] * nx + r[1] * ny);
+        if (Math.max(...pa) < Math.min(...pb) || Math.max(...pb) < Math.min(...pa)) return true;
+      }
+      return false;
+    };
+    const overlaps = [];
+    for (let i = 0; i < G.plates.length; i++) for (let j = i + 1; j < G.plates.length; j++) {
+      const a = G.plates[i], b = G.plates[j];
+      if (a.quad && b.quad && !sep(a.quad, b.quad)) overlaps.push(`${a.name}·${b.name}`);
+    }
+    const nameFs = G.plates.map((P) => +P.nameEl.getAttribute("font-size")), namesOk = nameFs.every((f) => f >= ATLAS.REG_MIN - 1e-6);
+    let arcN = 0, arcWorst = 0;
+    for (const A of G.arcs) {
+      const d = A.el.getAttribute("d") || "", pts = (d.match(/-?[\d.]+ -?[\d.]+/g) || []).map((s) => s.split(" ").map(Number)), ba = globeBarAt(A.a), bb = globeBarAt(A.b);
+      if (!pts.length || !ba || !bb || A.el.style.display === "none") continue;
+      arcN++;
+      const z = pts[pts.length - 1];
+      arcWorst = Math.max(arcWorst, Math.hypot(pts[0][0] - ba.cx, pts[0][1] - ba.cy), Math.hypot(z[0] - bb.cx, z[1] - bb.cy));
+    }
+    gInfo.start = { names: nameFs.map((f) => +f.toFixed(1)), arcs: `${arcN}/${bridgePairs.length}`, arcEnd: +arcWorst.toFixed(2) };
+    if (!(allIn && !overlaps.length && namesOk && arcN === bridgePairs.length && arcWorst <= 2))
+      gBad(`처음 화면에서 판이 모두 보는 칸 안 ${allIn}, 겹친 판 ${overlaps.join(", ") || "없음"}, 구역 이름 ${nameFs.map((f) => f.toFixed(1)).join("/")}px, ` +
+        `그려진 호 ${arcN}/${bridgePairs.length}, 호 끝과 막대 가운데 최대 ${arcWorst.toFixed(2)}px`);
+    // 키: 화살표, -, 0
+    kd("ArrowLeft");
+    const turned = Math.abs(G.yaw + GLOBE.TURN) < 1e-9;
+    kd("-");
+    const farther = G.dist > G.De0;
+    kd("0");
+    await gIdle();
+    const keyHome = Math.abs(G.yaw) < 1e-6 && Math.abs(G.dist - G.De0) < 1e-6;
+    if (!(turned && farther && keyHome)) gBad(`화살표로 15도 ${turned}, -로 멀어짐 ${farther}, 0으로 처음 자리 ${keyHome}`);
+    // 판 누르기와 바꿔 끼우기
+    let swapWorst = 0;
+    const pressed = [];
+    for (const P of G.plates) {
+      if (!globeOn) toGlobe(true);
+      gHome();
+      const T = atlasFitT(atlasRegion[P.name]), eye = flatEye(P.name, T), cam = gCamOf(eye.yaw, eye.pitch, eye.dist, eye.L), keep = G.anchor;
+      G.anchor = P.name;                                     // 바꿔 끼우기 바로 전 그림: 그 판을 기준으로 다 펼친(t = 0) 판을 그 판 앞의 눈으로 봄
+      for (const [key, b] of atlasBars) {
+        const l = T.x + b.x * T.s, t = T.y + b.y * T.s, r = l + b.w * T.s, bt = t + b.h * T.s;
+        if (r < v6.l || l > v6.r || bt < v6.t || t > v6.b) continue;
+        const fr = plateFrame(G.byName[key.split("/")[0]], 0);
+        for (const [mx, my, sx, sy] of [[b.x, b.y, l, t], [b.x + b.w, b.y + b.h, r, bt]]) {
+          const q = gProj(cam, frameAt(fr, mx, my));
+          swapWorst = Math.max(swapWorst, Math.hypot(q[0] - sx, q[1] - sy));
+        }
+      }
+      G.anchor = keep;
+      const c = gProj(gCam(), frameAt(plateFrame(P), P.c[0], P.c[1])), hit = globeHit(Math.round(c[0]), Math.round(c[1]));
+      globeSvg.dispatchEvent(new MouseEvent("click", { bubbles: true, clientX: Math.round(c[0]), clientY: Math.round(c[1]) }));
+      await waitFor(() => !gAnim && !globeOn, 3000);
+      const ok = hit === P.name && !globeOn && !globeShown() && atlasSvg.style.visibility === "" && fitted(atlasRegion[P.name]) && globeBtn.getAttribute("aria-pressed") === "false";
+      pressed.push(`${P.name} ${ok ? "통과" : `실패 (잡힌 판 ${hit})`}`);
+      if (!ok) gBad(`${P.name} 판 가운데를 눌러 그 구역을 맞춘 평면 지도로 가지 않음 (잡힌 판 ${hit}, 구 ${globeOn}, 맞춤 ${fitted(atlasRegion[P.name])})`);
+    }
+    gInfo.swap = +swapWorst.toFixed(3);
+    if (swapWorst > 2) gBad(`바꿔 끼울 때 구의 그림과 평면 지도의 막대 자리가 최대 ${swapWorst.toFixed(2)}px 어긋남`);
+    // Enter, 「우주」 단추
+    toGlobe(true);
+    gHome();
+    const centerName = globeCenterRegion();
+    kd("Enter");
+    await waitFor(() => !gAnim && !globeOn, 3000);
+    const enterOk = centerName === hub && !globeOn && fitted(atlasRegion[hub]);
+    globeBtn.click();
+    await gIdle();
+    const btnOn = globeOn && globeBtn.getAttribute("aria-pressed") === "true";
+    globeBtn.click();
+    await waitFor(() => !gAnim && !globeOn, 3000);
+    const btnOff = !globeOn && fitted(atlasRegion[hub]);
+    if (!(enterOk && btnOn && btnOff)) gBad(`처음 자리에서 화면 가운데 구역 ${centerName} (예상 ${hub}), Enter로 그 구역 지도 ${enterOk}, 「우주」 단추로 구 ${btnOn}, 구에서 「우주」 단추로 가운데 구역 지도 ${btnOff}`);
+    // 휠: 가장 작은 배율보다 큰 배율로 맞춰지는 구역에서 쉼 없이 축소
+    const big = names.reduce((a, n) => (atlasFitT(atlasRegion[n]).s > atlasFitT(atlasRegion[a]).s ? n : a), names[0]);
+    atlasTo(atlasFitT(atlasRegion[big]), 0);
+    await sleep(WHEEL_REST + 100);
+    const above = !atlasAtMin();
+    for (let i = 0; i < 40 && !atlasAtMin(); i++) wheelOn(atlasSvg, 100);
+    const hinted = atlasAtMin() && facing.textContent === "한 번 더 축소하면 우주";
+    for (let i = 0; i < 5; i++) wheelOn(atlasSvg, 100);
+    const wheelHeld = !globeOn;
+    await sleep(WHEEL_REST + 100);
+    wheelOn(atlasSvg, 100);
+    const wheelOpen = globeOn;
+    await gIdle();
+    await sleep(WHEEL_REST + 100);
+    const d1 = G.dist;
+    wheelOn(globeSvg, 100);
+    const wheelFar = G.dist > d1;
+    for (let i = 0; i < 40; i++) wheelOn(globeSvg, -100);
+    const wheelNear = globeOn && Math.abs(G.dist - GLOBE.DMIN * G.De0) < 1e-6;
+    if (!((above ? hinted : true) && wheelHeld && wheelOpen && wheelFar && wheelNear))
+      gBad(`휠: 가장 작은 배율에 닿으면 알림 ${above ? hinted : "건너뜀"}, 이어지는 휠로는 그대로 ${wheelHeld}, 쉰 뒤 한 칸이면 구 ${wheelOpen}, ` +
+        `구에서 축소는 거리 ${wheelFar}, 확대는 가장 가까운 거리에서 멈추고 구 그대로 ${wheelNear}`);
+    // Esc로 닫고 다시 열면 평면 지도
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+    const escClosed = !atlasOpen;
+    openAtlas();
+    const reopenFlat = atlasOpen && !globeOn && !globeShown() && atlasSvg.style.visibility === "";
+    if (!(escClosed && reopenFlat)) gBad(`구에서 Esc로 지도가 닫힘 ${escClosed}, 다시 열면 평면 지도 ${reopenFlat}`);
+    closeAtlas(true);
+    globeOk = errors.length === g0 ? "통과" : "실패";
     // 3인칭 보기 (개관-4)
     const third = await selftest3(errors, start);
     const thirdText = Object.entries(third).filter(([, v]) => typeof v === "string").map(([k, v]) => `${k} ${v}`).join(", ");
@@ -3217,7 +3913,7 @@
     const result = { hierarchy: home, terms: total, regions: counts, cards, crowded: crowded.length,
       motion: reduce ? "줄임" : "켜짐", search: `${searchOk}/${total}`, hud: hudToggle, map: mapOk, pick, flight, back, listPick,
       far: farCards, farTerms, farLock, lines: lineOk, lineKinds, shownLines, place: placeOk, axis, zoom: zoomOk,
-      bridgePairs: bridgePairs.length, bridgeCards, region: regionOk, bridge: bridgeOk, universe: uniMapOk, history: histMode,
+      bridgePairs: bridgePairs.length, bridgeCards, region: regionOk, bridge: bridgeOk, universe: uniMapOk, globe: globeOk, globeInfo: { ...gInfo, pressed }, history: histMode,
       mapHit: { whole: `${hitWhole}/${allKeys.length}`, region: `${hitRegion}/${hereKeys.length}`, miss: hitMiss.slice(0, 5) },
       mapGrid: gridGot, mapLevels: { whole: lvWhole, region: lvRegion, max: lvMax }, mapInfoMoved: lowKey ? `${lowKey} 위로 비킴 ${infoClear}` : "아래 자리에 덮이는 막대 없음",
       view: LOCK1 ? "1only" : start.view === 3 ? "3으로 시작" : "1", third, errors };
@@ -3232,7 +3928,7 @@
       `찾기 ${result.search}, 아래 상자 토글 ${hudToggle}, 지도 ${mapOk}, ` +
       `한 번 눌러 정의 보기 ${pick}, 한 번 더 눌러 날아가기 ${flight}, 지나온 길로 돌아가기 ${back}, ` +
       `접힌 카드 목록에서 고르기 ${listPick}, 두 단계 카드 막힘과 한 단계씩 가기 ${farLock}, 관계선 ${lineOk}, 자리 ${placeOk}, 세 축 ${axis}, 확대 축소 ${zoomOk}, ` +
-      `지도 구역 단추 ${regionOk}, 다리 ${bridgeOk}, 지도 화면 ${uniMapOk}, 움직임 ${result.motion}, 방문 기록 ${histMode}\n` +
+      `지도 구역 단추 ${regionOk}, 다리 ${bridgeOk}, 지도 화면 ${uniMapOk}, 우주 구 ${globeOk}, 움직임 ${result.motion}, 방문 기록 ${histMode}\n` +
       `3인칭 (시점 ${result.view}): ${thirdText}${third.screen ? `, 화면 ${third.screen.size} d0 ${third.screen.d0} 겹친 곳 ${third.screen.overlapCasePct}%` +
         (third.screen.overlapCaseMax === null ? "" : ` (기준 ${third.screen.overlapCaseMax}% 이하)`) + ` 가장 큰 겹침 ${third.screen.worstOverlap}%` : ""}\n오류 ${errors.length}개` +
       (errors.length ? "\n\n" + errors.slice(0, 20).join("\n") : ""));
@@ -3266,7 +3962,8 @@
     if (q.get("view") === "3" && !LOCK1) setViewNow(3, q.has("pitch") ? pitch : PITCH3);
     else if (q.has("zoom")) setZoom(Number(q.get("zoom")) || 1);   // 시작 배율 (개관-3, ?zoom=1.5). 1~2.5배로 자름
     render();
-    if (q.get("map") === "1") openAtlas();                // &map=1: 지도를 연 채로 시작 (개관-5)
+    if (q.get("map") === "1" || q.get("map") === "2") openAtlas();   // &map=1: 지도를 연 채로 시작 (개관-5)
+    if (q.get("map") === "2" && atlasOpen) toGlobe(true);  // &map=2: 우주 구를 연 채로 시작 (개관-6)
     if (q.get("selftest") === "1") selftest();
   })();
 
@@ -3298,7 +3995,34 @@
       keys: () => [...atlasBars.keys()],
       view: () => atlasView(),
       state: () => ({ open: atlasOpen, s: atlasT.s, x: atlasT.x, y: atlasT.y, ...atlasLimits(), lv2: atlasSvg.classList.contains("lv2"), lv3: atlasSvg.classList.contains("lv3"),
-        sel: atlasSel, info: !atlasInfo.hidden, bars: atlasBars.size, hidden: atlas.hidden })
+        sel: atlasSel, info: !atlasInfo.hidden, bars: atlasBars.size, hidden: atlas.hidden, atMin: atlasAtMin() })
+    },
+    // 우주 구 (개관-6): on(now)과 flat(구역, now)은 「우주」 단추, 판 누르기와 같은 전환(now면 바로), hit(x, y)은 누른 자리의 판,
+    // plate(구역)는 화면에 그려진 판(꼭짓점 넷과 가운데, 흐림), bar(key)는 구에 그려진 막대, arc(a, b)는 그려진 호의 두 끝, names는 구역 이름 자리와 크기
+    globe: {
+      on: (now) => toGlobe(now), flat: (n, now) => toFlat(n, now), paint: () => globePaint(),
+      turn: (dy, dp) => { G.yaw += dy; G.pitch = clamp(G.pitch + dp, -GLOBE.LIM, GLOBE.LIM); globePaint(); },
+      dist: (d) => { globeDist(d); globePaint(); },
+      hit: (x, y) => globeHit(x, y),
+      plate: (n) => {
+        const P = G.byName[n];
+        if (!P || !P.quad) return null;
+        const p = gProj(gCam(), frameAt(plateFrame(P), P.c[0], P.c[1]));
+        return { quad: P.quad.map((q) => [q[0], q[1]]), cx: p[0], cy: p[1], op: P.op, where: P.where };
+      },
+      bar: (key) => globeBarAt(key),
+      arc: (a, b) => {
+        const A = G.arcs.find((x) => x.a === a && x.b === b), d = A && A.el.getAttribute("d");
+        if (!d || A.el.style.display === "none") return null;
+        const pts = d.match(/-?[\d.]+ -?[\d.]+/g).map((s) => s.split(" ").map(Number));
+        return { first: pts[0], last: pts[pts.length - 1], n: pts.length, gaps: (d.match(/M/g) || []).length - 1 };
+      },
+      arcs: () => G.arcs.map((A) => [A.a, A.b]),
+      names: () => G.plates.map((P) => ({ name: P.name, shown: P.nameEl.style.display !== "none", x: +P.nameEl.getAttribute("x"), y: +P.nameEl.getAttribute("y"),
+        fs: +P.nameEl.getAttribute("font-size"), box: P.nameEl.style.display !== "none" ? (() => { const r = P.nameEl.getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom }; })() : null })),
+      state: () => ({ on: globeOn, anim: !!gAnim, shown: globeShown(), t: G.t, yaw: G.yaw, pitch: G.pitch, dist: G.dist, De0: G.De0, Rs: G.Rs, F: G.F, ox: G.ox, oy: G.oy,
+        anchor: G.anchor, center: globeOn ? globeCenterRegion() : null, plates: G.plates.length, arcs: G.arcs.length, hint: performance.now() < hintGTill,
+        pressed: globeBtn.getAttribute("aria-pressed"), label: globeSvg.getAttribute("aria-label") })
     },
     state: () => ({ hierarchy: D && D.name, zoom, term: cur, selected, yaw, pitch, cam: cam.slice(), flying, trail: trail.map((s) => s.t),
       trailRegions: trail.map((s) => s.h), view, dist: view === 1 ? 0 : dist3, d0, lock: LOCK1, pop: popOpen, map: atlasOpen })
